@@ -293,6 +293,7 @@ AS $$
 DECLARE
   v_full_name TEXT;
   v_google_id TEXT;
+  v_role      VARCHAR(20);
 BEGIN
   v_full_name := COALESCE(
     NEW.raw_user_meta_data ->> 'full_name',
@@ -300,9 +301,14 @@ BEGIN
     split_part(COALESCE(NEW.email, 'customer'), '@', 1)
   );
   v_google_id := NEW.raw_user_meta_data ->> 'sub';
+  v_role := CASE
+    WHEN LOWER(COALESCE(NEW.email, '')) = 'printedbymicahdev@gmail.com'
+      THEN 'admin'
+    ELSE 'customer'
+  END;
 
-  INSERT INTO public.customers (auth_user_id, google_id, full_name, email)
-  VALUES (NEW.id, v_google_id, LEFT(v_full_name, 100), COALESCE(NEW.email, NEW.id::TEXT || '@placeholder.local'))
+  INSERT INTO public.customers (auth_user_id, google_id, role, full_name, email)
+  VALUES (NEW.id, v_google_id, v_role, LEFT(v_full_name, 100), COALESCE(NEW.email, NEW.id::TEXT || '@placeholder.local'))
   ON CONFLICT (auth_user_id) DO NOTHING;
 
   RETURN NEW;
@@ -330,7 +336,10 @@ AS $$
     SELECT 1
     FROM public.customers
     WHERE auth_user_id = auth.uid()
-      AND role = 'admin'
+      AND (
+        role = 'admin'
+        OR LOWER(email) = 'printedbymicahdev@gmail.com'
+      )
   );
 $$;
 
@@ -581,8 +590,14 @@ BEGIN
     RAISE EXCEPTION 'Not authorized to cancel this order';
   END IF;
 
-  IF v_order.order_status NOT IN ('Awaiting Shipping Fee', 'Pending Payment', 'Queued') THEN
-    RAISE EXCEPTION 'Order % cannot be cancelled in status "%"', p_order_id, v_order.order_status;
+  IF v_is_admin THEN
+    IF v_order.order_status NOT IN ('Awaiting Shipping Fee', 'Pending Payment', 'Queued') THEN
+      RAISE EXCEPTION 'Order % cannot be cancelled in status "%"', p_order_id, v_order.order_status;
+    END IF;
+  ELSE
+    IF v_order.order_status NOT IN ('Awaiting Shipping Fee', 'Pending Payment') THEN
+      RAISE EXCEPTION 'Customers can only cancel orders while Awaiting Shipping Fee or Pending Payment (current status: "%")', v_order.order_status;
+    END IF;
   END IF;
 
   -- Restore materials.stock in deterministic material_id order

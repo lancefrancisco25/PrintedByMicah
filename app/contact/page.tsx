@@ -1,5 +1,12 @@
+import type { Metadata } from 'next';
 import { ContactFormClient } from '@/components/ContactFormClient';
 import { FaqAccordionClient } from '@/components/FaqAccordionClient';
+
+export const metadata: Metadata = {
+  title: 'Contact, Sizing & FAQs',
+  description:
+    'Contact PrintedByMicah, check the Cropped Round Neck shirt size chart, and read ordering & shipping FAQs.',
+};
 
 const SHIRT_SIZES = [
   { size: 'S', width: '13"', length: '18"' },
@@ -108,7 +115,7 @@ export default function ContactPage() {
             </h2>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-black bg-white sticker-shadow">
+          <div className="overflow-hidden rounded-2xl border border-black bg-white">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black bg-[#FA98A5] px-6 py-4">
               <h3 className="font-heading text-lg font-bold text-black">
                 Cropped Round Neck Shirt Size Chart (Inches)

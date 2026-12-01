@@ -5,6 +5,8 @@ export type CatalogueRow = Database['public']['Tables']['catalogues']['Row'];
 export type SelectionRow = Database['public']['Tables']['selections']['Row'];
 export type DesignRow = Database['public']['Tables']['designs']['Row'];
 export type MerchTypeRow = Database['public']['Tables']['merch_types']['Row'];
+export type MaterialRow = Database['public']['Tables']['materials']['Row'];
+export type VariationRow = Database['public']['Tables']['variations']['Row'];
 export type DesignSlotRow = Database['public']['Tables']['design_slots']['Row'];
 
 export interface CatalogueWithCount extends CatalogueRow {
@@ -15,8 +17,9 @@ export interface CatalogueWithCount extends CatalogueRow {
 
 export interface HomePageData {
   catalogues: CatalogueWithCount[];
-  heroDesigns: DesignRow[];
-  featuredDesigns: DesignRow[];
+  selections: SelectionRow[];
+  heroSelections: SelectionRow[];
+  featuredSelections: SelectionRow[];
   merchTypes: MerchTypeRow[];
   totalDesigns: number;
   totalSelections: number;
@@ -28,6 +31,8 @@ export interface CataloguesExplorerData {
   selections: SelectionRow[];
   designs: DesignRow[];
   merchTypes: MerchTypeRow[];
+  materials: MaterialRow[];
+  variations: VariationRow[];
   designSlots: DesignSlotRow[];
   dbError: string | null;
 }
@@ -37,16 +42,17 @@ export interface CatalogueDetailData {
   selections: SelectionRow[];
   designs: DesignRow[];
   merchTypes: MerchTypeRow[];
+  materials: MaterialRow[];
+  variations: VariationRow[];
   designSlots: DesignSlotRow[];
   dbError: string | null;
 }
 
-export interface DesignPreviewData {
-  design: DesignRow | null;
-  catalogue: CatalogueRow | null;
-  selection: SelectionRow | null;
-  merchTypes: MerchTypeRow[];
-  dbError: string | null;
+export interface DesignRedirectTarget {
+  catalogueCode: string | null;
+  selectionCode: string | null;
+  designCode: string;
+  found: boolean;
 }
 
 export function getSchoolShortTag(code: string): string {
@@ -65,6 +71,56 @@ export function formatPeso(amount: number): string {
   })}`;
 }
 
+export function getGenericSelectionCode(catalogueCode: string): string {
+  return `${catalogueCode}-generic`;
+}
+
+/**
+ * Fetch all active variations in deterministic 1,000-row pages so PostgREST's
+ * default max_rows=1000 cap never silently truncates the 2,592-row table.
+ */
+async function fetchAllActiveVariations(
+  designIds?: number[]
+): Promise<{ data: VariationRow[]; error: string | null }> {
+  const supabase = createPublicClient();
+  const pageSize = 1000;
+  const allRows: VariationRow[] = [];
+
+  if (designIds && designIds.length === 0) {
+    return { data: [], error: null };
+  }
+
+  // When scoped to one catalogue (<=132 designs -> <=792 variations), chunk designIds
+  if (designIds && designIds.length <= 160) {
+    const { data, error } = await supabase
+      .from('variations')
+      .select('*')
+      .eq('is_active', true)
+      .in('design_id', designIds)
+      .order('variation_id', { ascending: true })
+      .limit(1000);
+
+    if (error) return { data: [], error: error.message };
+    return { data: data ?? [], error: null };
+  }
+
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from('variations')
+      .select('*')
+      .eq('is_active', true)
+      .order('variation_id', { ascending: true })
+      .range(from, from + pageSize - 1);
+
+    if (error) return { data: [], error: error.message };
+    const batch = data ?? [];
+    allRows.push(...batch);
+    if (batch.length < pageSize) break;
+  }
+
+  return { data: allRows, error: null };
+}
+
 export async function getHomePageData(): Promise<HomePageData> {
   const supabase = createPublicClient();
 
@@ -76,8 +132,9 @@ export async function getHomePageData(): Promise<HomePageData> {
       .order('catalogue_id', { ascending: true }),
     supabase
       .from('selections')
-      .select('selection_id, catalogue_id')
+      .select('*')
       .eq('is_active', true)
+      .order('selection_id', { ascending: true })
       .limit(1000),
     supabase
       .from('designs')
@@ -98,8 +155,9 @@ export async function getHomePageData(): Promise<HomePageData> {
   if (firstError) {
     return {
       catalogues: [],
-      heroDesigns: [],
-      featuredDesigns: [],
+      selections: [],
+      heroSelections: [],
+      featuredSelections: [],
       merchTypes: [],
       totalDesigns: 0,
       totalSelections: 0,
@@ -132,33 +190,31 @@ export async function getHomePageData(): Promise<HomePageData> {
     shortTag: getSchoolShortTag(cat.catalogue_code),
   }));
 
-  // Pick 1 representative design per active school for the hero collage
-  const heroDesigns: DesignRow[] = [];
+  // Pick 1 representative player sheet per active school for the hero collage
+  const heroSelections: SelectionRow[] = [];
   for (const cat of cataloguesRaw) {
-    const match = designsRaw.find(
-      (d) => d.catalogue_id === cat.catalogue_id && d.selection_id !== null
+    const match = selectionsRaw.find(
+      (s) => s.catalogue_id === cat.catalogue_id
     );
-    if (match) heroDesigns.push(match);
+    if (match) heroSelections.push(match);
   }
 
-  // Pick 8 curated designs across schools (1 player + 1 school/slot variety per school)
-  const featuredDesigns: DesignRow[] = [];
+  // Pick 8 curated player sheets across schools (distinct from heroSelections)
+  const featuredSelections: SelectionRow[] = [];
   for (const cat of cataloguesRaw) {
-    const catDesigns = designsRaw.filter(
-      (d) => d.catalogue_id === cat.catalogue_id
+    const catSelections = selectionsRaw.filter(
+      (s) =>
+        s.catalogue_id === cat.catalogue_id &&
+        !heroSelections.some((h) => h.selection_id === s.selection_id)
     );
-    const playerDesign = catDesigns.find(
-      (d) => d.selection_id !== null && !heroDesigns.some((h) => h.design_id === d.design_id)
-    ) ?? catDesigns.find((d) => d.selection_id !== null);
-    const schoolGraphic = catDesigns.find((d) => d.selection_id === null);
-    if (playerDesign) featuredDesigns.push(playerDesign);
-    if (schoolGraphic) featuredDesigns.push(schoolGraphic);
+    featuredSelections.push(...catSelections.slice(0, 2));
   }
 
   return {
     catalogues,
-    heroDesigns: heroDesigns.slice(0, 4),
-    featuredDesigns: featuredDesigns.slice(0, 8),
+    selections: selectionsRaw,
+    heroSelections: heroSelections.slice(0, 4),
+    featuredSelections: featuredSelections.slice(0, 8),
     merchTypes,
     totalDesigns: designsRaw.length,
     totalSelections: selectionsRaw.length,
@@ -169,41 +225,51 @@ export async function getHomePageData(): Promise<HomePageData> {
 export async function getCataloguesExplorerData(): Promise<CataloguesExplorerData> {
   const supabase = createPublicClient();
 
-  const [catRes, selRes, desRes, merchRes, slotRes] = await Promise.all([
-    supabase
-      .from('catalogues')
-      .select('*')
-      .eq('is_active', true)
-      .order('catalogue_id', { ascending: true }),
-    supabase
-      .from('selections')
-      .select('*')
-      .eq('is_active', true)
-      .order('selection_id', { ascending: true })
-      .limit(1000),
-    supabase
-      .from('designs')
-      .select('*')
-      .eq('is_active', true)
-      .order('design_id', { ascending: true })
-      .limit(1000),
-    supabase
-      .from('merch_types')
-      .select('*')
-      .eq('is_active', true)
-      .order('merch_type_id', { ascending: true }),
-    supabase
-      .from('design_slots')
-      .select('*')
-      .order('slot_id', { ascending: true }),
-  ]);
+  const [catRes, selRes, desRes, merchRes, matRes, slotRes, varRes] =
+    await Promise.all([
+      supabase
+        .from('catalogues')
+        .select('*')
+        .eq('is_active', true)
+        .order('catalogue_id', { ascending: true }),
+      supabase
+        .from('selections')
+        .select('*')
+        .eq('is_active', true)
+        .order('selection_id', { ascending: true })
+        .limit(1000),
+      supabase
+        .from('designs')
+        .select('*')
+        .eq('is_active', true)
+        .order('design_id', { ascending: true })
+        .limit(1000),
+      supabase
+        .from('merch_types')
+        .select('*')
+        .eq('is_active', true)
+        .order('merch_type_id', { ascending: true }),
+      supabase
+        .from('materials')
+        .select('*')
+        .eq('is_active', true)
+        .order('material_id', { ascending: true })
+        .limit(1000),
+      supabase
+        .from('design_slots')
+        .select('*')
+        .order('slot_id', { ascending: true }),
+      fetchAllActiveVariations(),
+    ]);
 
   const firstError =
-    catRes.error ||
-    selRes.error ||
-    desRes.error ||
-    merchRes.error ||
-    slotRes.error;
+    catRes.error?.message ||
+    selRes.error?.message ||
+    desRes.error?.message ||
+    merchRes.error?.message ||
+    matRes.error?.message ||
+    slotRes.error?.message ||
+    varRes.error;
 
   if (firstError) {
     return {
@@ -211,8 +277,10 @@ export async function getCataloguesExplorerData(): Promise<CataloguesExplorerDat
       selections: [],
       designs: [],
       merchTypes: [],
+      materials: [],
+      variations: [],
       designSlots: [],
-      dbError: firstError.message,
+      dbError: firstError,
     };
   }
 
@@ -245,6 +313,8 @@ export async function getCataloguesExplorerData(): Promise<CataloguesExplorerDat
     selections,
     designs,
     merchTypes: merchRes.data ?? [],
+    materials: matRes.data ?? [],
+    variations: varRes.data,
     designSlots: slotRes.data ?? [],
     dbError: null,
   };
@@ -268,6 +338,8 @@ export async function getCatalogueDetailByCode(
       selections: [],
       designs: [],
       merchTypes: [],
+      materials: [],
+      variations: [],
       designSlots: [],
       dbError: catRes.error.message,
     };
@@ -279,6 +351,8 @@ export async function getCatalogueDetailByCode(
       selections: [],
       designs: [],
       merchTypes: [],
+      materials: [],
+      variations: [],
       designSlots: [],
       dbError: null,
     };
@@ -286,7 +360,7 @@ export async function getCatalogueDetailByCode(
 
   const catalogue = catRes.data;
 
-  const [selRes, desRes, merchRes, slotRes] = await Promise.all([
+  const [selRes, desRes, merchRes, matRes, slotRes] = await Promise.all([
     supabase
       .from('selections')
       .select('*')
@@ -307,73 +381,86 @@ export async function getCatalogueDetailByCode(
       .eq('is_active', true)
       .order('merch_type_id', { ascending: true }),
     supabase
+      .from('materials')
+      .select('*')
+      .eq('is_active', true)
+      .order('material_id', { ascending: true })
+      .limit(1000),
+    supabase
       .from('design_slots')
       .select('*')
       .order('slot_id', { ascending: true }),
   ]);
 
+  const designs = desRes.data ?? [];
+  const varRes = await fetchAllActiveVariations(designs.map((d) => d.design_id));
+
   const firstError =
-    selRes.error || desRes.error || merchRes.error || slotRes.error;
+    selRes.error?.message ||
+    desRes.error?.message ||
+    merchRes.error?.message ||
+    matRes.error?.message ||
+    slotRes.error?.message ||
+    varRes.error;
 
   return {
     catalogue,
     selections: selRes.data ?? [],
-    designs: desRes.data ?? [],
+    designs,
     merchTypes: merchRes.data ?? [],
+    materials: matRes.data ?? [],
+    variations: varRes.data,
     designSlots: slotRes.data ?? [],
-    dbError: firstError ? firstError.message : null,
+    dbError: firstError ?? null,
   };
 }
 
-export async function getDesignByCode(
+export async function getDesignRedirectTarget(
   designCode: string
-): Promise<DesignPreviewData> {
+): Promise<DesignRedirectTarget> {
   const supabase = createPublicClient();
 
   const desRes = await supabase
     .from('designs')
-    .select('*')
+    .select('design_code, catalogue_id, selection_id')
     .eq('design_code', designCode)
     .eq('is_active', true)
     .maybeSingle();
 
   if (desRes.error || !desRes.data) {
     return {
-      design: null,
-      catalogue: null,
-      selection: null,
-      merchTypes: [],
-      dbError: desRes.error ? desRes.error.message : null,
+      catalogueCode: null,
+      selectionCode: null,
+      designCode,
+      found: false,
     };
   }
 
   const design = desRes.data;
-
-  const [catRes, selRes, merchRes] = await Promise.all([
+  const [catRes, selRes] = await Promise.all([
     supabase
       .from('catalogues')
-      .select('*')
+      .select('catalogue_code')
       .eq('catalogue_id', design.catalogue_id)
       .maybeSingle(),
     design.selection_id
       ? supabase
           .from('selections')
-          .select('*')
+          .select('selection_code')
           .eq('selection_id', design.selection_id)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
-    supabase
-      .from('merch_types')
-      .select('*')
-      .eq('is_active', true)
-      .order('merch_type_id', { ascending: true }),
   ]);
 
+  const catalogueCode = catRes.data?.catalogue_code ?? null;
+  const selectionCode =
+    selRes.data?.selection_code ??
+    (catalogueCode ? getGenericSelectionCode(catalogueCode) : null);
+
   return {
-    design,
-    catalogue: catRes.data ?? null,
-    selection: selRes.data ?? null,
-    merchTypes: merchRes.data ?? [],
-    dbError: null,
+    catalogueCode,
+    selectionCode,
+    designCode: design.design_code,
+    found: Boolean(catalogueCode),
   };
 }

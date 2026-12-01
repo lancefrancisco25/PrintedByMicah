@@ -6,6 +6,7 @@ import {
   getHomePageData,
   getSchoolShortTag,
   type MerchTypeRow,
+  type SelectionRow,
 } from '@/lib/queries';
 
 function getSchoolCardPalette(shortTag: string): {
@@ -35,14 +36,28 @@ interface PricingTier {
 }
 
 function buildPricingTiers(merchTypes: MerchTypeRow[]): PricingTier[] {
-  const byCode = new Map(merchTypes.map((m) => [m.merch_code.toLowerCase(), m]));
+  const byCode = new Map(
+    merchTypes.map((m) => [m.merch_code.toLowerCase(), m])
+  );
 
-  const sticker = byCode.get('sticker') ?? merchTypes.find((m) => m.merch_name.toLowerCase().includes('sticker'));
-  const magnet = byCode.get('magnet') ?? merchTypes.find((m) => m.merch_name.toLowerCase().includes('magnet'));
-  const keyring = byCode.get('keyring') ?? merchTypes.find((m) => m.merch_name.toLowerCase().includes('keyring'));
-  const halter = byCode.get('halter_top') ?? merchTypes.find((m) => m.merch_name.toLowerCase().includes('halter'));
-  const tube = byCode.get('tube_top') ?? merchTypes.find((m) => m.merch_name.toLowerCase().includes('tube'));
-  const shirt = byCode.get('round_neck_shirt') ?? merchTypes.find((m) => m.merch_name.toLowerCase().includes('shirt'));
+  const sticker =
+    byCode.get('sticker') ??
+    merchTypes.find((m) => m.merch_name.toLowerCase().includes('sticker'));
+  const magnet =
+    byCode.get('magnet') ??
+    merchTypes.find((m) => m.merch_name.toLowerCase().includes('magnet'));
+  const keyring =
+    byCode.get('keyring') ??
+    merchTypes.find((m) => m.merch_name.toLowerCase().includes('keyring'));
+  const halter =
+    byCode.get('shirt-halter') ??
+    merchTypes.find((m) => m.merch_name.toLowerCase().includes('halter'));
+  const tube =
+    byCode.get('shirt-tube') ??
+    merchTypes.find((m) => m.merch_name.toLowerCase().includes('tube'));
+  const shirt =
+    byCode.get('shirt-cropped') ??
+    merchTypes.find((m) => m.merch_name.toLowerCase().includes('shirt'));
 
   const topPrice = tube?.base_price ?? halter?.base_price ?? 250;
   const topBackFee = tube?.back_design_fee ?? halter?.back_design_fee ?? 80;
@@ -91,8 +106,8 @@ function buildPricingTiers(merchTypes: MerchTypeRow[]): PricingTier[] {
 const PROCESS_STEPS = [
   {
     num: '01',
-    title: 'Browse & Customize',
-    desc: 'Pick your UAAP Season 89 player or school graphic, then choose stickers, magnets, keyrings, or tops.',
+    title: 'Browse & Pick Designs',
+    desc: 'Pick your UAAP Season 89 player or school set, then choose stickers, magnets, keyrings, or tops.',
   },
   {
     num: '02',
@@ -114,8 +129,8 @@ const PROCESS_STEPS = [
 async function HomeContent() {
   const {
     catalogues,
-    heroDesigns,
-    featuredDesigns,
+    heroSelections,
+    featuredSelections,
     merchTypes,
     totalDesigns,
     totalSelections,
@@ -125,15 +140,19 @@ async function HomeContent() {
   const pricingTiers = buildPricingTiers(merchTypes);
   const catalogueById = new Map(catalogues.map((c) => [c.catalogue_id, c]));
 
+  function getSelectionHref(sel: SelectionRow): string {
+    const cat = catalogueById.get(sel.catalogue_id);
+    if (!cat) return '/catalogues';
+    return `/catalogues/${cat.catalogue_code}?selection=${encodeURIComponent(
+      sel.selection_code
+    )}`;
+  }
+
   return (
     <div className="w-full">
       {dbError ? (
         <div className="border-b border-black bg-[#FA98A5]/45 px-4 py-3 text-center text-xs font-semibold text-black">
-          Live Supabase read notice: {dbError}. Run{' '}
-          <code className="rounded bg-white px-1.5 py-0.5 font-mono">
-            supabase/grants.sql
-          </code>{' '}
-          in your Supabase SQL Editor to enable public catalogue reads.
+          Live Supabase read notice: {dbError}.
         </div>
       ) : null}
 
@@ -168,7 +187,7 @@ async function HomeContent() {
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
               <Link
                 href="/catalogues"
-                className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3.5 font-heading text-sm font-bold text-black sticker-shadow sticker-card-hover sm:text-base"
+                className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3.5 font-heading text-sm font-bold text-black transition-colors hover:bg-[#FA98A5]/80 sm:text-base"
               >
                 <span>Browse Catalogues</span>
                 <span aria-hidden="true">→</span>
@@ -209,45 +228,34 @@ async function HomeContent() {
             </div>
           </div>
 
-          {/* Right Curated Live Visual Showcase */}
+          {/* Right Curated Live Selection Sheets Showcase */}
           <div className="lg:col-span-6">
-            <div className="relative rounded-3xl border border-black bg-sky-grid p-5 sticker-shadow sm:p-7">
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <span className="rounded-full border border-black bg-white px-3 py-1 font-heading text-xs font-bold text-black uppercase">
-                  UAAP Season 89 Preview
-                </span>
-                <span className="rounded-full border border-black bg-[#FA98A5] px-3 py-1 font-heading text-xs font-bold text-black">
-                  4 Schools • Live DB
-                </span>
-              </div>
-
+            <div className="rounded-3xl border border-black bg-sky-grid p-5 sm:p-7">
               <div className="grid grid-cols-2 gap-3.5 sm:gap-4">
-                {heroDesigns.length > 0
-                  ? heroDesigns.map((design, idx) => {
-                      const cat = catalogueById.get(design.catalogue_id);
+                {heroSelections.length > 0
+                  ? heroSelections.map((sel, idx) => {
+                      const cat = catalogueById.get(sel.catalogue_id);
                       const tag = cat
                         ? getSchoolShortTag(cat.catalogue_code)
                         : 'UAAP';
                       return (
                         <Link
-                          key={design.design_id}
-                          href={`/customize/${design.design_code}`}
-                          className={`group overflow-hidden rounded-2xl border border-black bg-white p-2.5 sticker-card-hover ${
-                            idx % 2 === 1 ? 'sm:translate-y-2' : ''
-                          }`}
+                          key={sel.selection_id}
+                          href={getSelectionHref(sel)}
+                          className="overflow-hidden rounded-2xl border border-black bg-white p-2.5 transition-colors hover:bg-[#FFF9F3]"
                         >
                           <SafeBrandImage
-                            src={design.display_image}
-                            alt={design.design_name}
-                            label={design.design_code.toUpperCase()}
+                            src={sel.display_image}
+                            alt={`${sel.selection_name} catalogue sheet`}
+                            label={sel.selection_name}
                             className="aspect-square w-full rounded-xl border border-black/15"
-                            imgClassName="p-2 transition-transform duration-200 group-hover:scale-105"
+                            imgClassName="p-1.5"
                             priority={idx < 2}
                             sizes="(max-width: 768px) 44vw, 22vw"
                           />
                           <div className="mt-2 flex items-center justify-between gap-2 px-1">
                             <span className="truncate font-heading text-xs font-bold text-black">
-                              {design.design_name}
+                              {sel.selection_name}
                             </span>
                             <span className="shrink-0 rounded-full border border-black bg-[#FFF9F3] px-2 py-0.5 text-[10px] font-bold text-black">
                               {tag}
@@ -263,7 +271,7 @@ async function HomeContent() {
                       >
                         <SafeBrandImage
                           src={null}
-                          alt="Sample UAAP merch preview"
+                          alt="Sample UAAP merch sheet"
                           label={`UAAP S89 #${idx + 1}`}
                           className="aspect-square w-full rounded-xl"
                         />
@@ -303,7 +311,7 @@ async function HomeContent() {
                 <Link
                   key={cat.catalogue_id}
                   href={`/catalogues/${cat.catalogue_code}`}
-                  className="group flex flex-col justify-between rounded-2xl border border-black bg-white p-5 sticker-card-hover"
+                  className="group flex flex-col justify-between rounded-2xl border border-black bg-white p-5 transition-colors hover:bg-[#FFF9F3]"
                 >
                   <div>
                     <div
@@ -343,60 +351,61 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* SECTION 3: FEATURED DESIGNS PREVIEW (LIVE FROM SUPABASE) */}
+      {/* SECTION 3: FEATURED PLAYER SHEETS (LIVE FROM SUPABASE SELECTIONS) */}
       <section className="border-b border-black bg-white py-14 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
-                Fresh Off The Sticker Sheet
+                Fresh Off The Catalogue Sheet
               </p>
               <h2 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-                Featured Designs
+                Featured Players
               </h2>
             </div>
             <p className="max-w-sm text-sm text-[#3F3F46]">
-              Every design works as a vinyl sticker, fridge magnet, acrylic
-              keyring, or custom shirt print.
+              Every player sheet includes jersey, mascot, and heart graphics
+              ready for stickers, magnets, keyrings, or tops.
             </p>
           </div>
 
           <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5">
-            {featuredDesigns.map((design) => {
-              const cat = catalogueById.get(design.catalogue_id);
+            {featuredSelections.map((sel) => {
+              const cat = catalogueById.get(sel.catalogue_id);
               const tag = cat ? getSchoolShortTag(cat.catalogue_code) : 'UAAP';
               return (
                 <Link
-                  key={design.design_id}
-                  href={`/customize/${design.design_code}`}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-black bg-[#FFF9F3] sticker-card-hover"
+                  key={sel.selection_id}
+                  href={getSelectionHref(sel)}
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-black bg-[#FFF9F3] transition-colors hover:bg-[#ADD0E4]/25"
                 >
                   <div className="flex items-center justify-between border-b border-black bg-white px-3 py-2">
                     <span className="rounded-full border border-black bg-[#ADD0E4] px-2 py-0.5 font-heading text-[11px] font-bold text-black uppercase">
-                      {design.design_code}
-                    </span>
-                    <span className="text-[11px] font-bold text-[#3F3F46]">
                       {tag}
+                    </span>
+                    <span className="truncate text-[11px] font-semibold text-[#3F3F46]">
+                      {sel.selection_description?.split('-')[0]?.trim() ||
+                        'Season 89'}
                     </span>
                   </div>
                   <SafeBrandImage
-                    src={design.display_image}
-                    alt={design.design_name}
-                    label={design.design_code.toUpperCase()}
+                    src={sel.display_image}
+                    alt={`${sel.selection_name} catalogue sheet`}
+                    label={sel.selection_name}
                     className="aspect-square w-full"
-                    imgClassName="p-3 transition-transform duration-200 group-hover:scale-105"
+                    imgClassName="p-2"
                     sizes="(max-width: 640px) 48vw, 24vw"
                   />
                   <div className="flex flex-1 flex-col justify-between border-t border-black bg-white p-3.5">
                     <h3 className="line-clamp-1 font-heading text-sm font-bold text-black">
-                      {design.design_name}
+                      {sel.selection_name}
                     </h3>
                     <div className="mt-2 flex items-center justify-between text-xs">
                       <span className="font-semibold text-[#3F3F46]">
                         From ₱25
                       </span>
                       <span className="font-heading font-bold text-black group-hover:underline">
-                        View →
+                        View &amp; Order →
                       </span>
                     </div>
                   </div>
@@ -430,7 +439,7 @@ async function HomeContent() {
             </Link>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 divide-y divide-black overflow-hidden rounded-2xl border border-black bg-white sticker-shadow md:grid-cols-5 md:divide-x md:divide-y-0">
+          <div className="mt-8 grid grid-cols-1 divide-y divide-black overflow-hidden rounded-2xl border border-black bg-white md:grid-cols-5 md:divide-x md:divide-y-0">
             {pricingTiers.map((tier) => (
               <div
                 key={tier.title}

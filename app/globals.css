@@ -89,22 +89,3 @@
     linear-gradient(to bottom, rgba(255, 255, 255, 0.38) 1px, transparent 1px);
   background-size: 22px 22px;
 }
-
-/* Tactile studio sticker-offset button/card helpers */
-.sticker-shadow {
-  box-shadow: 3px 3px 0px #000000;
-}
-
-.sticker-card-hover {
-  transition: transform 160ms ease, box-shadow 160ms ease;
-}
-
-.sticker-card-hover:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 4px 4px 0px #000000;
-}
-
-.sticker-card-hover:active {
-  transform: translate(0px, 0px);
-  box-shadow: 1px 1px 0px #000000;
-}

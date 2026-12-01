@@ -1,5 +1,12 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+
+export const metadata: Metadata = {
+  title: 'About Us',
+  description:
+    'Learn how PrintedByMicah started from 4 hours of NIKI concert swap stickers to viral UAAP jersey merch.',
+};
 
 const TIMELINE_MILESTONES = [
   {
@@ -43,7 +50,7 @@ export default function AboutPage() {
           </div>
 
           <div className="lg:col-span-5">
-            <div className="flex items-center justify-center rounded-2xl border border-black bg-[#ADD0E4] p-8 sticker-shadow">
+            <div className="flex items-center justify-center rounded-2xl border border-black bg-[#ADD0E4] p-8">
               <div className="relative h-44 w-56">
                 <Image
                   src="/images/logo/logo-combination.png"
@@ -100,7 +107,7 @@ export default function AboutPage() {
       <section className="border-b border-black bg-[#FFF9F3] py-14 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="overflow-hidden rounded-2xl border border-black bg-white sticker-shadow">
+            <div className="overflow-hidden rounded-2xl border border-black bg-white">
               <div className="border-b border-black bg-[#ADD0E4] px-6 py-4">
                 <h2 className="font-heading text-xl font-bold text-black">
                   Our Mission
@@ -117,7 +124,7 @@ export default function AboutPage() {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-black bg-white sticker-shadow">
+            <div className="overflow-hidden rounded-2xl border border-black bg-white">
               <div className="border-b border-black bg-[#FA98A5] px-6 py-4">
                 <h2 className="font-heading text-xl font-bold text-black">
                   Our Vision
@@ -139,7 +146,7 @@ export default function AboutPage() {
       {/* Prominent Made-to-Order • Strictly No Rush Card */}
       <section className="bg-white py-14 sm:py-16">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl border border-black bg-[#FA98A5] p-6 sticker-shadow sm:p-10">
+          <div className="rounded-2xl border border-black bg-[#FA98A5] p-6 sm:p-10">
             <span className="inline-block rounded-full border border-black bg-[#FFF9F3] px-3.5 py-1 font-heading text-xs font-bold tracking-wider text-black uppercase">
               Important Production Policy
             </span>
@@ -156,7 +163,7 @@ export default function AboutPage() {
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
                 href="/catalogues"
-                className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FFF9F3] px-6 py-3 font-heading text-sm font-bold text-black sticker-card-hover"
+                className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FFF9F3] px-6 py-3 font-heading text-sm font-bold text-black"
               >
                 <span>Browse Catalogues →</span>
               </Link>

@@ -53,6 +53,7 @@ export function SafeBrandImage({
           src={src}
           alt={alt}
           fill
+          unoptimized={src.endsWith('.svg')}
           sizes={sizes}
           priority={priority}
           className={cn(
@@ -62,21 +63,21 @@ export function SafeBrandImage({
           onError={() => setFailedSrc(src)}
         />
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center">
-          <div className="relative h-12 w-12 opacity-65">
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center sm:gap-2 sm:p-3.5">
+          <div className="relative h-8 w-8 shrink-0 opacity-65 sm:h-11 sm:w-11">
             <Image
               src="/images/logo/logo-pictorial.png"
               alt="PrintedByMicah emblem"
               fill
-              sizes="48px"
+              sizes="44px"
               className="object-contain"
             />
           </div>
-          <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-2.5 py-0.5 font-heading text-[11px] font-bold tracking-wider text-black uppercase">
+          <span className="inline-block max-w-full truncate rounded-full border border-black bg-[#ADD0E4] px-2 py-0.5 font-heading text-[10px] font-bold tracking-wider text-black uppercase sm:px-2.5 sm:text-[11px]">
             {label || 'Photo Coming Soon'}
           </span>
           {sublabel ? (
-            <span className="max-w-[16ch] truncate text-[11px] font-medium text-[#3F3F46]">
+            <span className="max-w-[16ch] truncate text-[10px] font-medium text-[#3F3F46] sm:text-[11px]">
               {sublabel}
             </span>
           ) : null}

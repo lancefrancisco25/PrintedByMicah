@@ -1,15 +1,22 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import Link from 'next/link';
+import { useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
 import {
-  formatPeso,
+  formatShortDesignCode,
+  SelectionConfiguratorPanel,
+  type SelectionGroup,
+} from '@/components/SelectionConfiguratorPanel';
+import {
+  getGenericSelectionCode,
+  getSchoolShortTag,
   type CatalogueRow,
   type DesignRow,
+  type MaterialRow,
   type MerchTypeRow,
   type SelectionRow,
+  type VariationRow,
 } from '@/lib/queries';
 import { cn } from 'cn';
 
@@ -18,6 +25,10 @@ interface CatalogueDetailClientProps {
   selections: SelectionRow[];
   designs: DesignRow[];
   merchTypes: MerchTypeRow[];
+  materials: MaterialRow[];
+  variations: VariationRow[];
+  initialSelectionCode?: string | null;
+  initialDesignCode?: string | null;
 }
 
 export function CatalogueDetailClient({
@@ -25,89 +36,158 @@ export function CatalogueDetailClient({
   selections,
   designs,
   merchTypes,
+  materials,
+  variations,
+  initialSelectionCode = null,
+  initialDesignCode = null,
 }: CatalogueDetailClientProps) {
-  const [activeTab, setActiveTab] = useState<'players' | 'graphics'>('players');
-  const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const shortTag = getSchoolShortTag(catalogue.catalogue_code);
 
-  const startingPrice = useMemo(() => {
-    if (merchTypes.length === 0) return 25;
-    return Math.min(...merchTypes.map((m) => Number(m.base_price)));
-  }, [merchTypes]);
+  const selectionGroups = useMemo<SelectionGroup[]>(() => {
+    const designsBySelection = new Map<number, DesignRow[]>();
+    const genericDesigns: DesignRow[] = [];
 
-  const designCountBySelection = useMemo(() => {
-    const counts = new Map<number, number>();
     for (const d of designs) {
       if (d.selection_id !== null) {
-        counts.set(d.selection_id, (counts.get(d.selection_id) ?? 0) + 1);
+        const list = designsBySelection.get(d.selection_id) ?? [];
+        list.push(d);
+        designsBySelection.set(d.selection_id, list);
+      } else {
+        genericDesigns.push(d);
       }
     }
-    return counts;
-  }, [designs]);
 
-  const schoolGraphics = useMemo(
-    () => designs.filter((d) => d.selection_id === null),
-    [designs]
+    const groups: SelectionGroup[] = selections
+      .map((sel) => ({
+        id: `sel-${sel.selection_id}`,
+        selectionCode: sel.selection_code,
+        selectionName: sel.selection_name,
+        selectionDescription: sel.selection_description,
+        displayImage: sel.display_image,
+        catalogue,
+        designs: designsBySelection.get(sel.selection_id) ?? [],
+        isGeneric: false,
+      }))
+      .filter((g) => g.designs.length > 0);
+
+    if (genericDesigns.length > 0) {
+      groups.push({
+        id: `generic-${catalogue.catalogue_id}`,
+        selectionCode: getGenericSelectionCode(catalogue.catalogue_code),
+        selectionName: `${shortTag} School & Generic Graphics`,
+        selectionDescription: `${genericDesigns.length} school, mascot & chant designs`,
+        displayImage: catalogue.banner_image,
+        catalogue,
+        designs: genericDesigns,
+        isGeneric: true,
+      });
+    }
+
+    return groups;
+  }, [catalogue, selections, designs, shortTag]);
+
+  const initialTab = useMemo<'all' | 'players' | 'graphics'>(() => {
+    if (
+      initialSelectionCode &&
+      initialSelectionCode.toLowerCase() ===
+        getGenericSelectionCode(catalogue.catalogue_code).toLowerCase()
+    ) {
+      return 'graphics';
+    }
+    return 'all';
+  }, [initialSelectionCode, catalogue.catalogue_code]);
+
+  const [activeTab, setActiveTab] = useState<'all' | 'players' | 'graphics'>(
+    initialTab
+  );
+  const [activeSelectionCode, setActiveSelectionCode] = useState<string | null>(
+    initialSelectionCode
+  );
+  const [searchQuery, setSearchQuery] = useState('');
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  const genericCount = useMemo(
+    () => selectionGroups.filter((g) => g.isGeneric).length,
+    [selectionGroups]
+  );
+  const playerCount = useMemo(
+    () => selectionGroups.filter((g) => !g.isGeneric).length,
+    [selectionGroups]
   );
 
-  const playerDesigns = useMemo(
-    () => designs.filter((d) => d.selection_id !== null),
-    [designs]
-  );
-
-  const selectionMap = useMemo(
-    () => new Map(selections.map((s) => [s.selection_id, s])),
-    [selections]
-  );
-
-  const filteredSelections = useMemo(() => {
+  const filteredGroups = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return selections;
-    return selections.filter(
-      (s) =>
-        s.selection_name.toLowerCase().includes(q) ||
-        s.selection_code.toLowerCase().includes(q) ||
-        (s.selection_description?.toLowerCase().includes(q) ?? false)
-    );
-  }, [selections, searchQuery]);
 
-  const filteredPlayerDesigns = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return playerDesigns.filter((d) => {
-      if (selectedPlayerId !== null && d.selection_id !== selectedPlayerId) {
-        return false;
-      }
+    return selectionGroups.filter((group) => {
+      if (activeTab === 'players' && group.isGeneric) return false;
+      if (activeTab === 'graphics' && !group.isGeneric) return false;
+
       if (!q) return true;
-      const player = d.selection_id ? selectionMap.get(d.selection_id) : undefined;
+
       return (
-        d.design_name.toLowerCase().includes(q) ||
-        d.design_code.toLowerCase().includes(q) ||
-        (player?.selection_name.toLowerCase().includes(q) ?? false)
+        group.selectionName.toLowerCase().includes(q) ||
+        group.selectionCode.toLowerCase().includes(q) ||
+        (group.selectionDescription?.toLowerCase().includes(q) ?? false) ||
+        group.designs.some(
+          (d) =>
+            d.design_code.toLowerCase().includes(q) ||
+            formatShortDesignCode(d.design_code).toLowerCase().includes(q) ||
+            d.design_name.toLowerCase().includes(q)
+        )
       );
     });
-  }, [playerDesigns, selectedPlayerId, searchQuery, selectionMap]);
+  }, [selectionGroups, activeTab, searchQuery]);
 
-  const filteredSchoolGraphics = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return schoolGraphics;
-    return schoolGraphics.filter(
-      (d) =>
-        d.design_name.toLowerCase().includes(q) ||
-        d.design_code.toLowerCase().includes(q)
+  const activeSelection = useMemo(() => {
+    if (!activeSelectionCode) return null;
+    return (
+      selectionGroups.find(
+        (g) => g.selectionCode.toLowerCase() === activeSelectionCode.toLowerCase()
+      ) ?? null
     );
-  }, [schoolGraphics, searchQuery]);
+  }, [selectionGroups, activeSelectionCode]);
 
-  const activePlayer =
-    selectedPlayerId !== null ? selectionMap.get(selectedPlayerId) : null;
+  function handleSelectGroup(group: SelectionGroup) {
+    if (
+      activeSelection?.selectionCode.toLowerCase() ===
+      group.selectionCode.toLowerCase()
+    ) {
+      setActiveSelectionCode(null);
+      return;
+    }
 
-  const displayedDesigns =
-    activeTab === 'players' ? filteredPlayerDesigns : filteredSchoolGraphics;
+    setActiveSelectionCode(group.selectionCode);
+    requestAnimationFrame(() => {
+      panelRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    });
+  }
 
   return (
     <div className="space-y-8">
-      {/* Tabs + Search Bar */}
+      {/* Filter Tabs + Search Bar */}
       <div className="flex flex-col gap-4 rounded-2xl border border-black bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'all'}
+            onClick={() => setActiveTab('all')}
+            className={cn(
+              'inline-flex items-center gap-2 rounded-full border border-black px-4 py-2 font-heading text-xs font-bold text-black transition-colors sm:text-sm',
+              activeTab === 'all'
+                ? 'bg-[#FA98A5]'
+                : 'bg-[#FFF9F3] hover:bg-[#ADD0E4]/45'
+            )}
+          >
+            <span>All</span>
+            <span className="rounded-full bg-white/85 px-2 py-0.5 text-[11px]">
+              {selectionGroups.length}
+            </span>
+          </button>
+
           <button
             type="button"
             role="tab"
@@ -116,36 +196,35 @@ export function CatalogueDetailClient({
             className={cn(
               'inline-flex items-center gap-2 rounded-full border border-black px-4 py-2 font-heading text-xs font-bold text-black transition-colors sm:text-sm',
               activeTab === 'players'
-                ? 'bg-[#FA98A5] sticker-shadow'
+                ? 'bg-[#FA98A5]'
                 : 'bg-[#FFF9F3] hover:bg-[#ADD0E4]/45'
             )}
           >
             <span>Players</span>
             <span className="rounded-full bg-white/85 px-2 py-0.5 text-[11px]">
-              {selections.length}
+              {playerCount}
             </span>
           </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'graphics'}
-            onClick={() => {
-              setActiveTab('graphics');
-              setSelectedPlayerId(null);
-            }}
-            className={cn(
-              'inline-flex items-center gap-2 rounded-full border border-black px-4 py-2 font-heading text-xs font-bold text-black transition-colors sm:text-sm',
-              activeTab === 'graphics'
-                ? 'bg-[#FA98A5] sticker-shadow'
-                : 'bg-[#FFF9F3] hover:bg-[#ADD0E4]/45'
-            )}
-          >
-            <span>School &amp; Generic Graphics</span>
-            <span className="rounded-full bg-white/85 px-2 py-0.5 text-[11px]">
-              {schoolGraphics.length}
-            </span>
-          </button>
+          {genericCount > 0 ? (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'graphics'}
+              onClick={() => setActiveTab('graphics')}
+              className={cn(
+                'inline-flex items-center gap-2 rounded-full border border-black px-4 py-2 font-heading text-xs font-bold text-black transition-colors sm:text-sm',
+                activeTab === 'graphics'
+                  ? 'bg-[#FA98A5]'
+                  : 'bg-[#FFF9F3] hover:bg-[#ADD0E4]/45'
+              )}
+            >
+              <span>School &amp; Generic Graphics</span>
+              <span className="rounded-full bg-white/85 px-2 py-0.5 text-[11px]">
+                {genericCount}
+              </span>
+            </button>
+          ) : null}
         </div>
 
         <div className="relative w-full sm:max-w-xs">
@@ -157,8 +236,8 @@ export function CatalogueDetailClient({
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={`Search ${catalogue.catalogue_code}...`}
-            aria-label="Search within this school catalogue"
+            placeholder="Search player or code (e.g. KC1)..."
+            aria-label="Search selections and design codes"
             className="h-10 w-full rounded-full border border-black bg-[#FFF9F3] pr-9 pl-10 text-sm text-black placeholder:text-[#3F3F46]/70 focus:bg-white focus:outline-2 focus:outline-black"
           />
           {searchQuery ? (
@@ -174,150 +253,118 @@ export function CatalogueDetailClient({
         </div>
       </div>
 
-      {/* Players Selection Cards (when on Players tab) */}
-      {activeTab === 'players' ? (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-heading text-xl font-bold text-black">
-              {activePlayer
-                ? `Filtered by: ${activePlayer.selection_name}`
-                : 'Select a Player to Filter Designs'}
-            </h2>
-            {selectedPlayerId !== null ? (
-              <button
-                type="button"
-                onClick={() => setSelectedPlayerId(null)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-black bg-[#ADD0E4] px-3.5 py-1 font-heading text-xs font-bold text-black"
-              >
-                <span>Show All Players</span>
-                <X className="h-3 w-3" />
-              </button>
-            ) : null}
-          </div>
+      {/* Inline Selection Detail & Order Panel (Directly ABOVE Selections Grid) */}
+      <div ref={panelRef} className="scroll-mt-24">
+        {activeSelection ? (
+          <SelectionConfiguratorPanel
+            key={activeSelection.id}
+            selection={activeSelection}
+            merchTypes={merchTypes}
+            materials={materials}
+            variations={variations}
+            initialDesignCode={initialDesignCode}
+            onClose={() => setActiveSelectionCode(null)}
+          />
+        ) : null}
+      </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {filteredSelections.map((sel) => {
-              const isSelected = selectedPlayerId === sel.selection_id;
-              const count = designCountBySelection.get(sel.selection_id) ?? 0;
-              return (
-                <button
-                  key={sel.selection_id}
-                  type="button"
-                  onClick={() =>
-                    setSelectedPlayerId(isSelected ? null : sel.selection_id)
-                  }
-                  className={cn(
-                    'flex flex-col overflow-hidden rounded-xl border border-black text-left transition-all',
-                    isSelected
-                      ? 'bg-[#FA98A5] sticker-shadow'
-                      : 'bg-white hover:-translate-y-0.5 hover:bg-[#FFF9F3]'
-                  )}
-                >
-                  <SafeBrandImage
-                    src={sel.display_image}
-                    alt={sel.selection_name}
-                    label={sel.selection_name}
-                    className="aspect-square w-full border-b border-black"
-                    imgClassName="p-2"
-                    sizes="(max-width: 640px) 45vw, 16vw"
-                  />
-                  <div className="p-2.5">
-                    <p className="line-clamp-1 font-heading text-xs font-bold text-black">
-                      {sel.selection_name}
-                    </p>
-                    <p className="mt-0.5 line-clamp-1 text-[11px] text-[#3F3F46]">
-                      {sel.selection_description || `${count} designs`}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
-
-      {/* Designs Grid */}
+      {/* Selections Grid */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between border-t border-black pt-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-heading text-xl font-bold text-black">
-            {activeTab === 'players'
-              ? activePlayer
-                ? `${activePlayer.selection_name} Designs (${displayedDesigns.length})`
-                : `All Player Designs (${displayedDesigns.length})`
-              : `School & Generic Graphics (${displayedDesigns.length})`}
+            {activeSelection
+              ? 'More Players & Graphics'
+              : 'Choose a Player or Graphic Group'}
           </h2>
+          <p className="text-xs font-medium text-[#3F3F46]">
+            Click any card to view designs &amp; order
+          </p>
         </div>
 
-        {displayedDesigns.length === 0 ? (
+        {filteredGroups.length === 0 ? (
           <div className="rounded-2xl border border-black bg-white p-10 text-center">
             <p className="font-heading text-lg font-bold text-black">
-              No matching designs found
+              No matching selections found
             </p>
             <p className="mt-1 text-sm text-[#3F3F46]">
-              Clear your filter or search query to view all designs in this
-              catalogue.
+              Clear your search query to view all players and graphics.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {displayedDesigns.map((design) => {
-              const player = design.selection_id
-                ? selectionMap.get(design.selection_id)
-                : undefined;
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            {filteredGroups.map((group) => {
+              const isSelected = activeSelection?.id === group.id;
+              const firstCode = group.designs[0]
+                ? formatShortDesignCode(group.designs[0].design_code)
+                : '';
+              const lastCode = group.designs[group.designs.length - 1]
+                ? formatShortDesignCode(
+                    group.designs[group.designs.length - 1].design_code
+                  )
+                : '';
 
               return (
-                <article
-                  key={design.design_id}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-black bg-white sticker-card-hover"
+                <button
+                  key={group.id}
+                  type="button"
+                  onClick={() => handleSelectGroup(group)}
+                  aria-pressed={isSelected}
+                  className={cn(
+                    'group flex flex-col justify-between overflow-hidden rounded-2xl border border-black p-4 text-left transition-colors',
+                    isSelected
+                      ? 'bg-[#FA98A5]'
+                      : 'bg-white hover:bg-[#FFF9F3]'
+                  )}
                 >
-                  <div className="flex items-center justify-between border-b border-black bg-[#FFF9F3] px-3.5 py-2">
-                    <span className="rounded-full border border-black bg-[#ADD0E4] px-2.5 py-0.5 font-heading text-[11px] font-bold text-black uppercase">
-                      {design.design_code}
-                    </span>
-                    <span className="text-[11px] font-semibold text-[#3F3F46]">
-                      {player ? player.selection_name : 'School Graphic'}
-                    </span>
-                  </div>
-
-                  <Link
-                    href={`/customize/${design.design_code}`}
-                    className="block"
-                  >
-                    <SafeBrandImage
-                      src={design.display_image}
-                      alt={design.design_name}
-                      label={design.design_code.toUpperCase()}
-                      sublabel={design.design_name}
-                      className="aspect-square w-full"
-                      imgClassName="p-4 transition-transform duration-200 group-hover:scale-105"
-                      sizes="(max-width: 640px) 92vw, (max-width: 1024px) 32vw, 24vw"
-                    />
-                  </Link>
-
-                  <div className="flex flex-1 flex-col justify-between border-t border-black p-4">
-                    <div>
-                      <h3 className="font-heading text-base font-bold text-black">
-                        {design.design_name}
-                      </h3>
-                      <p className="mt-1.5 inline-block rounded-md border border-black/20 bg-[#FFF9F3] px-2 py-0.5 text-[11px] font-medium text-[#3F3F46]">
-                        Available as Sticker, Magnet, Keyring &amp; Shirts
-                      </p>
-                    </div>
-
-                    <div className="mt-4 flex items-center justify-between border-t border-black/15 pt-3">
-                      <span className="font-heading text-sm font-bold text-black">
-                        From {formatPeso(startingPrice)}
-                      </span>
-                      <Link
-                        href={`/customize/${design.design_code}`}
-                        className="inline-flex items-center gap-1 rounded-full border border-black bg-[#FA98A5] px-3.5 py-1.5 font-heading text-xs font-bold text-black"
+                  <div>
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <span
+                        className={cn(
+                          'rounded-full border border-black px-2.5 py-0.5 font-heading text-[11px] font-bold text-black uppercase',
+                          group.isGeneric ? 'bg-[#FA98A5]' : 'bg-[#ADD0E4]'
+                        )}
                       >
-                        <span>View Details</span>
-                        <span aria-hidden="true">→</span>
-                      </Link>
+                        {group.isGeneric ? 'Generic Set' : shortTag}
+                      </span>
+                      <span className="text-xs font-bold text-[#3F3F46]">
+                        {group.designs.length} designs
+                      </span>
                     </div>
+
+                    <SafeBrandImage
+                      src={group.displayImage}
+                      alt={`${group.selectionName} preview sheet`}
+                      label={
+                        group.isGeneric
+                          ? `${shortTag} Generic Set`
+                          : group.selectionName
+                      }
+                      className="mb-3 aspect-square w-full rounded-xl border border-black/15"
+                      imgClassName="p-1.5"
+                      sizes="(max-width: 640px) 88vw, (max-width: 1024px) 30vw, 22vw"
+                    />
+
+                    <h3 className="font-heading text-lg font-bold text-black">
+                      {group.selectionName}
+                    </h3>
+                    {group.selectionDescription ? (
+                      <p className="mt-1 text-xs font-medium text-[#3F3F46]">
+                        {group.selectionDescription}
+                      </p>
+                    ) : null}
                   </div>
-                </article>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-black/15 pt-3">
+                    <span className="font-mono text-xs font-semibold text-black">
+                      {firstCode && lastCode && firstCode !== lastCode
+                        ? `${firstCode} – ${lastCode}`
+                        : firstCode}
+                    </span>
+                    <span className="font-heading text-xs font-bold text-black">
+                      {isSelected ? 'Selected ✓' : 'View & Order →'}
+                    </span>
+                  </div>
+                </button>
               );
             })}
           </div>

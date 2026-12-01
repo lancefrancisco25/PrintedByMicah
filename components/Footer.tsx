@@ -79,7 +79,7 @@ export function Footer() {
             <ul className="space-y-2 text-sm text-[#3F3F46]">
               <li>
                 <Link href="/cart" className="hover:text-black hover:underline">
-                  Cart (Coming Soon)
+                  Cart
                 </Link>
               </li>
               <li>
@@ -87,17 +87,17 @@ export function Footer() {
                   href="/orders"
                   className="hover:text-black hover:underline"
                 >
-                  My Orders (Coming Soon)
+                  My Orders
                 </Link>
               </li>
               <li>
                 <Link href="/login" className="hover:text-black hover:underline">
-                  Customer Sign In (Coming Soon)
+                  Sign In / Account
                 </Link>
               </li>
               <li>
                 <Link href="/admin" className="hover:text-black hover:underline">
-                  Admin Dashboard (Coming Soon)
+                  Admin Dashboard
                 </Link>
               </li>
             </ul>

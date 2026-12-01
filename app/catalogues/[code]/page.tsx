@@ -1,17 +1,40 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { CatalogueDetailClient } from '@/components/CatalogueDetailClient';
 import { getCatalogueDetailByCode, getSchoolShortTag } from '@/lib/queries';
 
-async function CatalogueDetailContent({
+export async function generateMetadata({
   params,
 }: {
   params: Promise<{ code: string }>;
-}) {
+}): Promise<Metadata> {
   const { code } = await params;
+  const tag = getSchoolShortTag(decodeURIComponent(code));
+  return {
+    title: `${tag} UAAP S89 Catalogue`,
+    description: `Browse ${tag} UAAP Season 89 player sheets and custom stickers, magnets, keyrings, and tops.`,
+  };
+}
+
+async function CatalogueDetailContent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ code: string }>;
+  searchParams: Promise<{ selection?: string; design?: string }>;
+}) {
+  const [{ code }, resolvedSearch] = await Promise.all([params, searchParams]);
   const decodedCode = decodeURIComponent(code);
-  const { catalogue, selections, designs, merchTypes, dbError } =
-    await getCatalogueDetailByCode(decodedCode);
+  const {
+    catalogue,
+    selections,
+    designs,
+    merchTypes,
+    materials,
+    variations,
+    dbError,
+  } = await getCatalogueDetailByCode(decodedCode);
 
   if (dbError) {
     return (
@@ -37,7 +60,7 @@ async function CatalogueDetailContent({
   if (!catalogue) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <div className="rounded-2xl border border-black bg-white p-10 sticker-shadow">
+        <div className="rounded-2xl border border-black bg-white p-10">
           <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-3 py-1 font-heading text-xs font-bold text-black uppercase">
             Catalogue Not Found
           </span>
@@ -51,7 +74,7 @@ async function CatalogueDetailContent({
           <div className="mt-7">
             <Link
               href="/catalogues"
-              className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3 font-heading text-sm font-bold text-black sticker-shadow"
+              className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3 font-heading text-sm font-bold text-black"
             >
               ← Back to Catalogues
             </Link>
@@ -98,6 +121,10 @@ async function CatalogueDetailContent({
         selections={selections}
         designs={designs}
         merchTypes={merchTypes}
+        materials={materials}
+        variations={variations}
+        initialSelectionCode={resolvedSearch.selection ?? null}
+        initialDesignCode={resolvedSearch.design ?? null}
       />
     </div>
   );
@@ -105,8 +132,10 @@ async function CatalogueDetailContent({
 
 export default function CatalogueDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ code: string }>;
+  searchParams: Promise<{ selection?: string; design?: string }>;
 }) {
   return (
     <Suspense
@@ -116,7 +145,7 @@ export default function CatalogueDetailPage({
         </div>
       }
     >
-      <CatalogueDetailContent params={params} />
+      <CatalogueDetailContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

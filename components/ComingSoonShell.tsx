@@ -16,7 +16,7 @@ export function ComingSoonShell({
 }: ComingSoonShellProps) {
   return (
     <section className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
-      <div className="rounded-2xl border border-black bg-white p-8 text-center sticker-shadow sm:p-12">
+      <div className="rounded-2xl border border-black bg-white p-8 text-center sm:p-12">
         <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-black bg-[#FFF9F3]">
           <div className="relative h-11 w-11">
             <Image
@@ -48,7 +48,7 @@ export function ComingSoonShell({
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/catalogues"
-            className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3 font-heading text-sm font-bold text-black sticker-shadow sticker-card-hover"
+            className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3 font-heading text-sm font-bold text-black"
           >
             <span>← Back to Catalogues</span>
           </Link>

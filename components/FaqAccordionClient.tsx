@@ -13,7 +13,7 @@ const FAQS: FaqItem[] = [
   {
     question: 'How do I order on the website?',
     answer:
-      'Browse our UAAP Season 89 catalogues, pick your favorite player or school artwork, and choose your merch format (sticker, magnet, keyring, or shirt). Once Cart & Checkout launch in Phase 3, you will enter your delivery details, choose J&T Express, GrabExpress, or Lalamove, receive your shipping quote, and pay cashlessly via GCash or Bank Transfer.',
+      'Browse our UAAP Season 89 catalogues, click any player or school graphic set, choose your design code and merch type, and add it to your cart. At checkout, sign in with Google, enter your delivery details, choose J&T Express, GrabExpress, or Lalamove, wait for Micah to quote your shipping fee, and submit your cashless GCash or Bank Transfer payment reference under My Orders.',
   },
   {
     question: 'How much are the products and sticker/magnet bundles?',
@@ -41,7 +41,7 @@ export function FaqAccordionClient() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <div className="divide-y divide-black overflow-hidden rounded-2xl border border-black bg-white sticker-shadow">
+    <div className="divide-y divide-black overflow-hidden rounded-2xl border border-black bg-white">
       {FAQS.map((item, idx) => {
         const isOpen = openIndex === idx;
         return (

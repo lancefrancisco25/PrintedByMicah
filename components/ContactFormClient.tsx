@@ -75,7 +75,7 @@ export function ContactFormClient() {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="space-y-4 rounded-2xl border border-black bg-white p-6 sticker-shadow sm:p-8"
+      className="space-y-4 rounded-2xl border border-black bg-white p-6 sm:p-8"
     >
       <div>
         <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-3 py-0.5 font-heading text-xs font-bold text-black uppercase">
@@ -167,7 +167,7 @@ export function ContactFormClient() {
       <button
         type="submit"
         disabled={submitting}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3.5 font-heading text-sm font-bold text-black sticker-shadow sticker-card-hover disabled:opacity-60"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3.5 font-heading text-sm font-bold text-black disabled:opacity-60"
       >
         <span>{submitting ? 'Sending...' : 'Send Message →'}</span>
       </button>

@@ -19,12 +19,40 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'PrintedByMicah — Affordable & Adorable UAAP Custom Merch',
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+  ),
+  title: {
+    default: 'PrintedByMicah — Affordable & Adorable UAAP Custom Merch',
+    template: '%s | PrintedByMicah',
+  },
   description:
     'Made-to-order UAAP Season 89 stickers, magnets, acrylic keyrings, and custom tops by PrintedByMicah. Strictly no rush orders. Ships nationwide via J&T Express, GrabExpress & Lalamove.',
   icons: {
     icon: '/images/logo/logo-pictorial.png',
     apple: '/images/logo/logo-pictorial.png',
+  },
+  openGraph: {
+    title: 'PrintedByMicah — Affordable & Adorable UAAP Custom Merch',
+    description:
+      'Made-to-order UAAP Season 89 stickers, magnets, acrylic keyrings, and custom tops crafted in Quezon City.',
+    type: 'website',
+    siteName: 'PrintedByMicah',
+    images: [
+      {
+        url: '/images/logo/logo-combination.png',
+        width: 800,
+        height: 800,
+        alt: 'PrintedByMicah Est. 2025 — Affordable and Adorable',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary',
+    title: 'PrintedByMicah — Affordable & Adorable UAAP Custom Merch',
+    description:
+      'Made-to-order UAAP Season 89 stickers, magnets, acrylic keyrings, and custom tops.',
+    images: ['/images/logo/logo-combination.png'],
   },
 };
 
