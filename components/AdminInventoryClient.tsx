@@ -963,7 +963,7 @@ export function AdminInventoryClient({
               </div>
               <CloudinaryImageInput
                 id="new-cat-banner"
-                label="Banner / Generic Sheet Image (Optional)"
+                label="Banner Image (Recommended: 1600×900 • 16:9, Optional)"
                 value={newCatBanner}
                 onChange={setNewCatBanner}
                 folder="printedbymicah/catalogues"
@@ -1030,7 +1030,7 @@ export function AdminInventoryClient({
               </div>
               <CloudinaryImageInput
                 id="edit-cat-banner"
-                label="Banner / Generic Sheet Image"
+                label="Banner Image (Recommended: 1600×900 • 16:9)"
                 value={editCatBanner}
                 onChange={setEditCatBanner}
                 folder="printedbymicah/catalogues"

@@ -110,10 +110,6 @@ export function CatalogueDetailClient({
     () => selectionGroups.filter((g) => g.isGeneric).length,
     [selectionGroups]
   );
-  const playerCount = useMemo(
-    () => selectionGroups.filter((g) => !g.isGeneric).length,
-    [selectionGroups]
-  );
 
   const filteredGroups = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -183,9 +179,6 @@ export function CatalogueDetailClient({
             )}
           >
             <span>All</span>
-            <span className="rounded-full bg-white/85 px-2 py-0.5 text-[11px]">
-              {selectionGroups.length}
-            </span>
           </button>
 
           <button
@@ -201,9 +194,6 @@ export function CatalogueDetailClient({
             )}
           >
             <span>Players</span>
-            <span className="rounded-full bg-white/85 px-2 py-0.5 text-[11px]">
-              {playerCount}
-            </span>
           </button>
 
           {genericCount > 0 ? (
@@ -220,9 +210,6 @@ export function CatalogueDetailClient({
               )}
             >
               <span>School Spirit</span>
-              <span className="rounded-full bg-white/85 px-2 py-0.5 text-[11px]">
-                {genericCount}
-              </span>
             </button>
           ) : null}
         </div>
@@ -276,9 +263,6 @@ export function CatalogueDetailClient({
               ? 'More Player Sheets'
               : 'Pick a Player or School Sheet'}
           </h2>
-          <p className="text-xs font-medium text-[#3F3F46]">
-            Tap any card to see its designs &amp; add to cart
-          </p>
         </div>
 
         {filteredGroups.length === 0 ? (
@@ -294,14 +278,6 @@ export function CatalogueDetailClient({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {filteredGroups.map((group) => {
               const isSelected = activeSelection?.id === group.id;
-              const firstCode = group.designs[0]
-                ? formatShortDesignCode(group.designs[0].design_code)
-                : '';
-              const lastCode = group.designs[group.designs.length - 1]
-                ? formatShortDesignCode(
-                    group.designs[group.designs.length - 1].design_code
-                  )
-                : '';
 
               return (
                 <button
@@ -317,7 +293,7 @@ export function CatalogueDetailClient({
                   )}
                 >
                   <div>
-                    <div className="mb-3 flex items-center justify-between gap-2">
+                    <div className="mb-3 flex items-center justify-start gap-2">
                       <span
                         className={cn(
                           'rounded-full border border-black px-2.5 py-0.5 font-heading text-[11px] font-bold text-black uppercase',
@@ -325,9 +301,6 @@ export function CatalogueDetailClient({
                         )}
                       >
                         {group.isGeneric ? 'School Spirit' : shortTag}
-                      </span>
-                      <span className="text-xs font-bold text-[#3F3F46]">
-                        {group.designs.length} designs
                       </span>
                     </div>
 
@@ -354,12 +327,7 @@ export function CatalogueDetailClient({
                     ) : null}
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-black/15 pt-3">
-                    <span className="font-mono text-xs font-semibold text-black">
-                      {firstCode && lastCode && firstCode !== lastCode
-                        ? `${firstCode} – ${lastCode}`
-                        : firstCode}
-                    </span>
+                  <div className="mt-4 flex items-center justify-end border-t border-black/15 pt-3">
                     <span className="font-heading text-xs font-bold text-black">
                       {isSelected ? 'Selected ✓' : 'View & Order →'}
                     </span>

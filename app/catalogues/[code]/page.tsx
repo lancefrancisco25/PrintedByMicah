@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { CatalogueDetailClient } from '@/components/CatalogueDetailClient';
+import { SafeBrandImage } from '@/components/SafeBrandImage';
 import { getCatalogueDetailByCode, getSchoolShortTag } from '@/lib/queries';
 
 export async function generateMetadata({
@@ -95,22 +96,41 @@ async function CatalogueDetailContent({
           >
             ← All Catalogues
           </Link>
-          <span className="rounded-full border border-black bg-[#ADD0E4] px-3.5 py-1 font-heading text-xs font-bold text-black">
-            {selections.length} Players • {designs.length} Designs
-          </span>
         </div>
 
-        <div className="mt-5 flex flex-col gap-2">
-          <span className="w-fit rounded-full border border-black bg-[#FA98A5] px-3 py-0.5 font-heading text-xs font-bold text-black uppercase">
-            {shortTag} • UAAP Season 89
-          </span>
-          <h1 className="font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-            {catalogue.catalogue_name}
-          </h1>
-          {catalogue.catalogue_description ? (
-            <p className="max-w-2xl text-sm leading-relaxed text-[#3F3F46] sm:text-base">
-              {catalogue.catalogue_description}
-            </p>
+        <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+          <div
+            className={
+              catalogue.banner_image
+                ? 'flex flex-col gap-2 lg:col-span-7'
+                : 'flex flex-col gap-2 lg:col-span-12'
+            }
+          >
+            <span className="w-fit rounded-full border border-black bg-[#FA98A5] px-3 py-0.5 font-heading text-xs font-bold text-black uppercase">
+              {shortTag} • UAAP Season 89
+            </span>
+            <h1 className="font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
+              {catalogue.catalogue_name}
+            </h1>
+            {catalogue.catalogue_description ? (
+              <p className="max-w-2xl text-sm leading-relaxed text-[#3F3F46] sm:text-base">
+                {catalogue.catalogue_description}
+              </p>
+            ) : null}
+          </div>
+
+          {catalogue.banner_image ? (
+            <div className="lg:col-span-5">
+              <SafeBrandImage
+                src={catalogue.banner_image}
+                alt={`${catalogue.catalogue_name} banner`}
+                label={shortTag}
+                fit="cover"
+                priority
+                className="aspect-[16/9] w-full rounded-xl border border-black"
+                sizes="(max-width: 1024px) 92vw, 38vw"
+              />
+            </div>
           ) : null}
         </div>
       </div>

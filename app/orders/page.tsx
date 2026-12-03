@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
 import {
   OrdersClient,
@@ -132,6 +133,7 @@ async function OrdersContent({
 }: {
   searchParams: Promise<{ placed?: string; notice?: string }>;
 }) {
+  await connection();
   const [{ user, customer }, resolvedSearch] = await Promise.all([
     getAuthenticatedCustomer(),
     searchParams,

@@ -24,7 +24,7 @@ export function Footer() {
             </p>
             <p className="max-w-xs text-sm leading-relaxed text-[#3F3F46]">
               Made-to-order UAAP Season 89 stickers, fridge magnets, acrylic
-              keyrings, and custom tops—printed fresh in Quezon City.
+              keyrings, and custom tops—printed fresh near Katipunan, Manila.
             </p>
           </div>
 
@@ -130,19 +130,17 @@ export function Footer() {
               </div>
               <div>
                 <dt className="font-semibold text-black">Dispatch Area</dt>
-                <dd>Project 4, Quezon City</dd>
+                <dd>Near Katipunan, Manila (No pickups)</dd>
               </div>
             </dl>
           </div>
         </div>
-      </div>
 
-      {/* Bottom Legal Strip */}
-      <div className="border-t border-black bg-[#ADD0E4] px-4 py-3 text-black sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 text-xs font-semibold sm:flex-row">
+        {/* Bottom Copyright Row inside existing white footer */}
+        <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-black/15 pt-6 text-xs font-semibold text-[#3F3F46] sm:flex-row">
           <p>© PrintedByMicah • Est. 2025</p>
           <p className="tracking-wider uppercase">
-            DELIVERY-ONLY • CASHLESS • MADE-TO-ORDER
+            DELIVERY-ONLY • NO PICKUPS • CASHLESS • MADE-TO-ORDER
           </p>
         </div>
       </div>

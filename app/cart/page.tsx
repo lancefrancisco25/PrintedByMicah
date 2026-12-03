@@ -121,18 +121,13 @@ async function CartContent() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className="mb-8 flex flex-col justify-between gap-4 border-b border-black pb-6 sm:flex-row sm:items-end">
-        <div>
-          <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
-            Signed in as {customer.full_name}
-          </p>
-          <h1 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-            Your Merch Cart
-          </h1>
-        </div>
-        <span className="self-start rounded-full border border-black bg-[#ADD0E4] px-3.5 py-1.5 font-heading text-xs font-bold text-black">
-          Made-to-Order • Strictly No Rush
-        </span>
+      <div className="mb-8 border-b border-black pb-6">
+        <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
+          Signed in as {customer.full_name}
+        </p>
+        <h1 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
+          Your Merch Cart
+        </h1>
       </div>
 
       <CartClient initialItems={items} />

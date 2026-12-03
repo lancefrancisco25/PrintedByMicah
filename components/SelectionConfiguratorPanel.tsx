@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Check, Minus, Plus, X, ZoomIn } from 'lucide-react';
+import { Check, Minus, Plus, X } from 'lucide-react';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
 import {
   formatPeso,
@@ -66,7 +66,6 @@ export function SelectionConfiguratorPanel({
   const [selectedColor, setSelectedColor] = useState<string>('');
   const [backDesignId, setBackDesignId] = useState<number | null>(null);
   const [quantity, setQuantity] = useState<number>(1);
-  const [zoomOpen, setZoomOpen] = useState<boolean>(false);
   const [addingToCart, setAddingToCart] = useState<boolean>(false);
   const [cartError, setCartError] = useState<string | null>(null);
   const [needsAuth, setNeedsAuth] = useState<boolean>(false);
@@ -79,15 +78,6 @@ export function SelectionConfiguratorPanel({
     quantity: number;
     subtotal: number;
   } | null>(null);
-
-  useEffect(() => {
-    if (!zoomOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setZoomOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [zoomOpen]);
 
   const selectedDesign = useMemo(
     () =>
@@ -289,9 +279,6 @@ export function SelectionConfiguratorPanel({
             <span className="rounded-full border border-black bg-white px-3 py-0.5 font-heading text-xs font-bold text-black uppercase">
               {selection.catalogue.catalogue_name}
             </span>
-            <span className="rounded-full border border-black bg-[#FA98A5] px-3 py-0.5 font-heading text-xs font-bold text-black">
-              Made-to-Order • Strictly No Rush
-            </span>
           </div>
 
           <button
@@ -308,42 +295,18 @@ export function SelectionConfiguratorPanel({
         <div className="grid grid-cols-1 lg:grid-cols-12">
           {/* RIGHT (Desktop) / TOP (Mobile): Enlarged Selection Reference Sheet */}
           <div className="order-1 border-b border-black bg-[#FFF9F3] p-5 sm:p-6 lg:order-2 lg:col-span-6 lg:border-b-0 lg:border-l">
-            <div className="flex items-center justify-between gap-2 pb-3">
-              <div>
-                <p className="font-heading text-xs font-bold tracking-wider text-[#3F3F46] uppercase">
-                  Design Sheet
-                </p>
-                <p className="text-xs text-[#3F3F46]">
-                  Spot your favorite code here, then pick it{' '}
-                  <span className="hidden lg:inline">on the left</span>
-                  <span className="lg:hidden">below</span>.
-                </p>
-              </div>
-              {selection.displayImage ? (
-                <button
-                  type="button"
-                  onClick={() => setZoomOpen(true)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-black bg-white px-3 py-1.5 font-heading text-xs font-bold text-black hover:bg-[#ADD0E4]/45"
-                >
-                  <ZoomIn className="h-3.5 w-3.5" />
-                  <span>Zoom</span>
-                </button>
-              ) : null}
+            <div className="pb-3">
+              <p className="font-heading text-xs font-bold tracking-wider text-[#3F3F46] uppercase">
+                Design Sheet
+              </p>
+              <p className="text-xs text-[#3F3F46]">
+                Spot your favorite code here, then pick it{' '}
+                <span className="hidden lg:inline">on the left</span>
+                <span className="lg:hidden">below</span>.
+              </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => selection.displayImage && setZoomOpen(true)}
-              className={cn(
-                'group relative block w-full overflow-hidden rounded-2xl border border-black bg-white text-left',
-                selection.displayImage ? 'cursor-zoom-in' : 'cursor-default'
-              )}
-              aria-label={
-                selection.displayImage
-                  ? `Zoom ${selection.selectionName} reference sheet`
-                  : `${selection.selectionName} reference placeholder`
-              }
-            >
+            <div className="relative w-full overflow-hidden rounded-2xl border border-black bg-white">
               <SafeBrandImage
                 src={selection.displayImage}
                 alt={`${selection.selectionName} design sheet`}
@@ -362,7 +325,7 @@ export function SelectionConfiguratorPanel({
                 priority
                 sizes="(max-width: 1024px) 94vw, 45vw"
               />
-            </button>
+            </div>
           </div>
 
           {/* LEFT (Desktop) / BOTTOM (Mobile): Compact Ordering Controls */}
@@ -384,9 +347,6 @@ export function SelectionConfiguratorPanel({
               <div className="flex items-center justify-between gap-2">
                 <span className="font-heading text-xs font-bold tracking-wider text-black uppercase">
                   1. Pick Your Design
-                </span>
-                <span className="text-xs font-medium text-[#3F3F46]">
-                  {selection.designs.length} designs
                 </span>
               </div>
 
@@ -795,44 +755,6 @@ export function SelectionConfiguratorPanel({
             >
               <X className="h-3.5 w-3.5" />
             </button>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Lightbox Zoom Modal for Reference Sheet */}
-      {zoomOpen && selection.displayImage ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${selection.selectionName} zoomed reference sheet`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
-          onClick={() => setZoomOpen(false)}
-        >
-          <div
-            className="relative w-full max-w-3xl overflow-hidden rounded-2xl border border-black bg-white p-3"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-2 flex items-center justify-between border-b border-black/15 px-2 pb-2">
-              <p className="font-heading text-sm font-bold text-black">
-                {selection.selectionName} — Full Reference Sheet
-              </p>
-              <button
-                type="button"
-                onClick={() => setZoomOpen(false)}
-                aria-label="Close zoomed sheet"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black bg-[#FFF9F3] text-black hover:bg-[#FA98A5]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <SafeBrandImage
-              src={selection.displayImage}
-              alt={`${selection.selectionName} zoomed sheet`}
-              label={selection.selectionName}
-              className="aspect-square max-h-[80vh] w-full rounded-xl"
-              imgClassName="p-2"
-              sizes="90vw"
-            />
           </div>
         </div>
       ) : null}

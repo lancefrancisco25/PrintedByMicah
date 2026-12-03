@@ -132,8 +132,6 @@ async function HomeContent() {
     heroSelections,
     featuredSelections,
     merchTypes,
-    totalDesigns,
-    totalSelections,
     dbError,
   } = await getHomePageData();
 
@@ -161,15 +159,6 @@ async function HomeContent() {
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
           {/* Left Copy */}
           <div className="space-y-6 lg:col-span-6">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
-                Student-Run • Quezon City • Est. 2025
-              </span>
-              <span className="inline-flex items-center rounded-full border border-black bg-[#ADD0E4] px-3 py-0.5 font-heading text-xs font-bold text-black">
-                Made to Order • No Rush
-              </span>
-            </div>
-
             <h1 className="font-heading text-4xl leading-[1.08] font-bold tracking-tight text-black sm:text-5xl lg:text-[3.5rem]">
               Affordable &amp;{' '}
               <span className="inline-block rounded-full border border-black bg-[#FA98A5] px-4 py-0.5">
@@ -181,7 +170,7 @@ async function HomeContent() {
             <p className="max-w-xl text-base leading-relaxed text-[#3F3F46] sm:text-lg">
               Bring your UAAP Season 89 bias everywhere—from laptop stickers and
               fridge magnets to bag keyrings and game-day tops. Printed fresh to
-              order in Quezon City and shipped nationwide.
+              order near Katipunan, Manila and delivered nationwide (no pickups).
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
@@ -198,33 +187,6 @@ async function HomeContent() {
               >
                 <span>Prices &amp; Sizing</span>
               </Link>
-            </div>
-
-            <div className="grid grid-cols-3 gap-3 border-t border-black pt-5 sm:max-w-md">
-              <div>
-                <p className="font-heading text-xl font-bold text-black sm:text-2xl">
-                  {totalDesigns || '432'}
-                </p>
-                <p className="text-xs font-medium text-[#3F3F46]">
-                  Original Designs
-                </p>
-              </div>
-              <div>
-                <p className="font-heading text-xl font-bold text-black sm:text-2xl">
-                  {totalSelections || '67'}
-                </p>
-                <p className="text-xs font-medium text-[#3F3F46]">
-                  Player Sheets
-                </p>
-              </div>
-              <div>
-                <p className="font-heading text-xl font-bold text-black sm:text-2xl">
-                  ₱25+
-                </p>
-                <p className="text-xs font-medium text-[#3F3F46]">
-                  Starts At
-                </p>
-              </div>
             </div>
           </div>
 
@@ -314,18 +276,30 @@ async function HomeContent() {
                   className="group flex flex-col justify-between rounded-2xl border border-black bg-white p-5 transition-colors hover:bg-[#FFF9F3]"
                 >
                   <div>
-                    <div
-                      className={`flex h-28 items-center justify-center rounded-xl border border-black ${palette.bg} px-4 text-center`}
-                    >
-                      <div>
-                        <span className="font-heading text-2xl font-bold tracking-tight text-black">
-                          {cat.shortTag}
-                        </span>
-                        <p className="text-xs font-semibold text-black/80">
-                          {palette.mascot}
-                        </p>
+                    {cat.banner_image ? (
+                      <SafeBrandImage
+                        src={cat.banner_image}
+                        alt={`${cat.catalogue_name} banner`}
+                        label={cat.shortTag}
+                        sublabel={palette.mascot}
+                        fit="cover"
+                        className="aspect-[16/9] w-full rounded-xl border border-black"
+                        sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 23vw"
+                      />
+                    ) : (
+                      <div
+                        className={`flex aspect-[16/9] items-center justify-center rounded-xl border border-black ${palette.bg} px-4 text-center`}
+                      >
+                        <div>
+                          <span className="font-heading text-2xl font-bold tracking-tight text-black">
+                            {cat.shortTag}
+                          </span>
+                          <p className="text-xs font-semibold text-black/80">
+                            {palette.mascot}
+                          </p>
+                        </div>
                       </div>
-                    </div>
+                    )}
 
                     <h3 className="mt-4 font-heading text-lg font-bold text-black">
                       {cat.catalogue_name}
@@ -338,7 +312,7 @@ async function HomeContent() {
 
                   <div className="mt-5 flex items-center justify-between border-t border-black/15 pt-3.5">
                     <span className="font-heading text-xs font-bold text-black">
-                      {cat.designCount} designs • {cat.selectionCount} players
+                      Shop designs
                     </span>
                     <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black bg-[#FFF9F3] text-sm font-bold text-black transition-colors group-hover:bg-[#FA98A5]">
                       →

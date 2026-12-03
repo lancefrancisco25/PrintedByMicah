@@ -30,14 +30,14 @@ const COURIER_CARDS: {
   {
     value: 'GrabExpress',
     title: 'GrabExpress',
-    subtitle: 'Same-day Metro Manila rider dispatch from Project 4, QC.',
+    subtitle: 'Same-day Metro Manila rider delivery from near Katipunan (no pickups).',
     badge: 'Metro Manila',
     icon: 'bike',
   },
   {
     value: 'Lalamove',
     title: 'Lalamove',
-    subtitle: 'Same-day courier from Project 4, QC — pin drop recommended.',
+    subtitle: 'Same-day courier from near Katipunan — pin drop recommended (no pickups).',
     badge: 'Metro Manila',
     icon: 'pin',
   },

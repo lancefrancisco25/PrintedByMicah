@@ -71,29 +71,32 @@ export default function ContactPage() {
                 </div>
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-4">
                   <dt className="shrink-0 font-semibold text-black">
-                    Dispatch Address
+                    Dispatch Area
                   </dt>
                   <dd className="sm:text-right">
-                    38 J. Perez St., Brgy. Masagana, Project 4, Quezon City
+                    Near Katipunan, Manila (Delivery-only — no pickups)
                   </dd>
                 </div>
               </dl>
             </div>
 
             <div className="overflow-hidden rounded-2xl border border-black bg-[#FFF9F3]">
-              <div className="border-b border-black bg-[#ADD0E4] px-4 py-2.5">
+              <div className="border-b border-black bg-[#ADD0E4] px-5 py-3">
                 <p className="font-heading text-xs font-bold tracking-wider text-black uppercase">
-                  Dispatch Pin • Project 4, Quezon City (Delivery-Only)
+                  Delivery-Only • Near Katipunan, Manila
                 </p>
               </div>
-              <div className="aspect-[16/10] w-full">
-                <iframe
-                  title="PrintedByMicah Dispatch Location — 38 J. Perez St., Brgy. Masagana, Project 4, Quezon City"
-                  src="https://maps.google.com/maps?q=38%20J.%20Perez%20St.%2C%20Brgy.%20Masagana%2C%20Project%204%2C%20Quezon%20City&t=&z=16&ie=UTF8&iwloc=&output=embed"
-                  className="h-full w-full border-0"
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                />
+              <div className="space-y-2.5 p-6 text-sm leading-relaxed text-[#3F3F46]">
+                <p className="font-heading text-base font-bold text-black">
+                  Pickups &amp; Walk-Ins Are Not Permitted
+                </p>
+                <p>
+                  For privacy, we do not share an exact street address or accept
+                  in-person pickups. All orders ship straight to your doorstep
+                  from near Katipunan, Manila via <strong>J&amp;T Express</strong>{' '}
+                  (nationwide) or <strong>GrabExpress / Lalamove</strong>{' '}
+                  (Metro Manila).
+                </p>
               </div>
             </div>
           </div>

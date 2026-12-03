@@ -112,15 +112,9 @@ export function CataloguesExplorerClient({
     const tags = catalogues.map((c) => ({
       tag: c.shortTag,
       label: c.shortTag,
-      count: selectionGroups.filter(
-        (g) => g.catalogue.catalogue_id === c.catalogue_id
-      ).length,
     }));
-    return [
-      { tag: 'ALL', label: 'All Schools', count: selectionGroups.length },
-      ...tags,
-    ];
-  }, [catalogues, selectionGroups]);
+    return [{ tag: 'ALL', label: 'All Schools' }, ...tags];
+  }, [catalogues]);
 
   const filteredGroups = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -177,22 +171,34 @@ export function CataloguesExplorerClient({
           <Link
             key={cat.catalogue_id}
             href={`/catalogues/${cat.catalogue_code}`}
-            className="group flex items-center justify-between rounded-2xl border border-black bg-white p-4 transition-colors hover:bg-[#FFF9F3]"
+            className="group flex flex-col justify-between rounded-2xl border border-black bg-white p-4 transition-colors hover:bg-[#FFF9F3]"
           >
-            <div className="min-w-0 pr-3">
-              <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-2.5 py-0.5 font-heading text-[11px] font-bold text-black">
-                {cat.shortTag}
+            {cat.banner_image ? (
+              <SafeBrandImage
+                src={cat.banner_image}
+                alt={`${cat.catalogue_name} banner`}
+                label={cat.shortTag}
+                fit="cover"
+                className="mb-3 aspect-[16/9] w-full rounded-xl border border-black"
+                sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 23vw"
+              />
+            ) : null}
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0 pr-3">
+                <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-2.5 py-0.5 font-heading text-[11px] font-bold text-black">
+                  {cat.shortTag}
+                </span>
+                <h2 className="mt-2 truncate font-heading text-base font-bold text-black">
+                  {cat.catalogue_name}
+                </h2>
+                <p className="mt-0.5 text-xs text-[#3F3F46]">
+                  Shop designs
+                </p>
+              </div>
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-black bg-[#FFF9F3] font-bold text-black transition-colors group-hover:bg-[#FA98A5]">
+                →
               </span>
-              <h2 className="mt-2 truncate font-heading text-base font-bold text-black">
-                {cat.catalogue_name}
-              </h2>
-              <p className="mt-0.5 text-xs text-[#3F3F46]">
-                {cat.selectionCount} players • {cat.designCount} designs
-              </p>
             </div>
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-black bg-[#FFF9F3] font-bold text-black transition-colors group-hover:bg-[#FA98A5]">
-              →
-            </span>
           </Link>
         ))}
       </div>
@@ -219,9 +225,6 @@ export function CataloguesExplorerClient({
                 )}
               >
                 <span>{tab.label}</span>
-                <span className="rounded-full bg-white/80 px-1.5 py-0.5 text-[11px] font-semibold text-black">
-                  {tab.count}
-                </span>
               </button>
             );
           })}
@@ -267,18 +270,6 @@ export function CataloguesExplorerClient({
         ) : null}
       </div>
 
-      {/* Result Summary */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-[#3F3F46]">
-        <p>
-          Showing{' '}
-          <span className="font-bold text-black">{filteredGroups.length}</span>{' '}
-          sheets ({designs.length} designs available)
-        </p>
-        <p className="text-xs font-medium">
-          Tap any card to see its designs &amp; add to cart
-        </p>
-      </div>
-
       {/* Selections Grid with Preview Sheets */}
       {filteredGroups.length === 0 ? (
         <div className="rounded-2xl border border-black bg-white p-12 text-center">
@@ -304,14 +295,6 @@ export function CataloguesExplorerClient({
           {filteredGroups.map((group) => {
             const schoolTag = getSchoolShortTag(group.catalogue.catalogue_code);
             const isSelected = activeSelectionId === group.id;
-            const firstCode = group.designs[0]
-              ? formatShortDesignCode(group.designs[0].design_code)
-              : '';
-            const lastCode = group.designs[group.designs.length - 1]
-              ? formatShortDesignCode(
-                  group.designs[group.designs.length - 1].design_code
-                )
-              : '';
 
             return (
               <button
@@ -327,7 +310,7 @@ export function CataloguesExplorerClient({
                 )}
               >
                 <div>
-                  <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="mb-3 flex items-center justify-start gap-2">
                     <span
                       className={cn(
                         'rounded-full border border-black px-2.5 py-0.5 font-heading text-[11px] font-bold text-black uppercase',
@@ -335,9 +318,6 @@ export function CataloguesExplorerClient({
                       )}
                     >
                       {group.isGeneric ? `${schoolTag} Spirit` : schoolTag}
-                    </span>
-                    <span className="text-xs font-bold text-[#3F3F46]">
-                      {group.designs.length} designs
                     </span>
                   </div>
 
@@ -364,12 +344,7 @@ export function CataloguesExplorerClient({
                   ) : null}
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-black/15 pt-3">
-                  <span className="font-mono text-xs font-semibold text-black">
-                    {firstCode && lastCode && firstCode !== lastCode
-                      ? `${firstCode} – ${lastCode}`
-                      : firstCode}
-                  </span>
+                <div className="mt-4 flex items-center justify-end border-t border-black/15 pt-3">
                   <span className="font-heading text-xs font-bold text-black">
                     {isSelected ? 'Selected ✓' : 'View & Order →'}
                   </span>

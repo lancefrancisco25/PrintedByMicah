@@ -5,7 +5,7 @@ import Link from 'next/link';
 export const metadata: Metadata = {
   title: 'About Us',
   description:
-    'How PrintedByMicah went from a 4-hour NIKI concert sticker swap project to making UAAP Season 89 fan merch in Quezon City.',
+    'How PrintedByMicah went from a 4-hour NIKI concert sticker swap project to making UAAP Season 89 fan merch near Katipunan, Manila.',
 };
 
 const TIMELINE_MILESTONES = [
@@ -36,9 +36,6 @@ export default function AboutPage() {
       <section className="border-b border-black bg-[#FFF9F3] py-12 sm:py-16">
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="space-y-4 lg:col-span-7">
-            <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-3.5 py-1 font-heading text-xs font-bold tracking-wider text-black uppercase">
-              Est. 2025 • Quezon City
-            </span>
             <h1 className="font-heading text-4xl font-bold tracking-tight text-black sm:text-5xl">
               How PrintedByMicah Started
             </h1>

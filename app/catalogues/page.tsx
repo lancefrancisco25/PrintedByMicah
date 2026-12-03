@@ -22,22 +22,17 @@ async function CataloguesContent() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className="mb-8 flex flex-col justify-between gap-4 border-b border-black pb-6 sm:flex-row sm:items-end">
-        <div>
-          <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
-            UAAP Season 89 Collection
-          </p>
-          <h1 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-            Shop UAAP Catalogues
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#3F3F46] sm:text-base">
-            Pick a school or search a player name below. Tap any sheet to preview
-            its designs and order stickers, magnets, keyrings, or tops.
-          </p>
-        </div>
-        <span className="self-start rounded-full border border-black bg-[#ADD0E4] px-3.5 py-1.5 font-heading text-xs font-bold text-black">
-          {designs.length} Designs • {selections.length} Players
-        </span>
+      <div className="mb-8 border-b border-black pb-6">
+        <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
+          UAAP Season 89 Collection
+        </p>
+        <h1 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
+          Shop UAAP Catalogues
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#3F3F46] sm:text-base">
+          Pick a school or search a player name below to preview their designs
+          and order stickers, magnets, keyrings, or tops.
+        </p>
       </div>
 
       {dbError ? (

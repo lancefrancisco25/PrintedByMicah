@@ -27,15 +27,11 @@ export const metadata: Metadata = {
     template: '%s | PrintedByMicah',
   },
   description:
-    'Made-to-order UAAP Season 89 stickers, magnets, acrylic keyrings, and custom tops by PrintedByMicah. Strictly no rush orders. Ships nationwide via J&T Express, GrabExpress & Lalamove.',
-  icons: {
-    icon: '/images/logo/logo-pictorial.png',
-    apple: '/images/logo/logo-pictorial.png',
-  },
+    'Made-to-order UAAP Season 89 stickers, magnets, acrylic keyrings, and custom tops by PrintedByMicah. Ships nationwide via J&T Express, GrabExpress & Lalamove.',
   openGraph: {
     title: 'PrintedByMicah — Affordable & Adorable UAAP Custom Merch',
     description:
-      'Made-to-order UAAP Season 89 stickers, fridge magnets, acrylic keyrings, and custom tops printed fresh in Quezon City.',
+      'Made-to-order UAAP Season 89 stickers, fridge magnets, acrylic keyrings, and custom tops printed fresh near Katipunan, Manila.',
     type: 'website',
     siteName: 'PrintedByMicah',
     images: [

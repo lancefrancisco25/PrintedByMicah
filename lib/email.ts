@@ -246,7 +246,7 @@ export async function sendCustomerOrderEmail(
           </div>
         </div>
         <div style="border-top:1px solid #e4e4e7;padding:14px 24px;font-size:12px;color:#52525b;">
-          PrintedByMicah Studio • Made-to-Order • Quezon City<br />
+          PrintedByMicah • Made-to-Order • Delivery-Only (Ships from near Katipunan, Manila • No pickups)<br />
           Questions? Reply to this email or message us on IG/FB/X @printedbymicah.
         </div>
       </div>
@@ -263,7 +263,7 @@ export async function sendCustomerOrderEmail(
     ...(safeTrackingUrl ? [`Tracking Link: ${safeTrackingUrl}`] : []),
     `View My Orders: ${ordersUrl}`,
     '',
-    'PrintedByMicah Studio • Quezon City',
+    'PrintedByMicah • Delivery-Only (Near Katipunan, Manila • No pickups)',
   ];
 
   try {
