@@ -74,7 +74,7 @@ export function CatalogueDetailClient({
       groups.push({
         id: `generic-${catalogue.catalogue_id}`,
         selectionCode: getGenericSelectionCode(catalogue.catalogue_code),
-        selectionName: `${shortTag} School & Generic Graphics`,
+        selectionName: `${shortTag} School Spirit Designs`,
         selectionDescription: `${genericDesigns.length} school, mascot & chant designs`,
         displayImage: catalogue.banner_image,
         catalogue,
@@ -219,7 +219,7 @@ export function CatalogueDetailClient({
                   : 'bg-[#FFF9F3] hover:bg-[#ADD0E4]/45'
               )}
             >
-              <span>School &amp; Generic Graphics</span>
+              <span>School Spirit</span>
               <span className="rounded-full bg-white/85 px-2 py-0.5 text-[11px]">
                 {genericCount}
               </span>
@@ -273,21 +273,21 @@ export function CatalogueDetailClient({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-heading text-xl font-bold text-black">
             {activeSelection
-              ? 'More Players & Graphics'
-              : 'Choose a Player or Graphic Group'}
+              ? 'More Player Sheets'
+              : 'Pick a Player or School Sheet'}
           </h2>
           <p className="text-xs font-medium text-[#3F3F46]">
-            Click any card to view designs &amp; order
+            Tap any card to see its designs &amp; add to cart
           </p>
         </div>
 
         {filteredGroups.length === 0 ? (
           <div className="rounded-2xl border border-black bg-white p-10 text-center">
             <p className="font-heading text-lg font-bold text-black">
-              No matching selections found
+              No matching sheets found
             </p>
             <p className="mt-1 text-sm text-[#3F3F46]">
-              Clear your search query to view all players and graphics.
+              Clear your search to see every player and school design.
             </p>
           </div>
         ) : (
@@ -324,7 +324,7 @@ export function CatalogueDetailClient({
                           group.isGeneric ? 'bg-[#FA98A5]' : 'bg-[#ADD0E4]'
                         )}
                       >
-                        {group.isGeneric ? 'Generic Set' : shortTag}
+                        {group.isGeneric ? 'School Spirit' : shortTag}
                       </span>
                       <span className="text-xs font-bold text-[#3F3F46]">
                         {group.designs.length} designs
@@ -336,7 +336,7 @@ export function CatalogueDetailClient({
                       alt={`${group.selectionName} preview sheet`}
                       label={
                         group.isGeneric
-                          ? `${shortTag} Generic Set`
+                          ? `${shortTag} Spirit Set`
                           : group.selectionName
                       }
                       className="mb-3 aspect-square w-full rounded-xl border border-black/15"

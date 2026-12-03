@@ -68,8 +68,7 @@ async function CatalogueDetailContent({
             We couldn&apos;t find &ldquo;{decodedCode}&rdquo;
           </h1>
           <p className="mt-2 text-sm text-[#3F3F46]">
-            Return to the main Catalogues Explorer to browse ADMU, DLSU, UP, and
-            UST Season 89 designs.
+            Head back to shop all ADMU, DLSU, UP, and UST Season 89 sheets.
           </p>
           <div className="mt-7">
             <Link

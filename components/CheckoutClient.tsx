@@ -245,11 +245,11 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
               Step 2 • Courier Selection
             </span>
             <h2 className="mt-2 font-heading text-xl font-bold text-black">
-              Choose Your Delivery Courier *
+              Pick Your Courier *
             </h2>
             <p className="text-xs text-[#3F3F46]">
-              Micah will quote the exact shipping fee after reviewing your
-              courier &amp; address.
+              Micah checks your address first so you only pay the exact courier
+              rate.
             </p>
           </div>
 
@@ -365,20 +365,19 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
               </span>
             </div>
             <div className="flex justify-between border-t border-black/15 pt-2 font-heading text-lg font-bold text-black">
-              <span>Initial Items Total</span>
+              <span>Items Total</span>
               <span>{formatPeso(itemsSubtotal)}</span>
             </div>
           </div>
 
           <div className="space-y-1.5 rounded-xl border border-black bg-[#FFF9F3] p-4 text-xs leading-relaxed text-[#3F3F46]">
             <p className="font-bold text-black">
-              Made-to-Order • Cashless Only • Strictly No Rush
+              No Payment Needed Yet • Strictly No Rush
             </p>
             <p>
-              Placing your order reserves your blank stock and sets your status
-              to <strong>Awaiting Shipping Fee</strong>. Once Micah quotes your
-              delivery fee, you&apos;ll have 24 hours to pay via GCash or Bank
-              Transfer.
+              We hold your items right away while Micah calculates your shipping
+              fee. Once you get your quote, you&apos;ll have 24 hours to pay via
+              GCash or Bank Transfer.
             </p>
           </div>
 
@@ -389,9 +388,7 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
           >
             <PackageCheck className="h-4 w-4" />
             <span>
-              {submitting
-                ? 'Reserving Stock & Placing Order...'
-                : 'Place Delivery Order →'}
+              {submitting ? 'Placing Order...' : 'Place Order →'}
             </span>
           </button>
         </div>

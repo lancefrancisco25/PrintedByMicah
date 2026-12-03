@@ -165,15 +165,15 @@ export function CartClient({ initialItems }: CartClientProps) {
           Your cart is empty
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-[#3F3F46]">
-          Browse our UAAP Season 89 catalogues, click any player or graphic set,
-          and pick your design codes and merch formats.
+          Start with a player or school sheet—turn any design into stickers,
+          magnets, keyrings, or tops.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link
             href="/catalogues"
             className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3 font-heading text-sm font-bold text-black transition-colors hover:bg-[#FA98A5]/80"
           >
-            <span>Browse Catalogues →</span>
+            <span>Shop Designs →</span>
           </Link>
           <Link
             href="/orders"
@@ -338,13 +338,13 @@ export function CartClient({ initialItems }: CartClientProps) {
             </div>
             <div className="flex justify-between text-[#3F3F46]">
               <span>Shipping Fee</span>
-              <span className="font-medium text-black">Quoted by seller</span>
+              <span className="font-medium text-black">Quoted before you pay</span>
             </div>
           </div>
 
           <div className="rounded-xl border border-black bg-[#FFF9F3] p-3.5 text-xs leading-relaxed text-[#3F3F46]">
-            Delivery-only &amp; cashless (GCash / Bank Transfer). No payment is
-            collected until Micah quotes your courier fee.
+            No payment yet! You&apos;ll only pay via GCash or Bank Transfer once
+            Micah confirms your courier fee.
           </div>
 
           <Link
@@ -355,7 +355,7 @@ export function CartClient({ initialItems }: CartClientProps) {
             }}
             className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3.5 font-heading text-sm font-bold text-black transition-colors hover:bg-[#FA98A5]/80 aria-disabled:pointer-events-none aria-disabled:opacity-50"
           >
-            <span>Proceed to Delivery Checkout →</span>
+            <span>Continue to Checkout →</span>
           </Link>
 
           <Link

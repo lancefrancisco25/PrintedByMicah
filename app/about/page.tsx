@@ -5,26 +5,26 @@ import Link from 'next/link';
 export const metadata: Metadata = {
   title: 'About Us',
   description:
-    'Learn how PrintedByMicah started from 4 hours of NIKI concert swap stickers to viral UAAP jersey merch.',
+    'How PrintedByMicah went from a 4-hour NIKI concert sticker swap project to making UAAP Season 89 fan merch in Quezon City.',
 };
 
 const TIMELINE_MILESTONES = [
   {
     step: 'Chapter 01',
-    title: '4 Hours of NIKI Concert Swap Stickers',
-    body: 'It all started in concert fan culture—where fans swap small custom merch for freebies. Inspired while listening to NIKI, Micah spent four hours designing her very first set of stickers. Friends and fellow fans immediately asked to buy them, and PrintedByMicah was born that very day.',
+    title: '4 Hours of NIKI Concert Swaps',
+    body: 'It started with concert freebies. While listening to NIKI, Micah spent four hours illustrating her very first sticker sheet. Friends and fellow fans asked to buy a set that same day—and PrintedByMicah was born.',
     accent: 'bg-[#ADD0E4]',
   },
   {
     step: 'Chapter 02',
-    title: 'Dog Stickers & The 16K-Engagement UAAP Idea',
-    body: 'After NIKI stickers and cute dog stickers inspired by her own pup, a fellow UAAP fan suggested jersey designs since there were no UAAP jersey stickers on the market. The very first UAAP posts blew up on X (Twitter) with over 16,000 engagements.',
+    title: 'Dog Stickers & The 16K-Engagement UAAP Post',
+    body: 'After making dog stickers inspired by her own pup, a UAAP fan suggested jersey designs since none existed yet. Her first UAAP post blew up on X with over 16,000 engagements.',
     accent: 'bg-[#FA98A5]',
   },
   {
     step: 'Chapter 03',
-    title: 'Upgraded Packaging & Custom Pouches',
-    body: 'From sticker sets once wrapped in scratch paper, PrintedByMicah has grown into cardboard-backed plastic packaging, custom delivery pouches, fridge magnets, 2.5" acrylic keyrings, and custom tops shipped all across the Philippines.',
+    title: 'Better Packaging, More Merch Styles',
+    body: 'What began wrapped in scratch paper now ships in cardboard-backed pouches across the Philippines—from die-cut stickers and fridge magnets to 2.5" acrylic keyrings and game-day tops.',
     accent: 'bg-[#FFF9F3]',
   },
 ];
@@ -40,12 +40,12 @@ export default function AboutPage() {
               Est. 2025 • Quezon City
             </span>
             <h1 className="font-heading text-4xl font-bold tracking-tight text-black sm:text-5xl">
-              The Story Behind PrintedByMicah
+              How PrintedByMicah Started
             </h1>
             <p className="text-base leading-relaxed text-[#3F3F46] sm:text-lg">
-              Started as a spur-of-the-moment concert swap project, now crafting
-              affordable and adorable UAAP Season 89 stickers, magnets,
-              keyrings, and tops for fans nationwide.
+              What started as four hours making concert swap stickers is now a
+              student-run studio printing affordable, adorable UAAP Season 89
+              fan merch shipped nationwide.
             </p>
           </div>
 
@@ -115,11 +115,11 @@ export default function AboutPage() {
               </div>
               <div className="p-6">
                 <p className="text-base leading-relaxed text-[#3F3F46]">
-                  To keep fan merchandise genuinely{' '}
+                  To keep fan merch genuinely{' '}
                   <strong className="text-black">affordable and adorable</strong>
-                  —delivering crisp, collectible jersey artworks across
-                  stickers, magnets, keyrings, and tops with honest pricing and
-                  careful, cardboard-backed packaging.
+                  —sharp jersey art you can stick, clip, or wear every day,
+                  packed flat with cardboard backing and priced fairly for
+                  students.
                 </p>
               </div>
             </div>
@@ -132,10 +132,9 @@ export default function AboutPage() {
               </div>
               <div className="p-6">
                 <p className="text-base leading-relaxed text-[#3F3F46]">
-                  To be the go-to student-run custom merch studio for UAAP fans
-                  and communities across the Philippines, replacing messy order
-                  forms with transparent tracking and stress-free cashless
-                  ordering.
+                  To give UAAP fans across the Philippines a shop they actually
+                  trust—ditching confusing Google Forms for clear tracking, easy
+                  cashless payment, and merch worth collecting every season.
                 </p>
               </div>
             </div>
@@ -148,17 +147,16 @@ export default function AboutPage() {
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <div className="rounded-2xl border border-black bg-[#FA98A5] p-6 sm:p-10">
             <span className="inline-block rounded-full border border-black bg-[#FFF9F3] px-3.5 py-1 font-heading text-xs font-bold tracking-wider text-black uppercase">
-              Important Production Policy
+              Before You Order
             </span>
             <h2 className="mt-4 font-heading text-2xl font-bold text-black sm:text-3xl">
               Made-to-Order • Strictly No Rush
             </h2>
             <p className="mt-3 text-base leading-relaxed text-black">
-              Every PrintedByMicah item is printed and prepared specifically for
-              your order—we do not keep pre-packed rush inventory on standby,
-              and acrylic keyrings and apparel require dedicated production time.
-              If you are ordering as a gift or for a specific game day, please
-              order well in advance.
+              We print, cut, and heat-press every item fresh for your order—nothing
+              sits pre-packed on a shelf. Keyrings and shirts take extra studio
+              time, so if you need your merch for a gift or big game day, please
+              place your order early.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link

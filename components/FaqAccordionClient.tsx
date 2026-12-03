@@ -11,29 +11,29 @@ interface FaqItem {
 
 const FAQS: FaqItem[] = [
   {
-    question: 'How do I order on the website?',
+    question: 'How do I place an order?',
     answer:
-      'Browse our UAAP Season 89 catalogues, click any player or school graphic set, choose your design code and merch type, and add it to your cart. At checkout, sign in with Google, enter your delivery details, choose J&T Express, GrabExpress, or Lalamove, wait for Micah to quote your shipping fee, and submit your cashless GCash or Bank Transfer payment reference under My Orders.',
+      'Pick any player or school sheet, choose a design code and merch style, and add it to your cart. At checkout, enter your delivery address and choose J&T Express, GrabExpress, or Lalamove—no payment yet! Micah will email you the exact shipping quote, and you can send your GCash or Bank Transfer reference under My Orders.',
   },
   {
-    question: 'How much are the products and sticker/magnet bundles?',
+    question: 'What are the prices and bundle promos?',
     answer:
-      'Stickers are ₱25 each (5 for ₱100 or 10 for ₱180). Magnets are ₱35 each (3 for ₱100). Acrylic Keyrings (approx. 2.5" × 2.5") are ₱150 each (+₱30 for back-to-back print). Tube Tops & Halter Tops (Free Size) are ₱250 each (+₱80 optional back print), and Cropped Round Neck Shirts (S–XL) are ₱400 each (+₱80 optional back print).',
+      'Stickers are ₱25 each (5 for ₱100 or 10 for ₱180). Magnets are ₱35 each (3 for ₱100). Acrylic Keyrings (2.5" × 2.5") are ₱150 (+₱30 for a back design). Tube & Halter Tops (Free Size) are ₱250 (+₱80 back print), and Cropped Round Neck Shirts (S–XL) are ₱400 (+₱80 back print).',
   },
   {
-    question: 'Do you ship nationwide?',
+    question: 'Where do you ship?',
     answer:
-      'Yes! We ship all throughout the Philippines via J&T Express. For Metro Manila customers who prefer same-day booking once ready, GrabExpress and Lalamove are also available at checkout.',
+      'Nationwide across the Philippines via J&T Express. If you are in Metro Manila and want same-day delivery once your order is packed, pick GrabExpress or Lalamove at checkout.',
   },
   {
     question: 'Do you sell actual jerseys?',
     answer:
-      'Unfortunately, no — we only sell stickers, fridge magnets, acrylic keyrings, and custom shirt prints featuring our illustrated jersey designs.',
+      'No—we only print illustrated jersey art on glossy stickers, fridge magnets, acrylic keyrings, and custom tops.',
   },
   {
-    question: 'What is your Cancellation & No-Rush policy?',
+    question: 'Can I rush or cancel an order?',
     answer:
-      'All items are made-to-order and strictly no rush orders. Once paid and ordered, cancellation is not allowed. Please double-check your design codes, sizes, and shipping details before confirming payment.',
+      'Every piece is printed to order, so we cannot accept rush requests. You can cancel from My Orders while waiting for your shipping quote or payment. Once you pay and printing starts, orders are final—so double-check your design code, size, and address first!',
   },
 ];
 

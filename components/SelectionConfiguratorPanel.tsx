@@ -311,10 +311,10 @@ export function SelectionConfiguratorPanel({
             <div className="flex items-center justify-between gap-2 pb-3">
               <div>
                 <p className="font-heading text-xs font-bold tracking-wider text-[#3F3F46] uppercase">
-                  Reference Catalogue Sheet
+                  Design Sheet
                 </p>
                 <p className="text-xs text-[#3F3F46]">
-                  Match the printed code on this sheet with the buttons{' '}
+                  Spot your favorite code here, then pick it{' '}
                   <span className="hidden lg:inline">on the left</span>
                   <span className="lg:hidden">below</span>.
                 </p>
@@ -346,10 +346,10 @@ export function SelectionConfiguratorPanel({
             >
               <SafeBrandImage
                 src={selection.displayImage}
-                alt={`${selection.selectionName} reference sheet`}
+                alt={`${selection.selectionName} design sheet`}
                 label={
                   selection.isGeneric
-                    ? 'Generic Sheet Coming Soon'
+                    ? 'School Spirit Sheet'
                     : selection.selectionName
                 }
                 sublabel={
@@ -383,10 +383,10 @@ export function SelectionConfiguratorPanel({
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-heading text-xs font-bold tracking-wider text-black uppercase">
-                  1. Choose Design Code
+                  1. Pick Your Design
                 </span>
                 <span className="text-xs font-medium text-[#3F3F46]">
-                  {selection.designs.length} codes
+                  {selection.designs.length} designs
                 </span>
               </div>
 
@@ -428,7 +428,7 @@ export function SelectionConfiguratorPanel({
             {/* 3. Merch Type & Blank Material Selector (1 Shared SVG Icon per Merch Type) */}
             <div className="space-y-3">
               <span className="block font-heading text-xs font-bold tracking-wider text-black uppercase">
-                2. Choose Merch Type
+                2. Pick Merch Style
               </span>
 
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -477,7 +477,7 @@ export function SelectionConfiguratorPanel({
                       {selectedMaterial ? (
                         selectedMaterial.stock > 0 ? (
                           <span className="text-black">
-                            {selectedMaterial.stock} blanks in stock
+                            {selectedMaterial.stock} ready to print
                           </span>
                         ) : (
                           <span className="text-[#DC2626]">Out of stock</span>
@@ -558,7 +558,7 @@ export function SelectionConfiguratorPanel({
                 </div>
               ) : selectedMaterial ? (
                 <p className="text-xs font-medium text-[#3F3F46]">
-                  Blank availability:{' '}
+                  Ready to print:{' '}
                   <span className="font-bold text-black">
                     {selectedMaterial.stock > 0
                       ? `${selectedMaterial.stock} in stock`
@@ -572,7 +572,7 @@ export function SelectionConfiguratorPanel({
                 <div className="space-y-2 rounded-xl border border-black bg-[#FFF9F3] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-heading text-xs font-bold tracking-wider text-black uppercase">
-                      Optional Back Design Code
+                      Add a Back Design (Optional)
                     </span>
                     <span className="rounded-full border border-black bg-[#ADD0E4] px-2.5 py-0.5 text-[11px] font-bold text-black">
                       +{formatPeso(Number(activeMerch.back_design_fee))}
@@ -620,10 +620,10 @@ export function SelectionConfiguratorPanel({
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <span className="block font-heading text-xs font-bold tracking-wider text-black uppercase">
-                    Amount (Quantity)
+                    Quantity
                   </span>
                   <span className="text-xs text-[#3F3F46]">
-                    Max {maxStock} available
+                    {maxStock} available
                   </span>
                 </div>
 

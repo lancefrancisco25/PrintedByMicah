@@ -4,9 +4,9 @@ import { CataloguesExplorerClient } from '@/components/CataloguesExplorerClient'
 import { getCataloguesExplorerData } from '@/lib/queries';
 
 export const metadata: Metadata = {
-  title: 'Catalogues & Designs',
+  title: 'Shop UAAP Designs',
   description:
-    'Browse UAAP Season 89 ADMU, DLSU, UP, and UST player sheets and school graphics.',
+    'Pick any ADMU, DLSU, UP, or UST player sheet and order custom stickers, magnets, keyrings, or tops.',
 };
 
 async function CataloguesContent() {
@@ -28,12 +28,11 @@ async function CataloguesContent() {
             UAAP Season 89 Collection
           </p>
           <h1 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-            Catalogues &amp; Designs Explorer
+            Shop UAAP Catalogues
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#3F3F46] sm:text-base">
-            Filter by school or search by player name or design code. Click any
-            selection card to view its reference sheet and order stickers,
-            magnets, keyrings, or tops.
+            Pick a school or search a player name below. Tap any sheet to preview
+            its designs and order stickers, magnets, keyrings, or tops.
           </p>
         </div>
         <span className="self-start rounded-full border border-black bg-[#ADD0E4] px-3.5 py-1.5 font-heading text-xs font-bold text-black">
@@ -44,7 +43,7 @@ async function CataloguesContent() {
       {dbError ? (
         <div className="rounded-2xl border border-black bg-white p-8 text-center">
           <p className="font-heading text-lg font-bold text-black">
-            Unable to read catalogues from Supabase
+            We couldn&apos;t load the shop right now
           </p>
           <p className="mt-2 text-sm text-[#3F3F46]">{dbError}</p>
         </div>

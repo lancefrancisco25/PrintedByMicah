@@ -99,8 +99,8 @@ export function ProfileSettingsPanel({
             Saved Delivery Info
           </h2>
           <p className="text-xs text-[#3F3F46]">
-            Optional — saves your PH mobile number and address to pre-fill
-            checkout.
+            Optional — keeps your mobile number and address ready so checkout
+            takes seconds.
           </p>
         </div>
       </div>

@@ -23,8 +23,8 @@ export function Footer() {
               Affordable and adorable!
             </p>
             <p className="max-w-xs text-sm leading-relaxed text-[#3F3F46]">
-              Made-to-order UAAP Season 89 stickers, magnets, acrylic keyrings,
-              and custom tops crafted in Quezon City.
+              Made-to-order UAAP Season 89 stickers, fridge magnets, acrylic
+              keyrings, and custom tops—printed fresh in Quezon City.
             </p>
           </div>
 
@@ -65,7 +65,7 @@ export function Footer() {
                   href="/contact#sizing"
                   className="hover:text-black hover:underline"
                 >
-                  Sizing &amp; Specs
+                  Size Guide
                 </Link>
               </li>
             </ul>
@@ -74,7 +74,7 @@ export function Footer() {
           {/* Account & Shop Links */}
           <div className="space-y-3 lg:col-span-3">
             <h2 className="font-heading text-xs font-bold tracking-widest text-black uppercase">
-              Shop &amp; Portal
+              Account
             </h2>
             <ul className="space-y-2 text-sm text-[#3F3F46]">
               <li>

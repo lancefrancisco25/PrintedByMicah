@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'PrintedByMicah — Affordable & Adorable UAAP Custom Merch',
     description:
-      'Made-to-order UAAP Season 89 stickers, magnets, acrylic keyrings, and custom tops crafted in Quezon City.',
+      'Made-to-order UAAP Season 89 stickers, fridge magnets, acrylic keyrings, and custom tops printed fresh in Quezon City.',
     type: 'website',
     siteName: 'PrintedByMicah',
     images: [

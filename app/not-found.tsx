@@ -8,18 +8,17 @@ export default function NotFound() {
           404 • Page Not Found
         </span>
         <h1 className="mt-4 font-heading text-3xl font-bold text-black sm:text-4xl">
-          Oops — we couldn&apos;t find that page
+          We couldn&apos;t find that page
         </h1>
         <p className="mt-2 text-sm text-[#3F3F46]">
-          Check the link or jump straight back to our UAAP Season 89
-          catalogues.
+          Double-check the link or head back to shop our UAAP Season 89 sheets.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link
             href="/catalogues"
             className="rounded-full border border-black bg-[#FA98A5] px-6 py-3 font-heading text-sm font-bold text-black hover:bg-[#FA98A5]/80"
           >
-            Browse Catalogues →
+            Shop All Designs →
           </Link>
           <Link
             href="/"

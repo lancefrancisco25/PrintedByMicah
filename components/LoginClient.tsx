@@ -167,16 +167,16 @@ export function LoginClient({
         </div>
 
         <span className="inline-block rounded-full border border-black bg-[#FA98A5] px-3.5 py-1 font-heading text-xs font-bold tracking-wider text-black uppercase">
-          Customer &amp; Studio Account
+          Quick Google Sign-In
         </span>
 
         <h1 className="mt-4 font-heading text-3xl font-bold tracking-tight text-black">
-          Sign In to PrintedByMicah
+          Welcome Back
         </h1>
 
         <p className="mt-2.5 text-sm leading-relaxed text-[#3F3F46]">
-          Sign in with Google to save your custom merch cart, pre-fill your
-          delivery address, submit cashless payments, and track every order.
+          Sign in with Google to save your cart, store your shipping address,
+          and track every order from print to doorstep.
         </p>
 
         {displayError ? (

@@ -22,14 +22,14 @@ export default function ContactPage() {
       <section className="border-b border-black bg-[#FFF9F3] py-12 sm:py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <span className="inline-block rounded-full border border-black bg-[#FA98A5] px-3.5 py-1 font-heading text-xs font-bold tracking-wider text-black uppercase">
-            Contact &amp; Help Center
+            Help &amp; Size Guide
           </span>
           <h1 className="mt-3 font-heading text-4xl font-bold tracking-tight text-black sm:text-5xl">
             Contact, Sizing &amp; FAQs
           </h1>
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-[#3F3F46]">
-            Check our shirt measurements, read answers to common ordering
-            questions, or drop us a message directly.
+            Find your shirt fit, get quick answers on shipping and bundles, or
+            message Micah directly.
           </p>
         </div>
       </section>
@@ -108,10 +108,10 @@ export default function ContactPage() {
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <div className="mb-6">
             <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
-              Fit &amp; Dimensions
+              Find Your Fit
             </p>
             <h2 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black">
-              Sizing &amp; Product Specs
+              Shirt Sizes &amp; Keyring Specs
             </h2>
           </div>
 

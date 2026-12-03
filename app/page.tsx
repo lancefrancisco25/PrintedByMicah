@@ -68,35 +68,35 @@ function buildPricingTiers(merchTypes: MerchTypeRow[]): PricingTier[] {
     {
       title: 'Stickers',
       price: formatPeso(sticker?.base_price ?? 25),
-      spec: 'Die-cut vinyl • each',
+      spec: 'Glossy die-cut • made for laptops & tumblers',
       bundle: '5 for ₱100 • 10 for ₱180',
       surface: 'bg-white',
     },
     {
       title: 'Magnets',
       price: formatPeso(magnet?.base_price ?? 35),
-      spec: 'Fridge magnet • each',
+      spec: 'Snaps onto fridges, boards & lockers',
       bundle: '3 for ₱100',
       surface: 'bg-[#ADD0E4]/45',
     },
     {
       title: 'Keyrings',
       price: formatPeso(keyring?.base_price ?? 150),
-      spec: 'Acrylic 2.5" × 2.5" • each',
+      spec: '2.5" × 2.5" clear acrylic • clips to bags & keys',
       bundle: `Back-to-Back +${formatPeso(keyring?.back_design_fee ?? 30)}`,
       surface: 'bg-[#FA98A5]/55',
     },
     {
       title: 'Tube & Halter Tops',
       price: formatPeso(topPrice),
-      spec: 'Free Size • each',
+      spec: 'Stretchable game-day fit • Free Size',
       bundle: `Optional Back Print +${formatPeso(topBackFee)}`,
       surface: 'bg-white',
     },
     {
       title: 'Cropped Round Neck',
       price: formatPeso(shirtPrice),
-      spec: 'Sizes S–XL • each',
+      spec: 'Everyday cropped tee • Sizes S–XL',
       bundle: `Optional Back Print +${formatPeso(shirtBackFee)}`,
       surface: 'bg-[#ADD0E4]/45',
     },
@@ -106,23 +106,23 @@ function buildPricingTiers(merchTypes: MerchTypeRow[]): PricingTier[] {
 const PROCESS_STEPS = [
   {
     num: '01',
-    title: 'Browse & Pick Designs',
-    desc: 'Pick your UAAP Season 89 player or school set, then choose stickers, magnets, keyrings, or tops.',
+    title: 'Pick Your Player & Merch',
+    desc: 'Open any player or school sheet, choose a design code, and turn it into stickers, magnets, keyrings, or tops.',
   },
   {
     num: '02',
-    title: 'Place Delivery Order',
-    desc: 'Enter your recipient details and select J&T Express, GrabExpress, or Lalamove at checkout.',
+    title: 'Send Your Delivery Details',
+    desc: 'Enter your address and pick J&T Express, GrabExpress, or Lalamove—no payment needed yet.',
   },
   {
     num: '03',
-    title: 'Quote & Pay Cashless',
-    desc: 'Micah quotes your exact courier fee and sends cashless GCash or Bank Transfer payment details.',
+    title: 'Get Quote & Pay Cashless',
+    desc: 'Micah sends your exact courier fee, then you pay via GCash or Bank Transfer within 24 hours.',
   },
   {
     num: '04',
-    title: 'Made-to-Order & Track',
-    desc: 'Once paid, your merch is printed, packed in cardboard-backed pouches, and shipped with tracking.',
+    title: 'Printed Fresh & Shipped',
+    desc: 'Once verified, your batch is printed, packed with sturdy cardboard backing, and shipped with a tracking link.',
   },
 ];
 
@@ -152,7 +152,7 @@ async function HomeContent() {
     <div className="w-full">
       {dbError ? (
         <div className="border-b border-black bg-[#FA98A5]/45 px-4 py-3 text-center text-xs font-semibold text-black">
-          Live Supabase read notice: {dbError}.
+          Heads up: we had trouble loading the latest designs ({dbError}). Refresh to try again.
         </div>
       ) : null}
 
@@ -166,7 +166,7 @@ async function HomeContent() {
                 Student-Run • Quezon City • Est. 2025
               </span>
               <span className="inline-flex items-center rounded-full border border-black bg-[#ADD0E4] px-3 py-0.5 font-heading text-xs font-bold text-black">
-                Strictly No Rush • Made to Order
+                Made to Order • No Rush
               </span>
             </div>
 
@@ -175,13 +175,13 @@ async function HomeContent() {
               <span className="inline-block rounded-full border border-black bg-[#FA98A5] px-4 py-0.5">
                 Adorable
               </span>{' '}
-              Custom Merch
+              Game-Day Merch
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-[#3F3F46] sm:text-lg">
-              Made-to-order UAAP Season 89 jersey stickers, fridge magnets,
-              acrylic keyrings, and custom tops. Crafted in small batches —
-              cashless &amp; delivery-only nationwide.
+              Bring your UAAP Season 89 bias everywhere—from laptop stickers and
+              fridge magnets to bag keyrings and game-day tops. Printed fresh to
+              order in Quezon City and shipped nationwide.
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
@@ -189,14 +189,14 @@ async function HomeContent() {
                 href="/catalogues"
                 className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3.5 font-heading text-sm font-bold text-black transition-colors hover:bg-[#FA98A5]/80 sm:text-base"
               >
-                <span>Browse Catalogues</span>
+                <span>Shop All Designs</span>
                 <span aria-hidden="true">→</span>
               </Link>
               <Link
                 href="/#pricing"
                 className="inline-flex items-center gap-2 rounded-full border border-black bg-white px-6 py-3.5 font-heading text-sm font-bold text-black transition-colors hover:bg-[#ADD0E4]/40 sm:text-base"
               >
-                <span>Pricing &amp; Sizing</span>
+                <span>Prices &amp; Sizing</span>
               </Link>
             </div>
 
@@ -206,7 +206,7 @@ async function HomeContent() {
                   {totalDesigns || '432'}
                 </p>
                 <p className="text-xs font-medium text-[#3F3F46]">
-                  Live Designs
+                  Original Designs
                 </p>
               </div>
               <div>
@@ -214,7 +214,7 @@ async function HomeContent() {
                   {totalSelections || '67'}
                 </p>
                 <p className="text-xs font-medium text-[#3F3F46]">
-                  UAAP Players
+                  Player Sheets
                 </p>
               </div>
               <div>
@@ -222,13 +222,13 @@ async function HomeContent() {
                   ₱25+
                 </p>
                 <p className="text-xs font-medium text-[#3F3F46]">
-                  Starting Price
+                  Starts At
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Right Curated Live Selection Sheets Showcase */}
+          {/* Right Featured Player Sheets Showcase */}
           <div className="lg:col-span-6">
             <div className="rounded-3xl border border-black bg-sky-grid p-5 sm:p-7">
               <div className="grid grid-cols-2 gap-3.5 sm:gap-4">
@@ -292,14 +292,14 @@ async function HomeContent() {
                 Pick Your Team
               </p>
               <h2 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-                Featured UAAP Catalogues
+                Shop by School
               </h2>
             </div>
             <Link
               href="/catalogues"
               className="inline-flex items-center gap-1.5 font-heading text-sm font-bold text-black underline underline-offset-4 hover:text-[#3F3F46]"
             >
-              <span>Explore all catalogues</span>
+              <span>See all schools</span>
               <span aria-hidden="true">→</span>
             </Link>
           </div>
@@ -357,15 +357,15 @@ async function HomeContent() {
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
-                Fresh Off The Catalogue Sheet
+                Fan Favorites
               </p>
               <h2 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-                Featured Players
+                Featured Player Sheets
               </h2>
             </div>
             <p className="max-w-sm text-sm text-[#3F3F46]">
-              Every player sheet includes jersey, mascot, and heart graphics
-              ready for stickers, magnets, keyrings, or tops.
+              Each sheet packs jersey numbers, mascots, and heart edits—pick
+              your favorite to print on stickers, magnets, keyrings, or tops.
             </p>
           </div>
 
@@ -425,17 +425,17 @@ async function HomeContent() {
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
-                No Surprises
+                Simple Pricing
               </p>
               <h2 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-                Transparent Pricing &amp; Bundles
+                Merch Prices &amp; Bundles
               </h2>
             </div>
             <Link
               href="/contact#sizing"
               className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-4 py-2 font-heading text-xs font-bold text-black hover:bg-[#ADD0E4]/40"
             >
-              <span>See Size Chart &amp; Specs →</span>
+              <span>Check Size Chart →</span>
             </Link>
           </div>
 
@@ -476,7 +476,7 @@ async function HomeContent() {
                 How It Works
               </p>
               <h2 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-                4-Step Made-to-Order Guide
+                From Screen to Doorstep in 4 Steps
               </h2>
             </div>
             <span className="inline-block self-start rounded-full border border-black bg-[#FFF9F3] px-3.5 py-1 font-heading text-xs font-bold text-black">

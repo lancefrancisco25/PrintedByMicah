@@ -49,14 +49,14 @@ async function CheckoutContent() {
       <div className="flex flex-col justify-between gap-4 border-b border-black pb-6 sm:flex-row sm:items-end">
         <div>
           <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
-            Delivery-Only • Cashless Checkout
+            Checkout • Cashless Delivery
           </p>
           <h1 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-            Delivery &amp; Courier Details
+            Where Should We Ship?
           </h1>
         </div>
         <span className="self-start rounded-full border border-black bg-[#ADD0E4] px-3.5 py-1.5 font-heading text-xs font-bold text-black">
-          Atomic Stock Reservation
+          Items Held for You
         </span>
       </div>
 

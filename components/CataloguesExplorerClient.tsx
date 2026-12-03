@@ -96,7 +96,7 @@ export function CataloguesExplorerClient({
       groups.push({
         id: `generic-${cat.catalogue_id}`,
         selectionCode: getGenericSelectionCode(cat.catalogue_code),
-        selectionName: `${shortTag} School & Generic Graphics`,
+        selectionName: `${shortTag} School Spirit Designs`,
         selectionDescription: `${genDesigns.length} school, mascot & chant designs`,
         displayImage: cat.banner_image,
         catalogue: cat,
@@ -272,10 +272,10 @@ export function CataloguesExplorerClient({
         <p>
           Showing{' '}
           <span className="font-bold text-black">{filteredGroups.length}</span>{' '}
-          selections ({designs.length} total designs)
+          sheets ({designs.length} designs available)
         </p>
         <p className="text-xs font-medium">
-          Click any selection card to view its items &amp; order
+          Tap any card to see its designs &amp; add to cart
         </p>
       </div>
 
@@ -283,7 +283,7 @@ export function CataloguesExplorerClient({
       {filteredGroups.length === 0 ? (
         <div className="rounded-2xl border border-black bg-white p-12 text-center">
           <h3 className="font-heading text-xl font-bold text-black">
-            No matching selections found
+            No matching sheets found
           </h3>
           <p className="mt-2 text-sm text-[#3F3F46]">
             Try clearing your search or switching back to All Schools.
@@ -334,7 +334,7 @@ export function CataloguesExplorerClient({
                         group.isGeneric ? 'bg-[#FA98A5]' : 'bg-[#ADD0E4]'
                       )}
                     >
-                      {group.isGeneric ? `${schoolTag} Generic` : schoolTag}
+                      {group.isGeneric ? `${schoolTag} Spirit` : schoolTag}
                     </span>
                     <span className="text-xs font-bold text-[#3F3F46]">
                       {group.designs.length} designs
@@ -346,7 +346,7 @@ export function CataloguesExplorerClient({
                     alt={`${group.selectionName} preview sheet`}
                     label={
                       group.isGeneric
-                        ? `${schoolTag} Generic Set`
+                        ? `${schoolTag} Spirit Set`
                         : group.selectionName
                     }
                     className="mb-3 aspect-square w-full rounded-xl border border-black/15"

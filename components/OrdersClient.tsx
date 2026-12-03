@@ -200,10 +200,10 @@ function PaymentSubmissionForm({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <span className="inline-block rounded-full border border-black bg-[#FA98A5] px-3 py-0.5 font-heading text-[11px] font-bold text-black uppercase">
-            Action Required • Cashless Payment
+            Ready to Pay
           </span>
           <h3 className="mt-2 font-heading text-lg font-bold text-black">
-            Submit GCash / Bank Transfer Reference
+            Send Payment &amp; Reference Number
           </h3>
         </div>
         <CountdownBadge dueAt={order.payment_due_at} />
@@ -213,17 +213,17 @@ function PaymentSubmissionForm({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-xl border border-black bg-white p-3.5 text-xs">
           <p className="font-heading font-bold tracking-wider text-black uppercase">
-            Quoted Breakdown
+            Your Total
           </p>
           <div className="mt-2 space-y-1 text-[#3F3F46]">
             <div className="flex justify-between">
-              <span>Quoted Shipping ({order.shipment?.courier})</span>
+              <span>Shipping ({order.shipment?.courier})</span>
               <span className="font-bold text-black">
                 {formatPeso(Number(order.shipment?.shipping_fee ?? 0))}
               </span>
             </div>
             <div className="flex justify-between border-t border-black/15 pt-1 font-heading text-sm font-bold text-black">
-              <span>Total Amount Due</span>
+              <span>Total to Pay</span>
               <span>{formatPeso(Number(order.total_amount))}</span>
             </div>
           </div>
@@ -231,11 +231,12 @@ function PaymentSubmissionForm({
 
         <div className="rounded-xl border border-black bg-[#ADD0E4]/45 p-3.5 text-xs">
           <p className="font-heading font-bold tracking-wider text-black uppercase">
-            Cashless Payment Channels
+            How to Pay
           </p>
           <p className="mt-1.5 text-black">
-            <strong>GCash / Bank Transfer:</strong> PrintedByMicah Studio (send
-            exact total &amp; enter your reference number below for verification).
+            Send the exact total to <strong>PrintedByMicah Studio</strong> via
+            GCash or Bank Transfer, then enter your reference number below so we
+            can start printing.
           </p>
         </div>
       </div>
@@ -430,7 +431,7 @@ export function OrdersClient({
           role="alert"
           className="rounded-xl border border-black bg-[#FA98A5]/55 px-4 py-3 text-sm font-semibold text-black"
         >
-          Admin access is restricted to studio administrator accounts.
+          That section is only for studio admins.
         </div>
       ) : null}
 
@@ -443,9 +444,9 @@ export function OrdersClient({
             Order {placedOrderNumber} placed!
           </p>
           <p className="mt-1 text-sm text-black">
-            Your blank stock is reserved. Once Micah quotes your shipping fee,
-            your status will update to <strong>Pending Payment</strong> with
-            your 24-hour GCash / Bank Transfer window.
+            Your items are held for you! Check back (or watch your email) for
+            your shipping quote—once it arrives, you&apos;ll have 24 hours to pay
+            via GCash or Bank Transfer.
           </p>
         </div>
       ) : null}
@@ -537,10 +538,7 @@ export function OrdersClient({
                   {isCancelled ? (
                     <div className="flex items-center gap-2.5 rounded-xl border border-black bg-[#FA98A5]/45 px-4 py-3 text-sm font-bold text-black">
                       <XCircle className="h-4 w-4 shrink-0" />
-                      <span>
-                        This order was cancelled and its blank stock was
-                        restored.
-                      </span>
+                      <span>Order cancelled—no payment needed.</span>
                     </div>
                   ) : (
                     <div className="overflow-x-auto pb-1">
@@ -592,7 +590,7 @@ export function OrdersClient({
                   {order.payments.length > 0 ? (
                     <div className="rounded-xl border border-black bg-[#FFF9F3] p-4">
                       <h3 className="font-heading text-xs font-bold tracking-wider text-black uppercase">
-                        Submitted Cashless Payments
+                        Your Submitted Payments
                       </h3>
                       <ul className="mt-2.5 space-y-2 text-xs">
                         {order.payments.map((pay) => (
@@ -716,7 +714,7 @@ export function OrdersClient({
 
                     <div className="space-y-2 md:col-span-5">
                       <h3 className="font-heading text-xs font-bold tracking-wider text-black uppercase">
-                        Delivery Destination
+                        Shipping To
                       </h3>
                       {order.shipment ? (
                         <div className="space-y-1 rounded-xl border border-black/15 bg-[#FFF9F3] p-3.5 text-xs text-[#3F3F46]">
@@ -735,7 +733,7 @@ export function OrdersClient({
                             {Number(order.shipment.shipping_fee) > 0
                               ? formatPeso(Number(order.shipment.shipping_fee))
                               : order.order_status === 'Awaiting Shipping Fee'
-                                ? 'Pending seller quote'
+                                ? 'Waiting for quote'
                                 : '₱0'}
                           </p>
                         </div>
@@ -749,7 +747,7 @@ export function OrdersClient({
                       {confirmCancelId === order.order_id ? (
                         <>
                           <span className="text-xs font-semibold text-[#3F3F46]">
-                            Cancel order and restore blank stock?
+                            Sure you want to cancel this order?
                           </span>
                           <button
                             type="button"
