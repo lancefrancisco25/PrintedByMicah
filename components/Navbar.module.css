@@ -1,0 +1,313 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  border-bottom: 1px solid var(--black);
+  background-color: rgba(255, 249, 243, 0.96);
+  backdrop-filter: blur(4px);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 64px;
+}
+
+.brandLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.logoIcon {
+  height: 36px;
+  width: auto;
+  object-fit: contain;
+}
+
+.logoText {
+  height: 32px;
+  width: auto;
+  object-fit: contain;
+}
+
+.desktopNav {
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.navLink {
+  white-space: nowrap;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  padding: 6px 12px;
+  font-family: var(--font-title);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--black);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.navLink:hover {
+  border-color: var(--black);
+  background-color: var(--white);
+}
+
+.navLinkActive {
+  border-color: var(--black);
+  background-color: var(--pink);
+}
+
+.navLinkActive:hover {
+  background-color: var(--pink);
+}
+
+.rightGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adminBtn {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--black);
+  border-radius: 9999px;
+  background-color: var(--blue);
+  padding: 6px 12px;
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--black);
+}
+
+.adminBtn:hover {
+  background-color: var(--pink);
+}
+
+.cartBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--black);
+  border-radius: 9999px;
+  background-color: var(--white);
+  color: var(--black);
+}
+
+.cartCount {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid var(--black);
+  border-radius: 9999px;
+  background-color: var(--pink);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--black);
+}
+
+.accountBtn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  border: 1px solid var(--black);
+  border-radius: 9999px;
+  background-color: var(--pink);
+  padding: 8px 16px;
+  font-family: var(--font-title);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--black);
+}
+
+.accountName {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menuBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--black);
+  border-radius: 9999px;
+  background-color: var(--white);
+  color: var(--black);
+}
+
+/* Mobile Slide-Out Drawer */
+.drawerRoot {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+
+.drawerBackdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(2px);
+}
+
+.drawerPanel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--black);
+  background-color: var(--cream);
+}
+
+.drawerTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--black);
+}
+
+.drawerBrand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.drawerTitle {
+  font-family: var(--font-title);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--black);
+}
+
+.closeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--black);
+  border-radius: 9999px;
+  background-color: var(--white);
+  color: var(--black);
+}
+
+.drawerLinks {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--black);
+}
+
+.drawerLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--black);
+  font-family: var(--font-title);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--black);
+  background-color: var(--cream);
+}
+
+.drawerLink:last-child {
+  border-bottom: none;
+}
+
+.drawerLink:hover {
+  background-color: var(--white);
+}
+
+.drawerLinkActive {
+  background-color: var(--pink);
+}
+
+.drawerFooter {
+  padding: 20px;
+  background-color: var(--white);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.drawerNote {
+  text-align: center;
+  font-size: 12px;
+  color: var(--gray-text);
+}
+
+@media (min-width: 640px) {
+  .logoIcon {
+    height: 40px;
+  }
+
+  .logoText {
+    height: 36px;
+  }
+
+  .rightGroup {
+    gap: 10px;
+  }
+}
+
+@media (min-width: 768px) {
+  .desktopNav {
+    display: flex;
+  }
+
+  .accountBtn {
+    display: inline-flex;
+  }
+
+  .menuBtn,
+  .drawerRoot {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .desktopNav {
+    gap: 8px;
+  }
+
+  .navLink {
+    padding: 6px 14px;
+    font-size: 14px;
+  }
+
+  .accountBtn {
+    font-size: 14px;
+  }
+
+  .adminBtn {
+    display: inline-flex;
+  }
+}

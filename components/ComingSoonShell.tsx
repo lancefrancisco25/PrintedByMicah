@@ -15,47 +15,58 @@ export function ComingSoonShell({
   phaseNote,
 }: ComingSoonShellProps) {
   return (
-    <section className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
-      <div className="rounded-2xl border border-black bg-white p-8 text-center sm:p-12">
-        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-black bg-[#FFF9F3]">
-          <div className="relative h-11 w-11">
-            <Image
-              src="/images/logo/logo-pictorial.png"
-              alt="PrintedByMicah mascot"
-              fill
-              sizes="44px"
-              className="object-contain"
-            />
-          </div>
+    <section className="container-sm page-section">
+      <div className="card card-center">
+        <div
+          style={{
+            width: 64,
+            height: 64,
+            margin: '0 auto 20px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: 16,
+            border: '1px solid #000',
+            backgroundColor: '#FFF9F3',
+          }}
+        >
+          <Image
+            src="/images/logo/logo-pictorial.png"
+            alt="PrintedByMicah mascot"
+            width={44}
+            height={44}
+            style={{ objectFit: 'contain' }}
+          />
         </div>
 
-        <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-3.5 py-1 font-heading text-xs font-bold tracking-wider text-black uppercase">
-          {badge}
-        </span>
+        <span className="badge badge-blue">{badge}</span>
 
-        <h1 className="mt-4 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
+        <h1 className="page-title" style={{ marginTop: 16 }}>
           {title}
         </h1>
 
-        <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-[#3F3F46]">
+        <p className="lead-text" style={{ marginLeft: 'auto', marginRight: 'auto' }}>
           {description}
         </p>
 
-        <div className="mx-auto mt-6 max-w-md rounded-xl border border-black bg-[#FFF9F3] px-4 py-3 text-xs font-semibold text-black">
+        <div
+          className="card-cream"
+          style={{
+            maxWidth: 448,
+            margin: '24px auto 0',
+            padding: '12px 16px',
+            fontSize: 12,
+            fontWeight: 600,
+          }}
+        >
           {phaseNote}
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href="/catalogues"
-            className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3 font-heading text-sm font-bold text-black"
-          >
+        <div className="btn-row-center" style={{ marginTop: 28 }}>
+          <Link href="/catalogues" className="btn btn-pink">
             <span>← Back to Catalogues</span>
           </Link>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 rounded-full border border-black bg-white px-6 py-3 font-heading text-sm font-bold text-black transition-colors hover:bg-[#FFF9F3]"
-          >
+          <Link href="/" className="btn btn-white">
             <span>Go Home</span>
           </Link>
         </div>

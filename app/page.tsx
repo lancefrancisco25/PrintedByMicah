@@ -1,29 +1,43 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
+import { getHomePageData } from '@/lib/store-queries';
 import {
   formatPeso,
-  getHomePageData,
   getSchoolShortTag,
   type MerchTypeRow,
   type SelectionRow,
 } from '@/lib/queries';
+import { joinClasses } from '@/lib/utils';
+import styles from './home.module.css';
+
+export const metadata: Metadata = {
+  title: 'PrintedByMicah — Affordable & Adorable UAAP Custom Merch',
+  description:
+    'Shop UAAP Season 89 custom stickers, magnets, acrylic keyrings, and game-day tops printed fresh near Katipunan, Manila and delivered nationwide.',
+  openGraph: {
+    title: 'PrintedByMicah — Affordable & Adorable UAAP Custom Merch',
+    description:
+      'Shop UAAP Season 89 custom stickers, magnets, acrylic keyrings, and game-day tops printed fresh near Katipunan, Manila and delivered nationwide.',
+  },
+};
 
 function getSchoolCardPalette(shortTag: string): {
-  bg: string;
+  bgClass: string;
   mascot: string;
 } {
   switch (shortTag) {
     case 'ADMU':
-      return { bg: 'bg-[#ADD0E4]', mascot: 'Blue Eagles' };
+      return { bgClass: styles.admuBg, mascot: 'Blue Eagles' };
     case 'DLSU':
-      return { bg: 'bg-[#CDE8D5]', mascot: 'Green Archers' };
+      return { bgClass: styles.dlsuBg, mascot: 'Green Archers' };
     case 'UP':
-      return { bg: 'bg-[#F7C7CE]', mascot: 'Fighting Maroons' };
+      return { bgClass: styles.upBg, mascot: 'Fighting Maroons' };
     case 'UST':
-      return { bg: 'bg-[#FBE39B]', mascot: 'Growling Tigers' };
+      return { bgClass: styles.ustBg, mascot: 'Growling Tigers' };
     default:
-      return { bg: 'bg-[#FFF9F3]', mascot: 'UAAP S89' };
+      return { bgClass: styles.defaultBg, mascot: 'UAAP S89' };
   }
 }
 
@@ -32,7 +46,7 @@ interface PricingTier {
   price: string;
   spec: string;
   bundle: string;
-  surface: string;
+  surfaceClass: string;
 }
 
 function buildPricingTiers(merchTypes: MerchTypeRow[]): PricingTier[] {
@@ -70,35 +84,35 @@ function buildPricingTiers(merchTypes: MerchTypeRow[]): PricingTier[] {
       price: formatPeso(sticker?.base_price ?? 25),
       spec: 'Glossy die-cut • made for laptops & tumblers',
       bundle: '5 for ₱100 • 10 for ₱180',
-      surface: 'bg-white',
+      surfaceClass: styles.surfaceWhite,
     },
     {
       title: 'Magnets',
       price: formatPeso(magnet?.base_price ?? 35),
       spec: 'Snaps onto fridges, boards & lockers',
       bundle: '3 for ₱100',
-      surface: 'bg-[#ADD0E4]/45',
+      surfaceClass: styles.surfaceBlue,
     },
     {
       title: 'Keyrings',
       price: formatPeso(keyring?.base_price ?? 150),
       spec: '2.5" × 2.5" clear acrylic • clips to bags & keys',
       bundle: `Back-to-Back +${formatPeso(keyring?.back_design_fee ?? 30)}`,
-      surface: 'bg-[#FA98A5]/55',
+      surfaceClass: styles.surfacePink,
     },
     {
       title: 'Tube & Halter Tops',
       price: formatPeso(topPrice),
       spec: 'Stretchable game-day fit • Free Size',
       bundle: `Optional Back Print +${formatPeso(topBackFee)}`,
-      surface: 'bg-white',
+      surfaceClass: styles.surfaceWhite,
     },
     {
       title: 'Cropped Round Neck',
       price: formatPeso(shirtPrice),
       spec: 'Everyday cropped tee • Sizes S–XL',
       bundle: `Optional Back Print +${formatPeso(shirtBackFee)}`,
-      surface: 'bg-[#ADD0E4]/45',
+      surfaceClass: styles.surfaceBlue,
     },
   ];
 }
@@ -147,133 +161,107 @@ async function HomeContent() {
   }
 
   return (
-    <div className="w-full">
+    <div>
       {dbError ? (
-        <div className="border-b border-black bg-[#FA98A5]/45 px-4 py-3 text-center text-xs font-semibold text-black">
+        <div className="alert-error" style={{ borderRadius: 0, borderLeft: 0, borderRight: 0, borderTop: 0, textAlign: 'center' }}>
           Heads up: we had trouble loading the latest designs ({dbError}). Refresh to try again.
         </div>
       ) : null}
 
-      {/* SECTION 1: EDITORIAL HERO */}
-      <section className="border-b border-black bg-[#FFF9F3]">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
-          {/* Left Copy */}
-          <div className="space-y-6 lg:col-span-6">
-            <h1 className="font-heading text-4xl leading-[1.08] font-bold tracking-tight text-black sm:text-5xl lg:text-[3.5rem]">
+      {/* SECTION 1: HERO */}
+      <section className="section-bordered section-cream">
+        <div className={joinClasses('container', styles.heroGrid)}>
+          <div className={styles.heroCopy}>
+            <h1 className={styles.heroTitle}>
               Affordable &amp;{' '}
-              <span className="inline-block rounded-full border border-black bg-[#FA98A5] px-4 py-0.5">
-                Adorable
-              </span>{' '}
-              Game-Day Merch
+              <span className={styles.heroHighlight}>Adorable</span> Game-Day
+              Merch
             </h1>
 
-            <p className="max-w-xl text-base leading-relaxed text-[#3F3F46] sm:text-lg">
+            <p className={styles.heroLead}>
               Bring your UAAP Season 89 bias everywhere—from laptop stickers and
               fridge magnets to bag keyrings and game-day tops. Printed fresh to
               order near Katipunan, Manila and delivered nationwide (no pickups).
             </p>
 
-            <div className="flex flex-wrap items-center gap-3.5 pt-1">
-              <Link
-                href="/catalogues"
-                className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3.5 font-heading text-sm font-bold text-black transition-colors hover:bg-[#FA98A5]/80 sm:text-base"
-              >
+            <div className="btn-row">
+              <Link href="/catalogues" className="btn btn-pink">
                 <span>Shop All Designs</span>
                 <span aria-hidden="true">→</span>
               </Link>
-              <Link
-                href="/#pricing"
-                className="inline-flex items-center gap-2 rounded-full border border-black bg-white px-6 py-3.5 font-heading text-sm font-bold text-black transition-colors hover:bg-[#ADD0E4]/40 sm:text-base"
-              >
+              <Link href="/#pricing" className="btn btn-white">
                 <span>Prices &amp; Sizing</span>
               </Link>
             </div>
           </div>
 
-          {/* Right Featured Player Sheets Showcase */}
-          <div className="lg:col-span-6">
-            <div className="rounded-3xl border border-black bg-sky-grid p-5 sm:p-7">
-              <div className="grid grid-cols-2 gap-3.5 sm:gap-4">
-                {heroSelections.length > 0
-                  ? heroSelections.map((sel, idx) => {
-                      const cat = catalogueById.get(sel.catalogue_id);
-                      const tag = cat
-                        ? getSchoolShortTag(cat.catalogue_code)
-                        : 'UAAP';
-                      return (
-                        <Link
-                          key={sel.selection_id}
-                          href={getSelectionHref(sel)}
-                          className="overflow-hidden rounded-2xl border border-black bg-white p-2.5 transition-colors hover:bg-[#FFF9F3]"
-                        >
-                          <SafeBrandImage
-                            src={sel.display_image}
-                            alt={`${sel.selection_name} catalogue sheet`}
-                            label={sel.selection_name}
-                            className="aspect-square w-full rounded-xl border border-black/15"
-                            imgClassName="p-1.5"
-                            priority={idx < 2}
-                            sizes="(max-width: 768px) 44vw, 22vw"
-                          />
-                          <div className="mt-2 flex items-center justify-between gap-2 px-1">
-                            <span className="truncate font-heading text-xs font-bold text-black">
-                              {sel.selection_name}
-                            </span>
-                            <span className="shrink-0 rounded-full border border-black bg-[#FFF9F3] px-2 py-0.5 text-[10px] font-bold text-black">
-                              {tag}
-                            </span>
-                          </div>
-                        </Link>
-                      );
-                    })
-                  : Array.from({ length: 4 }).map((_, idx) => (
-                      <div
-                        key={idx}
-                        className="overflow-hidden rounded-2xl border border-black bg-white p-2.5"
+          <div className={joinClasses('bg-sky-grid', styles.heroShowcaseBox)}>
+            <div className={styles.heroShowcaseGrid}>
+              {heroSelections.length > 0
+                ? heroSelections.map((sel, idx) => {
+                    const cat = catalogueById.get(sel.catalogue_id);
+                    const tag = cat
+                      ? getSchoolShortTag(cat.catalogue_code)
+                      : 'UAAP';
+                    return (
+                      <Link
+                        key={sel.selection_id}
+                        href={getSelectionHref(sel)}
+                        className={styles.heroSheetCard}
                       >
                         <SafeBrandImage
-                          src={null}
-                          alt="Sample UAAP merch sheet"
-                          label={`UAAP S89 #${idx + 1}`}
-                          className="aspect-square w-full rounded-xl"
+                          src={sel.display_image}
+                          alt={`${sel.selection_name} catalogue sheet`}
+                          label={sel.selection_name}
+                          className={styles.squareImg}
+                          sizes="(max-width: 640px) 36vw, 220px"
+                          priority={idx < 2}
                         />
-                      </div>
-                    ))}
-              </div>
+                        <div className={styles.heroSheetFooter}>
+                          <span className={styles.sheetName}>
+                            {sel.selection_name}
+                          </span>
+                          <span className={styles.miniTag}>{tag}</span>
+                        </div>
+                      </Link>
+                    );
+                  })
+                : Array.from({ length: 4 }).map((_, idx) => (
+                    <div key={idx} className={styles.heroSheetCard}>
+                      <SafeBrandImage
+                        src={null}
+                        alt="Sample UAAP merch sheet"
+                        label={`UAAP S89 #${idx + 1}`}
+                        className={styles.squareImg}
+                      />
+                    </div>
+                  ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* SECTION 2: FEATURED SCHOOL CATALOGUES (LIVE FROM SUPABASE) */}
-      <section className="border-b border-black bg-[#FFF9F3] py-14 sm:py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      {/* SECTION 2: SHOP BY SCHOOL */}
+      <section className="section-bordered section-cream">
+        <div className="container">
+          <div className="section-header">
             <div>
-              <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
-                Pick Your Team
-              </p>
-              <h2 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-                Shop by School
-              </h2>
+              <p className="eyebrow">Pick Your Team</p>
+              <h2 className="section-title">Shop by School</h2>
             </div>
-            <Link
-              href="/catalogues"
-              className="inline-flex items-center gap-1.5 font-heading text-sm font-bold text-black underline underline-offset-4 hover:text-[#3F3F46]"
-            >
-              <span>See all schools</span>
-              <span aria-hidden="true">→</span>
+            <Link href="/catalogues" className="text-link">
+              See all schools →
             </Link>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className={styles.schoolGrid}>
             {catalogues.map((cat) => {
               const palette = getSchoolCardPalette(cat.shortTag);
               return (
                 <Link
                   key={cat.catalogue_id}
                   href={`/catalogues/${cat.catalogue_code}`}
-                  className="group flex flex-col justify-between rounded-2xl border border-black bg-white p-5 transition-colors hover:bg-[#FFF9F3]"
+                  className={styles.schoolCard}
                 >
                   <div>
                     {cat.banner_image ? (
@@ -283,38 +271,41 @@ async function HomeContent() {
                         label={cat.shortTag}
                         sublabel={palette.mascot}
                         fit="cover"
-                        className="aspect-[16/9] w-full rounded-xl border border-black"
+                        className={styles.schoolBannerWrap}
                         sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 23vw"
                       />
                     ) : (
                       <div
-                        className={`flex aspect-[16/9] items-center justify-center rounded-xl border border-black ${palette.bg} px-4 text-center`}
+                        className={joinClasses(
+                          styles.schoolFallbackBox,
+                          palette.bgClass
+                        )}
                       >
-                        <div>
-                          <span className="font-heading text-2xl font-bold tracking-tight text-black">
-                            {cat.shortTag}
-                          </span>
-                          <p className="text-xs font-semibold text-black/80">
-                            {palette.mascot}
-                          </p>
-                        </div>
+                        <span className={styles.schoolTagLg}>
+                          {cat.shortTag}
+                        </span>
+                        <p className={styles.schoolMascot}>{palette.mascot}</p>
                       </div>
                     )}
 
-                    <h3 className="mt-4 font-heading text-lg font-bold text-black">
-                      {cat.catalogue_name}
-                    </h3>
-                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[#3F3F46]">
+                    <h3 className={styles.schoolTitle}>{cat.catalogue_name}</h3>
+                    <p className={styles.schoolDesc}>
                       {cat.catalogue_description ||
                         'Official UAAP Season 89 custom merchandise designs.'}
                     </p>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-black/15 pt-3.5">
-                    <span className="font-heading text-xs font-bold text-black">
+                  <div className={styles.cardFooterRow}>
+                    <span
+                      style={{
+                        fontFamily: 'var(--font-title)',
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    >
                       Shop designs
                     </span>
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black bg-[#FFF9F3] text-sm font-bold text-black transition-colors group-hover:bg-[#FA98A5]">
+                    <span className={styles.arrowBtn} aria-hidden="true">
                       →
                     </span>
                   </div>
@@ -325,25 +316,21 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* SECTION 3: FEATURED PLAYER SHEETS (LIVE FROM SUPABASE SELECTIONS) */}
-      <section className="border-b border-black bg-white py-14 sm:py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      {/* SECTION 3: FEATURED PLAYER SHEETS */}
+      <section className="section-bordered section-white">
+        <div className="container">
+          <div className="section-header">
             <div>
-              <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
-                Fan Favorites
-              </p>
-              <h2 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-                Featured Player Sheets
-              </h2>
+              <p className="eyebrow">Fan Favorites</p>
+              <h2 className="section-title">Featured Player Sheets</h2>
             </div>
-            <p className="max-w-sm text-sm text-[#3F3F46]">
+            <p className="muted-text" style={{ maxWidth: 360 }}>
               Each sheet packs jersey numbers, mascots, and heart edits—pick
               your favorite to print on stickers, magnets, keyrings, or tops.
             </p>
           </div>
 
-          <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5">
+          <div className={styles.playersGrid}>
             {featuredSelections.map((sel) => {
               const cat = catalogueById.get(sel.catalogue_id);
               const tag = cat ? getSchoolShortTag(cat.catalogue_code) : 'UAAP';
@@ -351,13 +338,11 @@ async function HomeContent() {
                 <Link
                   key={sel.selection_id}
                   href={getSelectionHref(sel)}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-black bg-[#FFF9F3] transition-colors hover:bg-[#ADD0E4]/25"
+                  className={styles.playerCard}
                 >
-                  <div className="flex items-center justify-between border-b border-black bg-white px-3 py-2">
-                    <span className="rounded-full border border-black bg-[#ADD0E4] px-2 py-0.5 font-heading text-[11px] font-bold text-black uppercase">
-                      {tag}
-                    </span>
-                    <span className="truncate text-[11px] font-semibold text-[#3F3F46]">
+                  <div className={styles.playerTopBar}>
+                    <span className="badge badge-blue">{tag}</span>
+                    <span className={styles.playerNumText}>
                       {sel.selection_description?.split('-')[0]?.trim() ||
                         'Season 89'}
                     </span>
@@ -366,19 +351,21 @@ async function HomeContent() {
                     src={sel.display_image}
                     alt={`${sel.selection_name} catalogue sheet`}
                     label={sel.selection_name}
-                    className="aspect-square w-full"
-                    imgClassName="p-2"
-                    sizes="(max-width: 640px) 48vw, 24vw"
+                    className={styles.playerSquareWrap}
+                    sizes="(max-width: 640px) 46vw, 240px"
                   />
-                  <div className="flex flex-1 flex-col justify-between border-t border-black bg-white p-3.5">
-                    <h3 className="line-clamp-1 font-heading text-sm font-bold text-black">
-                      {sel.selection_name}
-                    </h3>
-                    <div className="mt-2 flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[#3F3F46]">
+                  <div className={styles.playerBottom}>
+                    <h3 className={styles.playerName}>{sel.selection_name}</h3>
+                    <div className={styles.playerMeta}>
+                      <span style={{ fontWeight: 600, color: 'var(--gray-text)' }}>
                         From ₱25
                       </span>
-                      <span className="font-heading font-bold text-black group-hover:underline">
+                      <span
+                        style={{
+                          fontFamily: 'var(--font-title)',
+                          fontWeight: 700,
+                        }}
+                      >
                         View &amp; Order →
                       </span>
                     </div>
@@ -390,50 +377,32 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* SECTION 4: TRANSPARENT PRICING & BUNDLES STRIP */}
-      <section
-        id="pricing"
-        className="border-b border-black bg-[#FFF9F3] py-14 sm:py-16"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      {/* SECTION 4: PRICING & BUNDLES */}
+      <section id="pricing" className="section-bordered section-cream">
+        <div className="container">
+          <div className="section-header">
             <div>
-              <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
-                Simple Pricing
-              </p>
-              <h2 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-                Merch Prices &amp; Bundles
-              </h2>
+              <p className="eyebrow">Simple Pricing</p>
+              <h2 className="section-title">Merch Prices &amp; Bundles</h2>
             </div>
-            <Link
-              href="/contact#sizing"
-              className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-4 py-2 font-heading text-xs font-bold text-black hover:bg-[#ADD0E4]/40"
-            >
-              <span>Check Size Chart →</span>
+            <Link href="/contact#sizing" className="btn btn-white btn-sm">
+              Check Size Chart →
             </Link>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 divide-y divide-black overflow-hidden rounded-2xl border border-black bg-white md:grid-cols-5 md:divide-x md:divide-y-0">
+          <div className={styles.pricingStrip}>
             {pricingTiers.map((tier) => (
               <div
                 key={tier.title}
-                className={`flex flex-col justify-between p-5 sm:p-6 ${tier.surface}`}
+                className={joinClasses(styles.pricingCell, tier.surfaceClass)}
               >
                 <div>
-                  <h3 className="font-heading text-sm font-bold tracking-wide text-black uppercase">
-                    {tier.title}
-                  </h3>
-                  <p className="mt-3 font-heading text-3xl font-bold text-black">
-                    {tier.price}
-                  </p>
-                  <p className="mt-1 text-xs font-medium text-[#3F3F46]">
-                    {tier.spec}
-                  </p>
+                  <h3 className={styles.tierTitle}>{tier.title}</h3>
+                  <p className={styles.tierPrice}>{tier.price}</p>
+                  <p className={styles.tierSpec}>{tier.spec}</p>
                 </div>
-                <div className="mt-5 border-t border-black/20 pt-3">
-                  <span className="inline-block rounded-full border border-black bg-white px-2.5 py-1 text-[11px] font-bold text-black">
-                    {tier.bundle}
-                  </span>
+                <div className={styles.tierBundleWrap}>
+                  <span className={styles.bundlePill}>{tier.bundle}</span>
                 </div>
               </div>
             ))}
@@ -441,35 +410,27 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* SECTION 5: 4-STEP MADE-TO-ORDER GUIDE */}
-      <section className="bg-[#FA98A5] py-14 text-black sm:py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      {/* SECTION 5: 4-STEP GUIDE */}
+      <section className="section-bordered section-pink" style={{ borderBottom: 0 }}>
+        <div className="container">
+          <div className="section-header">
             <div>
-              <p className="font-heading text-xs font-bold tracking-widest text-black uppercase">
+              <p className="eyebrow" style={{ color: 'var(--black)' }}>
                 How It Works
               </p>
-              <h2 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
+              <h2 className="section-title">
                 From Screen to Doorstep in 4 Steps
               </h2>
             </div>
-            <span className="inline-block self-start rounded-full border border-black bg-[#FFF9F3] px-3.5 py-1 font-heading text-xs font-bold text-black">
-              Cashless • Delivery-Only
-            </span>
+            <span className="badge badge-cream">Cashless • Delivery-Only</span>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 divide-y divide-black overflow-hidden rounded-2xl border border-black bg-[#FFF9F3] md:grid-cols-4 md:divide-x md:divide-y-0">
+          <div className={styles.guideGrid}>
             {PROCESS_STEPS.map((step) => (
-              <div key={step.num} className="p-6">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black bg-[#ADD0E4] font-heading text-sm font-bold text-black">
-                  {step.num}
-                </span>
-                <h3 className="mt-4 font-heading text-lg font-bold text-black">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#3F3F46]">
-                  {step.desc}
-                </p>
+              <div key={step.num} className={styles.guideStep}>
+                <span className={styles.stepCircle}>{step.num}</span>
+                <h3 className={styles.stepHeading}>{step.title}</h3>
+                <p className={styles.stepDesc}>{step.desc}</p>
               </div>
             ))}
           </div>
@@ -483,8 +444,8 @@ export default function HomePage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-7xl px-4 py-16 text-center font-heading text-base font-bold text-black">
-          Loading PrintedByMicah storefront...
+        <div className="container page-section">
+          <div className="loading-box">Loading PrintedByMicah storefront...</div>
         </div>
       }
     >

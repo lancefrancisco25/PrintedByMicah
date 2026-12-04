@@ -43,7 +43,9 @@ export async function PATCH(request: Request) {
       .from('materials')
       .update(updates)
       .eq('material_id', parsed.data.material_id)
-      .select('*')
+      .select(
+        'material_id, merch_type_id, material_name, size, color, additional_price, stock, is_active'
+      )
       .single();
 
     if (error) {

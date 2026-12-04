@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { CatalogueDetailClient } from '@/components/CatalogueDetailClient';
+import styles from '@/components/Catalogues.module.css';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
-import { getCatalogueDetailByCode, getSchoolShortTag } from '@/lib/queries';
+import { getSchoolShortTag } from '@/lib/queries';
+import { getCatalogueDetailByCode } from '@/lib/store-queries';
 
 export async function generateMetadata({
   params,
@@ -12,9 +14,16 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { code } = await params;
   const tag = getSchoolShortTag(decodeURIComponent(code));
+  const title = `${tag} UAAP S89 Catalogue`;
+  const description = `Browse ${tag} UAAP Season 89 player sheets and custom stickers, magnets, keyrings, and tops.`;
+
   return {
-    title: `${tag} UAAP S89 Catalogue`,
-    description: `Browse ${tag} UAAP Season 89 player sheets and custom stickers, magnets, keyrings, and tops.`,
+    title,
+    description,
+    openGraph: {
+      title: `${title} | PrintedByMicah`,
+      description,
+    },
   };
 }
 
@@ -30,26 +39,23 @@ async function CatalogueDetailContent({
   const {
     catalogue,
     selections,
-    designs,
     merchTypes,
-    materials,
-    variations,
+    hasGenericDesigns,
     dbError,
   } = await getCatalogueDetailByCode(decodedCode);
 
   if (dbError) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-14">
-        <div className="rounded-2xl border border-black bg-white p-8 text-center">
-          <h1 className="font-heading text-2xl font-bold text-black">
+      <div className="container-sm page-section">
+        <div className="card card-center">
+          <h1 style={{ fontSize: 24, fontWeight: 700 }}>
             Unable to load catalogue
           </h1>
-          <p className="mt-2 text-sm text-[#3F3F46]">{dbError}</p>
-          <div className="mt-6">
-            <Link
-              href="/catalogues"
-              className="inline-flex items-center rounded-full border border-black bg-[#FA98A5] px-5 py-2.5 font-heading text-sm font-bold text-black"
-            >
+          <p className="muted-text" style={{ marginTop: 8 }}>
+            {dbError}
+          </p>
+          <div style={{ marginTop: 24 }}>
+            <Link href="/catalogues" className="btn btn-pink">
               ← All Catalogues
             </Link>
           </div>
@@ -60,22 +66,17 @@ async function CatalogueDetailContent({
 
   if (!catalogue) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <div className="rounded-2xl border border-black bg-white p-10">
-          <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-3 py-1 font-heading text-xs font-bold text-black uppercase">
-            Catalogue Not Found
-          </span>
-          <h1 className="mt-4 font-heading text-3xl font-bold text-black">
+      <div className="container-xs page-section">
+        <div className="card card-center">
+          <span className="badge badge-blue">Catalogue Not Found</span>
+          <h1 className="page-title" style={{ marginTop: 16 }}>
             We couldn&apos;t find &ldquo;{decodedCode}&rdquo;
           </h1>
-          <p className="mt-2 text-sm text-[#3F3F46]">
+          <p className="muted-text" style={{ marginTop: 8 }}>
             Head back to shop all ADMU, DLSU, UP, and UST Season 89 sheets.
           </p>
-          <div className="mt-7">
-            <Link
-              href="/catalogues"
-              className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3 font-heading text-sm font-bold text-black"
-            >
+          <div style={{ marginTop: 28 }}>
+            <Link href="/catalogues" className="btn btn-pink">
               ← Back to Catalogues
             </Link>
           </div>
@@ -87,50 +88,38 @@ async function CatalogueDetailContent({
   const shortTag = getSchoolShortTag(catalogue.catalogue_code);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className="mb-8 rounded-2xl border border-black bg-white p-6 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <Link
-            href="/catalogues"
-            className="inline-flex items-center gap-1.5 rounded-full border border-black bg-[#FFF9F3] px-3.5 py-1.5 font-heading text-xs font-bold text-black hover:bg-[#ADD0E4]/45"
-          >
-            ← All Catalogues
-          </Link>
-        </div>
+    <div className="container page-section">
+      <div className={styles.detailHeaderCard}>
+        <Link href="/catalogues" className="btn btn-white btn-sm">
+          ← All Catalogues
+        </Link>
 
-        <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
-          <div
-            className={
-              catalogue.banner_image
-                ? 'flex flex-col gap-2 lg:col-span-7'
-                : 'flex flex-col gap-2 lg:col-span-12'
-            }
-          >
-            <span className="w-fit rounded-full border border-black bg-[#FA98A5] px-3 py-0.5 font-heading text-xs font-bold text-black uppercase">
+        <div
+          className={styles.detailHeaderGrid}
+          style={!catalogue.banner_image ? { gridTemplateColumns: '1fr' } : undefined}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <span className="badge badge-pink" style={{ width: 'fit-content' }}>
               {shortTag} • UAAP Season 89
             </span>
-            <h1 className="font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-              {catalogue.catalogue_name}
-            </h1>
+            <h1 className="page-title">{catalogue.catalogue_name}</h1>
             {catalogue.catalogue_description ? (
-              <p className="max-w-2xl text-sm leading-relaxed text-[#3F3F46] sm:text-base">
+              <p className="lead-text" style={{ marginTop: 0 }}>
                 {catalogue.catalogue_description}
               </p>
             ) : null}
           </div>
 
           {catalogue.banner_image ? (
-            <div className="lg:col-span-5">
-              <SafeBrandImage
-                src={catalogue.banner_image}
-                alt={`${catalogue.catalogue_name} banner`}
-                label={shortTag}
-                fit="cover"
-                priority
-                className="aspect-[16/9] w-full rounded-xl border border-black"
-                sizes="(max-width: 1024px) 92vw, 38vw"
-              />
-            </div>
+            <SafeBrandImage
+              src={catalogue.banner_image}
+              alt={`${catalogue.catalogue_name} banner`}
+              label={shortTag}
+              fit="cover"
+              priority
+              className={styles.detailBannerWrap}
+              sizes="(max-width: 1024px) 92vw, 38vw"
+            />
           ) : null}
         </div>
       </div>
@@ -138,10 +127,8 @@ async function CatalogueDetailContent({
       <CatalogueDetailClient
         catalogue={catalogue}
         selections={selections}
-        designs={designs}
         merchTypes={merchTypes}
-        materials={materials}
-        variations={variations}
+        hasGenericDesigns={hasGenericDesigns}
         initialSelectionCode={resolvedSearch.selection ?? null}
         initialDesignCode={resolvedSearch.design ?? null}
       />
@@ -159,8 +146,8 @@ export default function CatalogueDetailPage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-7xl px-4 py-16 text-center font-heading text-base font-bold text-black">
-          Loading school catalogue...
+        <div className="container page-section">
+          <div className="loading-box">Loading school catalogue...</div>
         </div>
       }
     >

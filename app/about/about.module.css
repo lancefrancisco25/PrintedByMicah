@@ -1,0 +1,156 @@
+.heroGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  gap: 32px;
+}
+
+.heroTitle {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.heroDesc {
+  margin-top: 16px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--gray-text);
+}
+
+.logoBox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--black);
+  border-radius: 16px;
+  background-color: var(--blue);
+  padding: 32px;
+}
+
+.logoInner {
+  position: relative;
+  width: 224px;
+  height: 176px;
+}
+
+.timelineGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+}
+
+.timelineCard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--black);
+  border-radius: 16px;
+  background-color: var(--cream);
+}
+
+.cardHeaderBar {
+  border-bottom: 1px solid var(--black);
+  padding: 12px 20px;
+}
+
+.cardBody {
+  flex: 1;
+  padding: 24px;
+}
+
+.cardTitle {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.cardText {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--gray-text);
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+}
+
+.statementCard {
+  overflow: hidden;
+  border: 1px solid var(--black);
+  border-radius: 16px;
+  background-color: var(--white);
+}
+
+.statementHeader {
+  border-bottom: 1px solid var(--black);
+  padding: 16px 24px;
+}
+
+.statementBody {
+  padding: 24px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--gray-text);
+}
+
+.policyBox {
+  border: 1px solid var(--black);
+  border-radius: 16px;
+  background-color: var(--pink);
+  padding: 24px;
+}
+
+.policyTitle {
+  margin-top: 16px;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.policyText {
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--black);
+}
+
+.accentBlue { background-color: var(--blue); }
+.accentPink { background-color: var(--pink); }
+.accentCream { background-color: var(--cream); }
+
+@media (min-width: 640px) {
+  .heroTitle {
+    font-size: 46px;
+  }
+
+  .heroDesc {
+    font-size: 18px;
+  }
+
+  .policyBox {
+    padding: 40px;
+  }
+
+  .policyTitle {
+    font-size: 30px;
+  }
+}
+
+@media (min-width: 768px) {
+  .timelineGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .twoCol {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .heroGrid {
+    grid-template-columns: 7fr 5fr;
+  }
+}

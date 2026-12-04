@@ -1,11 +1,10 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Search, X } from 'lucide-react';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
 import {
-  formatShortDesignCode,
   SelectionConfiguratorPanel,
   type SelectionGroup,
 } from '@/components/SelectionConfiguratorPanel';
@@ -13,31 +12,25 @@ import {
   getGenericSelectionCode,
   getSchoolShortTag,
   type CatalogueWithCount,
-  type DesignRow,
-  type MaterialRow,
   type MerchTypeRow,
   type SelectionRow,
-  type VariationRow,
 } from '@/lib/queries';
-import { cn } from 'cn';
+import { joinClasses } from '@/lib/utils';
+import styles from './Catalogues.module.css';
 
 interface CataloguesExplorerClientProps {
   catalogues: CatalogueWithCount[];
   selections: SelectionRow[];
-  designs: DesignRow[];
   merchTypes: MerchTypeRow[];
-  materials: MaterialRow[];
-  variations: VariationRow[];
+  genericCatalogueIds: number[];
   initialSchool?: string;
 }
 
 export function CataloguesExplorerClient({
   catalogues,
   selections,
-  designs,
   merchTypes,
-  materials,
-  variations,
+  genericCatalogueIds,
   initialSchool = 'ALL',
 }: CataloguesExplorerClientProps) {
   const [selectedSchool, setSelectedSchool] = useState<string>(
@@ -47,6 +40,11 @@ export function CataloguesExplorerClient({
   const [activeSelectionId, setActiveSelectionId] = useState<string | null>(
     null
   );
+  const [remoteMatches, setRemoteMatches] = useState<{
+    query: string;
+    selectionIds: number[];
+    genericCatalogueIds: number[];
+  } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   const catalogueMap = useMemo(
@@ -54,59 +52,84 @@ export function CataloguesExplorerClient({
     [catalogues]
   );
 
-  // Build unified SelectionGroup list (67 player sheets + virtual generic group per school that has generic designs)
+  const genericSet = useMemo(
+    () => new Set(genericCatalogueIds),
+    [genericCatalogueIds]
+  );
+
+  // Build lightweight selection card groups without loading 432 designs upfront
   const selectionGroups = useMemo<SelectionGroup[]>(() => {
-    const designsBySelection = new Map<number, DesignRow[]>();
-    const genericByCatalogue = new Map<number, DesignRow[]>();
-
-    for (const d of designs) {
-      if (d.selection_id !== null) {
-        const list = designsBySelection.get(d.selection_id) ?? [];
-        list.push(d);
-        designsBySelection.set(d.selection_id, list);
-      } else {
-        const list = genericByCatalogue.get(d.catalogue_id) ?? [];
-        list.push(d);
-        genericByCatalogue.set(d.catalogue_id, list);
-      }
-    }
-
     const groups: SelectionGroup[] = [];
 
     for (const sel of selections) {
       const cat = catalogueMap.get(sel.catalogue_id);
-      const selDesigns = designsBySelection.get(sel.selection_id) ?? [];
-      if (!cat || selDesigns.length === 0) continue;
+      if (!cat) continue;
       groups.push({
         id: `sel-${sel.selection_id}`,
+        selectionId: sel.selection_id,
         selectionCode: sel.selection_code,
         selectionName: sel.selection_name,
         selectionDescription: sel.selection_description,
         displayImage: sel.display_image,
         catalogue: cat,
-        designs: selDesigns,
         isGeneric: false,
       });
     }
 
     for (const cat of catalogues) {
-      const genDesigns = genericByCatalogue.get(cat.catalogue_id) ?? [];
-      if (genDesigns.length === 0) continue;
+      if (!genericSet.has(cat.catalogue_id)) continue;
       const shortTag = getSchoolShortTag(cat.catalogue_code);
       groups.push({
         id: `generic-${cat.catalogue_id}`,
+        selectionId: null,
         selectionCode: getGenericSelectionCode(cat.catalogue_code),
         selectionName: `${shortTag} School Spirit Designs`,
-        selectionDescription: `${genDesigns.length} school, mascot & chant designs`,
+        selectionDescription: `${shortTag} school, mascot & chant designs`,
         displayImage: cat.banner_image,
         catalogue: cat,
-        designs: genDesigns,
         isGeneric: true,
       });
     }
 
     return groups;
-  }, [catalogues, selections, designs, catalogueMap]);
+  }, [catalogues, selections, catalogueMap, genericSet]);
+
+  // Debounced lazy design-code lookup only when typing a query >= 2 chars
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/selection-options?mode=search&q=${encodeURIComponent(q)}`,
+          { signal: controller.signal, cache: 'no-store' }
+        );
+        const json = (await res.json()) as {
+          ok?: boolean;
+          selectionIds?: number[];
+          genericCatalogueIds?: number[];
+        };
+        if (res.ok && json.ok) {
+          setRemoteMatches({
+            query: q.toLowerCase(),
+            selectionIds: json.selectionIds ?? [],
+            genericCatalogueIds: json.genericCatalogueIds ?? [],
+          });
+        }
+      } catch {
+        // Abort or offline lookup silently falls back to local selection matching
+      }
+    }, 200);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery]);
 
   const schoolTabs = useMemo(() => {
     const tags = catalogues.map((c) => ({
@@ -118,6 +141,14 @@ export function CataloguesExplorerClient({
 
   const filteredGroups = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
+    const remoteSelSet =
+      remoteMatches && remoteMatches.query === query
+        ? new Set(remoteMatches.selectionIds)
+        : null;
+    const remoteGenSet =
+      remoteMatches && remoteMatches.query === query
+        ? new Set(remoteMatches.genericCatalogueIds)
+        : null;
 
     return selectionGroups.filter((group) => {
       const schoolTag = getSchoolShortTag(group.catalogue.catalogue_code);
@@ -128,20 +159,24 @@ export function CataloguesExplorerClient({
 
       if (!query) return true;
 
-      return (
+      const localMatch =
         group.selectionName.toLowerCase().includes(query) ||
         group.selectionCode.toLowerCase().includes(query) ||
         (group.selectionDescription?.toLowerCase().includes(query) ?? false) ||
-        group.catalogue.catalogue_name.toLowerCase().includes(query) ||
-        group.designs.some(
-          (d) =>
-            d.design_code.toLowerCase().includes(query) ||
-            formatShortDesignCode(d.design_code).toLowerCase().includes(query) ||
-            d.design_name.toLowerCase().includes(query)
-        )
-      );
+        group.catalogue.catalogue_name.toLowerCase().includes(query);
+
+      if (localMatch) return true;
+
+      if (group.isGeneric && remoteGenSet) {
+        return remoteGenSet.has(group.catalogue.catalogue_id);
+      }
+      if (!group.isGeneric && group.selectionId !== null && remoteSelSet) {
+        return remoteSelSet.has(group.selectionId);
+      }
+
+      return false;
     });
-  }, [selectionGroups, selectedSchool, searchQuery]);
+  }, [selectionGroups, selectedSchool, searchQuery, remoteMatches]);
 
   const activeSelection = useMemo(() => {
     if (!activeSelectionId) return null;
@@ -164,14 +199,14 @@ export function CataloguesExplorerClient({
   }
 
   return (
-    <div className="space-y-8">
-      {/* School Summary Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {catalogues.map((cat) => (
+    <div className={styles.spaceStack}>
+      {/* School Summary Cards */}
+      <div className={styles.schoolStrip}>
+        {catalogues.map((cat, idx) => (
           <Link
             key={cat.catalogue_id}
             href={`/catalogues/${cat.catalogue_code}`}
-            className="group flex flex-col justify-between rounded-2xl border border-black bg-white p-4 transition-colors hover:bg-[#FFF9F3]"
+            className={styles.schoolStripCard}
           >
             {cat.banner_image ? (
               <SafeBrandImage
@@ -179,23 +214,18 @@ export function CataloguesExplorerClient({
                 alt={`${cat.catalogue_name} banner`}
                 label={cat.shortTag}
                 fit="cover"
-                className="mb-3 aspect-[16/9] w-full rounded-xl border border-black"
-                sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 23vw"
+                priority={idx === 0}
+                className={styles.schoolBanner}
+                sizes="(max-width: 640px) 88vw, (max-width: 1024px) 44vw, 280px"
               />
             ) : null}
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0 pr-3">
-                <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-2.5 py-0.5 font-heading text-[11px] font-bold text-black">
-                  {cat.shortTag}
-                </span>
-                <h2 className="mt-2 truncate font-heading text-base font-bold text-black">
-                  {cat.catalogue_name}
-                </h2>
-                <p className="mt-0.5 text-xs text-[#3F3F46]">
-                  Shop designs
-                </p>
+            <div className={styles.schoolStripRow}>
+              <div style={{ minWidth: 0, paddingRight: 10 }}>
+                <span className="badge badge-blue">{cat.shortTag}</span>
+                <h2 className={styles.schoolName}>{cat.catalogue_name}</h2>
+                <p className={styles.schoolSub}>Shop designs</p>
               </div>
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-black bg-[#FFF9F3] font-bold text-black transition-colors group-hover:bg-[#FA98A5]">
+              <span className={styles.circleArrow} aria-hidden="true">
                 →
               </span>
             </div>
@@ -203,10 +233,10 @@ export function CataloguesExplorerClient({
         ))}
       </div>
 
-      {/* Filter Bar & Search */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-black bg-white p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+      {/* Filter Bar */}
+      <div className={styles.filterBar}>
         <div
-          className="flex flex-wrap items-center gap-2"
+          className={styles.tabRow}
           role="group"
           aria-label="Filter by school"
         >
@@ -217,66 +247,60 @@ export function CataloguesExplorerClient({
                 key={tab.tag}
                 type="button"
                 onClick={() => setSelectedSchool(tab.tag)}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full border border-black px-3.5 py-1.5 font-heading text-xs font-bold text-black transition-colors sm:text-sm',
-                  active
-                    ? 'bg-[#FA98A5]'
-                    : 'bg-[#FFF9F3] hover:bg-[#ADD0E4]/45'
+                aria-pressed={active}
+                className={joinClasses(
+                  'pill-tab',
+                  active && 'pill-tab-active'
                 )}
               >
-                <span>{tab.label}</span>
+                {tab.label}
               </button>
             );
           })}
         </div>
 
-        <div className="relative w-full lg:max-w-sm">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#3F3F46]"
-            strokeWidth={2}
-          />
+        <div className={joinClasses('search-box', styles.searchWrap)}>
+          <Search className="search-icon" strokeWidth={2} aria-hidden="true" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search player, design name, or code (e.g. KC1)..."
             aria-label="Search selections by player, name, or design code"
-            className="h-10 w-full rounded-full border border-black bg-[#FFF9F3] pr-9 pl-10 text-sm text-black placeholder:text-[#3F3F46]/70 focus:bg-white focus:outline-2 focus:outline-black"
+            className="search-input"
           />
           {searchQuery ? (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Clear search"
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-black hover:bg-black/10"
+              className="search-clear"
             >
-              <X className="h-3.5 w-3.5" />
+              <X size={14} />
             </button>
           ) : null}
         </div>
       </div>
 
-      {/* Inline Selection Detail & Order Panel (Directly ABOVE Selections Grid) */}
-      <div ref={panelRef} className="scroll-mt-24">
+      {/* Inline Selection Detail Panel */}
+      <div ref={panelRef} style={{ scrollMarginTop: 96 }}>
         {activeSelection ? (
           <SelectionConfiguratorPanel
             key={activeSelection.id}
             selection={activeSelection}
             merchTypes={merchTypes}
-            materials={materials}
-            variations={variations}
             onClose={() => setActiveSelectionId(null)}
           />
         ) : null}
       </div>
 
-      {/* Selections Grid with Preview Sheets */}
+      {/* Selections Grid */}
       {filteredGroups.length === 0 ? (
-        <div className="rounded-2xl border border-black bg-white p-12 text-center">
-          <h3 className="font-heading text-xl font-bold text-black">
+        <div className="card card-center">
+          <h3 style={{ fontSize: 20, fontWeight: 700 }}>
             No matching sheets found
           </h3>
-          <p className="mt-2 text-sm text-[#3F3F46]">
+          <p className="muted-text" style={{ marginTop: 8 }}>
             Try clearing your search or switching back to All Schools.
           </p>
           <button
@@ -285,13 +309,14 @@ export function CataloguesExplorerClient({
               setSelectedSchool('ALL');
               setSearchQuery('');
             }}
-            className="mt-5 inline-flex items-center rounded-full border border-black bg-[#FA98A5] px-5 py-2.5 font-heading text-sm font-bold text-black"
+            className="btn btn-pink"
+            style={{ marginTop: 20 }}
           >
             Reset Filters
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        <div className={styles.selectionGrid}>
           {filteredGroups.map((group) => {
             const schoolTag = getSchoolShortTag(group.catalogue.catalogue_code);
             const isSelected = activeSelectionId === group.id;
@@ -302,24 +327,20 @@ export function CataloguesExplorerClient({
                 type="button"
                 onClick={() => handleSelectGroup(group)}
                 aria-pressed={isSelected}
-                className={cn(
-                  'group flex flex-col justify-between overflow-hidden rounded-2xl border border-black p-4 text-left transition-colors',
-                  isSelected
-                    ? 'bg-[#FA98A5]'
-                    : 'bg-white hover:bg-[#FFF9F3]'
+                className={joinClasses(
+                  styles.selectionCard,
+                  isSelected && styles.selectionCardActive
                 )}
               >
                 <div>
-                  <div className="mb-3 flex items-center justify-start gap-2">
-                    <span
-                      className={cn(
-                        'rounded-full border border-black px-2.5 py-0.5 font-heading text-[11px] font-bold text-black uppercase',
-                        group.isGeneric ? 'bg-[#FA98A5]' : 'bg-[#ADD0E4]'
-                      )}
-                    >
-                      {group.isGeneric ? `${schoolTag} Spirit` : schoolTag}
-                    </span>
-                  </div>
+                  <span
+                    className={joinClasses(
+                      'badge',
+                      group.isGeneric ? 'badge-pink' : 'badge-blue'
+                    )}
+                  >
+                    {group.isGeneric ? `${schoolTag} Spirit` : schoolTag}
+                  </span>
 
                   <SafeBrandImage
                     src={group.displayImage}
@@ -329,25 +350,22 @@ export function CataloguesExplorerClient({
                         ? `${schoolTag} Spirit Set`
                         : group.selectionName
                     }
-                    className="mb-3 aspect-square w-full rounded-xl border border-black/15"
-                    imgClassName="p-1.5"
-                    sizes="(max-width: 640px) 88vw, (max-width: 1024px) 30vw, 22vw"
+                    className={styles.selectionSquare}
+                    sizes="(max-width: 640px) 68vw, (max-width: 1024px) 30vw, 240px"
                   />
 
-                  <h3 className="font-heading text-lg font-bold text-black">
+                  <h3 className={styles.selectionName}>
                     {group.selectionName}
                   </h3>
                   {group.selectionDescription ? (
-                    <p className="mt-1 text-xs font-medium text-[#3F3F46]">
+                    <p className={styles.selectionDesc}>
                       {group.selectionDescription}
                     </p>
                   ) : null}
                 </div>
 
-                <div className="mt-4 flex items-center justify-end border-t border-black/15 pt-3">
-                  <span className="font-heading text-xs font-bold text-black">
-                    {isSelected ? 'Selected ✓' : 'View & Order →'}
-                  </span>
+                <div className={styles.selectionFooter}>
+                  <span>{isSelected ? 'Selected ✓' : 'View & Order →'}</span>
                 </div>
               </button>
             );

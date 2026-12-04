@@ -82,10 +82,15 @@ export async function loadAdminOrderQueueData(): Promise<AdminOrderQueueData> {
     { data: orderItems },
     { data: lowStockRows },
   ] = await Promise.all([
-    admin.from('orders').select('*').order('created_at', { ascending: false }),
+    admin
+      .from('orders')
+      .select(
+        'order_id, customer_id, order_number, order_status, discount_amount, total_amount, payment_due_at, created_at'
+      )
+      .order('created_at', { ascending: false }),
     admin.from('customers').select('customer_id, full_name, email'),
-    admin.from('shipments').select('*'),
-    admin.from('payments').select('*'),
+    admin.from('shipments').select('order_id, courier, shipping_fee, tracking_code'),
+    admin.from('payments').select('order_id, payment_status'),
     admin.from('order_items').select('order_id, quantity'),
     admin
       .from('materials')
@@ -101,7 +106,10 @@ export async function loadAdminOrderQueueData(): Promise<AdminOrderQueueData> {
     (shipments ?? []).map((s) => [s.order_id, s])
   );
 
-  const paymentsByOrder = new Map<number, PaymentRow[]>();
+  const paymentsByOrder = new Map<
+    number,
+    { order_id: number; payment_status: PaymentRow['payment_status'] }[]
+  >();
   for (const p of payments ?? []) {
     const list = paymentsByOrder.get(p.order_id) ?? [];
     list.push(p);
@@ -175,7 +183,9 @@ export async function loadAdminOrderDetail(
 
   const { data: order } = await admin
     .from('orders')
-    .select('*')
+    .select(
+      'order_id, customer_id, order_number, order_status, discount_amount, total_amount, payment_due_at, created_at, updated_at'
+    )
     .eq('order_id', orderId)
     .maybeSingle();
 
@@ -189,18 +199,30 @@ export async function loadAdminOrderDetail(
   ] = await Promise.all([
     admin
       .from('customers')
-      .select('*')
+      .select(
+        'customer_id, auth_user_id, google_id, full_name, email, phone_number, default_address, role, created_at'
+      )
       .eq('customer_id', order.customer_id)
       .maybeSingle(),
-    admin.from('shipments').select('*').eq('order_id', orderId).maybeSingle(),
+    admin
+      .from('shipments')
+      .select(
+        'shipment_id, order_id, recipient_name, recipient_phone, shipping_address, map_pin_or_notes, courier, tracking_code, tracking_url, shipping_fee, shipped_at'
+      )
+      .eq('order_id', orderId)
+      .maybeSingle(),
     admin
       .from('payments')
-      .select('*')
+      .select(
+        'payment_id, order_id, payment_method, amount_paid, reference_number, payment_status, paid_at'
+      )
       .eq('order_id', orderId)
       .order('payment_id', { ascending: false }),
     admin
       .from('order_items')
-      .select('*')
+      .select(
+        'order_item_id, order_id, material_id, front_design_id, back_design_id, quantity, unit_price, back_design_fee, subtotal'
+      )
       .eq('order_id', orderId)
       .order('order_item_id', { ascending: true }),
   ]);
@@ -220,10 +242,16 @@ export async function loadAdminOrderDetail(
 
   const [{ data: materials }, { data: designs }] = await Promise.all([
     materialIds.length > 0
-      ? admin.from('materials').select('*').in('material_id', materialIds)
+      ? admin
+          .from('materials')
+          .select('material_id, merch_type_id, size, color')
+          .in('material_id', materialIds)
       : Promise.resolve({ data: [] }),
     designIds.length > 0
-      ? admin.from('designs').select('*').in('design_id', designIds)
+      ? admin
+          .from('designs')
+          .select('design_id, design_code, design_name')
+          .in('design_id', designIds)
       : Promise.resolve({ data: [] }),
   ]);
 
@@ -234,7 +262,7 @@ export async function loadAdminOrderDetail(
     merchTypeIds.length > 0
       ? await admin
           .from('merch_types')
-          .select('*')
+          .select('merch_type_id, merch_name, requires_size_color')
           .in('merch_type_id', merchTypeIds)
       : { data: [] };
 
@@ -297,30 +325,40 @@ export async function loadAdminInventoryData(): Promise<AdminInventoryData> {
   ] = await Promise.all([
     admin
       .from('materials')
-      .select('*')
+      .select(
+        'material_id, merch_type_id, material_name, size, color, additional_price, stock, is_active'
+      )
       .order('material_id', { ascending: true })
       .limit(500),
     admin
       .from('merch_types')
-      .select('*')
+      .select(
+        'merch_type_id, merch_code, merch_name, category, base_price, requires_size_color, allows_back_design, back_design_fee, is_active'
+      )
       .order('merch_type_id', { ascending: true }),
     admin
       .from('catalogues')
-      .select('*')
+      .select(
+        'catalogue_id, catalogue_code, catalogue_name, catalogue_description, banner_image, is_active, created_at'
+      )
       .order('catalogue_id', { ascending: true }),
     admin
       .from('selections')
-      .select('*')
+      .select(
+        'selection_id, catalogue_id, selection_code, selection_name, selection_description, display_image, is_active, created_at'
+      )
       .order('selection_id', { ascending: true })
       .limit(500),
     admin
       .from('designs')
-      .select('*')
+      .select(
+        'design_id, catalogue_id, selection_id, slot_id, design_code, design_name, display_image, is_active, created_at'
+      )
       .order('design_id', { ascending: true })
       .limit(1000),
     admin
       .from('design_slots')
-      .select('*')
+      .select('slot_id, slot_name')
       .order('slot_id', { ascending: true }),
   ]);
 

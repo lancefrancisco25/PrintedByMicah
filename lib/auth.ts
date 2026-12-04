@@ -19,13 +19,16 @@ export interface AuthCustomerContext {
  * Ensures an authenticated Supabase Auth user has a corresponding row in
  * `public.customers` (preserving existing phone_number, default_address, role).
  */
+const CUSTOMER_COLUMNS =
+  'customer_id, auth_user_id, google_id, full_name, email, phone_number, default_address, role, created_at';
+
 export async function ensureCustomerRecord(
   supabase: Awaited<ReturnType<typeof createClient>>,
   user: User
 ): Promise<CustomerRow | null> {
   const { data: existing } = await supabase
     .from('customers')
-    .select('*')
+    .select(CUSTOMER_COLUMNS)
     .eq('auth_user_id', user.id)
     .maybeSingle();
 
@@ -37,7 +40,7 @@ export async function ensureCustomerRecord(
           .from('customers')
           .update({ role: 'admin' })
           .eq('customer_id', existing.customer_id)
-          .select('*')
+          .select(CUSTOMER_COLUMNS)
           .maybeSingle();
         if (promoted) return promoted;
       } catch {
@@ -68,13 +71,13 @@ export async function ensureCustomerRecord(
       phone_number: null,
       default_address: null,
     })
-    .select('*')
+    .select(CUSTOMER_COLUMNS)
     .maybeSingle();
 
   if (insertError) {
     const { data: retried } = await supabase
       .from('customers')
-      .select('*')
+      .select(CUSTOMER_COLUMNS)
       .eq('auth_user_id', user.id)
       .maybeSingle();
     return retried ?? null;
@@ -87,7 +90,7 @@ export async function ensureCustomerRecord(
         .from('customers')
         .update({ role: 'admin' })
         .eq('customer_id', inserted.customer_id)
-        .select('*')
+        .select(CUSTOMER_COLUMNS)
         .maybeSingle();
       if (promoted) return promoted;
     } catch {

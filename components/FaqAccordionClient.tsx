@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { cn } from 'cn';
+import styles from '@/app/contact/contact.module.css';
+import { joinClasses } from '@/lib/utils';
 
 interface FaqItem {
   question: string;
@@ -41,35 +42,29 @@ export function FaqAccordionClient() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <div className="divide-y divide-black overflow-hidden rounded-2xl border border-black bg-white">
+    <div className={styles.faqList}>
       {FAQS.map((item, idx) => {
         const isOpen = openIndex === idx;
         return (
-          <div key={item.question}>
+          <div key={item.question} className={styles.faqItem}>
             <button
               type="button"
               aria-expanded={isOpen}
               onClick={() => setOpenIndex(isOpen ? null : idx)}
-              className={cn(
-                'flex w-full items-center justify-between gap-4 px-6 py-4 text-left transition-colors',
-                isOpen ? 'bg-[#ADD0E4]/45' : 'bg-white hover:bg-[#FFF9F3]'
+              className={joinClasses(
+                styles.faqTrigger,
+                isOpen && styles.faqTriggerOpen
               )}
             >
-              <span className="font-heading text-base font-bold text-black sm:text-lg">
-                {item.question}
-              </span>
+              <span className={styles.faqQuestion}>{item.question}</span>
               <ChevronDown
-                className={cn(
-                  'h-5 w-5 shrink-0 text-black transition-transform duration-200',
-                  isOpen && 'rotate-180'
+                className={joinClasses(
+                  styles.faqChevron,
+                  isOpen && styles.faqChevronOpen
                 )}
               />
             </button>
-            {isOpen ? (
-              <div className="border-t border-black/15 bg-[#FFF9F3] px-6 py-4 text-sm leading-relaxed text-[#3F3F46] sm:text-base">
-                {item.answer}
-              </div>
-            ) : null}
+            {isOpen ? <div className={styles.faqAnswer}>{item.answer}</div> : null}
           </div>
         );
       })}

@@ -15,37 +15,32 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <section className="mx-auto max-w-2xl px-4 py-16 sm:py-24">
-      <div className="rounded-2xl border border-black bg-white p-8 text-center sm:p-12">
-        <span className="inline-block rounded-full border border-black bg-[#FA98A5] px-3.5 py-1 font-heading text-xs font-bold tracking-wider text-black uppercase">
-          Something Went Wrong
-        </span>
-        <h1 className="mt-4 font-heading text-3xl font-bold text-black">
+    <section className="container-xs page-section">
+      <div className="card card-center">
+        <span className="badge badge-pink">Something Went Wrong</span>
+        <h1 className="page-title" style={{ marginTop: 16 }}>
           We hit a small hiccup
         </h1>
-        <p className="mt-2 text-sm text-[#3F3F46]">
+        <p className="muted-text" style={{ marginTop: 10 }}>
           Please try reloading this page. If the issue keeps happening, reach
           out to us at{' '}
           <a
             href="mailto:micahalexagarcia@gmail.com"
-            className="font-semibold text-black underline"
+            className="text-link"
           >
             micahalexagarcia@gmail.com
           </a>
           .
         </p>
-        <div className="mt-7 flex flex-wrap justify-center gap-3">
+        <div className="btn-row-center" style={{ marginTop: 28 }}>
           <button
             type="button"
             onClick={() => reset()}
-            className="rounded-full border border-black bg-[#FA98A5] px-6 py-3 font-heading text-sm font-bold text-black hover:bg-[#FA98A5]/80"
+            className="btn btn-pink"
           >
             Try Again
           </button>
-          <Link
-            href="/"
-            className="rounded-full border border-black bg-white px-6 py-3 font-heading text-sm font-bold text-black hover:bg-[#FFF9F3]"
-          >
+          <Link href="/" className="btn btn-white">
             Go Home
           </Link>
         </div>

@@ -1,0 +1,461 @@
+/* Home page layout styles */
+
+.heroGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  gap: 36px;
+}
+
+.heroCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.heroTitle {
+  font-size: 36px;
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--black);
+}
+
+.heroHighlight {
+  display: inline-block;
+  border: 1px solid var(--black);
+  border-radius: 9999px;
+  background-color: var(--pink);
+  padding: 2px 16px;
+}
+
+.heroLead {
+  max-width: 560px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--gray-text);
+}
+
+.heroShowcaseBox {
+  border: 1px solid var(--black);
+  border-radius: 24px;
+  padding: 20px;
+}
+
+.heroShowcaseGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.heroSheetCard {
+  overflow: hidden;
+  border: 1px solid var(--black);
+  border-radius: 16px;
+  background-color: var(--white);
+  padding: 10px;
+  transition: background-color 0.15s ease;
+}
+
+.heroSheetCard:hover {
+  background-color: var(--cream);
+}
+
+.squareImg {
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+}
+
+.heroSheetFooter {
+  margin-top: 8px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sheetName {
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--black);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.miniTag {
+  flex-shrink: 0;
+  border: 1px solid var(--black);
+  border-radius: 9999px;
+  background-color: var(--cream);
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--black);
+}
+
+/* School Grid (4 columns on desktop) */
+.schoolGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+.schoolCard {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid var(--black);
+  border-radius: 16px;
+  background-color: var(--white);
+  padding: 20px;
+  transition: background-color 0.15s ease;
+}
+
+.schoolCard:hover {
+  background-color: var(--cream);
+}
+
+.schoolBannerWrap {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--black);
+}
+
+.schoolFallbackBox {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--black);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+}
+
+.schoolTagLg {
+  font-family: var(--font-title);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--black);
+}
+
+.schoolMascot {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.8);
+}
+
+.schoolTitle {
+  margin-top: 16px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--black);
+}
+
+.schoolDesc {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--gray-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cardFooterRow {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.arrowBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--black);
+  border-radius: 9999px;
+  background-color: var(--cream);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.schoolCard:hover .arrowBtn {
+  background-color: var(--pink);
+}
+
+/* Featured Players Grid */
+.playersGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.playerCard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--black);
+  border-radius: 16px;
+  background-color: var(--cream);
+  transition: background-color 0.15s ease;
+}
+
+.playerCard:hover {
+  background-color: rgba(173, 208, 228, 0.25);
+}
+
+.playerTopBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-bottom: 1px solid var(--black);
+  background-color: var(--white);
+  padding: 8px 12px;
+}
+
+.playerNumText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gray-text);
+}
+
+.playerSquareWrap {
+  aspect-ratio: 1 / 1;
+  width: 100%;
+}
+
+.playerBottom {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-top: 1px solid var(--black);
+  background-color: var(--white);
+  padding: 14px;
+}
+
+.playerName {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--black);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.playerMeta {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* Pricing Strip */
+.pricingStrip {
+  display: grid;
+  grid-template-columns: 1fr;
+  overflow: hidden;
+  border: 1px solid var(--black);
+  border-radius: 16px;
+  background-color: var(--white);
+}
+
+.pricingCell {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px;
+  border-bottom: 1px solid var(--black);
+}
+
+.pricingCell:last-child {
+  border-bottom: none;
+}
+
+.tierTitle {
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tierPrice {
+  margin-top: 12px;
+  font-family: var(--font-title);
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.tierSpec {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--gray-text);
+}
+
+.tierBundleWrap {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+.bundlePill {
+  display: inline-block;
+  border: 1px solid var(--black);
+  border-radius: 9999px;
+  background-color: var(--white);
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* 4-Step Guide */
+.guideGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  overflow: hidden;
+  border: 1px solid var(--black);
+  border-radius: 16px;
+  background-color: var(--cream);
+}
+
+.guideStep {
+  padding: 24px;
+  border-bottom: 1px solid var(--black);
+}
+
+.guideStep:last-child {
+  border-bottom: none;
+}
+
+.stepCircle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--black);
+  border-radius: 9999px;
+  background-color: var(--blue);
+  font-family: var(--font-title);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.stepHeading {
+  margin-top: 16px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.stepDesc {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--gray-text);
+}
+
+/* School fallback colors */
+.admuBg { background-color: #ADD0E4; }
+.dlsuBg { background-color: #CDE8D5; }
+.upBg { background-color: #F7C7CE; }
+.ustBg { background-color: #FBE39B; }
+.defaultBg { background-color: #FFF9F3; }
+
+/* Surface helpers for pricing strip */
+.surfaceWhite { background-color: #FFFFFF; }
+.surfaceBlue { background-color: rgba(173, 208, 228, 0.45); }
+.surfacePink { background-color: rgba(250, 152, 165, 0.55); }
+
+@media (min-width: 640px) {
+  .heroTitle {
+    font-size: 48px;
+  }
+
+  .heroLead {
+    font-size: 18px;
+  }
+
+  .heroShowcaseBox {
+    padding: 28px;
+  }
+
+  .heroShowcaseGrid {
+    gap: 16px;
+  }
+
+  .schoolGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .playersGrid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+}
+
+@media (min-width: 768px) {
+  .pricingStrip {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  .pricingCell {
+    border-bottom: none;
+    border-right: 1px solid var(--black);
+    padding: 24px;
+  }
+
+  .pricingCell:last-child {
+    border-right: none;
+  }
+
+  .guideGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .guideStep {
+    border-bottom: none;
+    border-right: 1px solid var(--black);
+  }
+
+  .guideStep:last-child {
+    border-right: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .heroGrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+  }
+
+  .heroTitle {
+    font-size: 56px;
+  }
+
+  .schoolGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

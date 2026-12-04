@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { Search, X } from 'lucide-react';
 import type { AdminOrderQueueData } from '@/lib/admin-queries';
 import { formatPeso } from '@/lib/queries';
+import { joinClasses } from '@/lib/utils';
 import type { OrderStatus } from '@/types/database';
-import { cn } from 'cn';
+import styles from './Admin.module.css';
 
 const STATUS_FILTERS: ('All' | OrderStatus)[] = [
   'All',
@@ -58,60 +59,52 @@ export function AdminOrderQueueClient({
   }, [data.orders, statusFilter, searchQuery]);
 
   return (
-    <div className="space-y-8">
-      {/* 4 Summary KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-black bg-[#FFF9F3] p-5">
-          <p className="font-heading text-xs font-bold tracking-wider text-[#3F3F46] uppercase">
-            Awaiting Shipping Fee
+    <div className={styles.stackLg}>
+      {/* Summary KPI Cards */}
+      <div className={styles.kpiGrid}>
+        <div className={joinClasses(styles.kpiCard, styles.kpiCream)}>
+          <p className="eyebrow">Awaiting Shipping Fee</p>
+          <p className={styles.kpiNum}>{data.kpis.awaitingShippingFee}</p>
+          <p className="muted-text" style={{ marginTop: 4, fontSize: 12 }}>
+            Needs courier quote
           </p>
-          <p className="mt-2 font-heading text-4xl font-bold text-black">
-            {data.kpis.awaitingShippingFee}
-          </p>
-          <p className="mt-1 text-xs text-[#3F3F46]">Needs courier quote</p>
         </div>
 
-        <div className="rounded-2xl border border-black bg-[#FA98A5]/65 p-5">
-          <p className="font-heading text-xs font-bold tracking-wider text-black uppercase">
+        <div className={joinClasses(styles.kpiCard, styles.kpiPink)}>
+          <p className="eyebrow" style={{ color: 'var(--black)' }}>
             Pending Payment Verification
           </p>
-          <p className="mt-2 font-heading text-4xl font-bold text-black">
+          <p className={styles.kpiNum}>
             {data.kpis.pendingPaymentVerification}
           </p>
-          <p className="mt-1 text-xs text-black">
+          <p style={{ marginTop: 4, fontSize: 12 }}>
             {data.kpis.pendingPaymentTotal} total awaiting payment
           </p>
         </div>
 
-        <div className="rounded-2xl border border-black bg-[#ADD0E4]/65 p-5">
-          <p className="font-heading text-xs font-bold tracking-wider text-black uppercase">
+        <div className={joinClasses(styles.kpiCard, styles.kpiBlue)}>
+          <p className="eyebrow" style={{ color: 'var(--black)' }}>
             In Production
           </p>
-          <p className="mt-2 font-heading text-4xl font-bold text-black">
-            {data.kpis.inProduction}
-          </p>
-          <p className="mt-1 text-xs text-black">Active print queue</p>
+          <p className={styles.kpiNum}>{data.kpis.inProduction}</p>
+          <p style={{ marginTop: 4, fontSize: 12 }}>Active print queue</p>
         </div>
 
         <Link
           href="/admin/inventory"
-          className="rounded-2xl border border-black bg-white p-5 transition-colors hover:bg-[#FFF9F3]"
+          className={joinClasses(styles.kpiCard, styles.kpiWhite)}
         >
-          <p className="font-heading text-xs font-bold tracking-wider text-[#3F3F46] uppercase">
-            Low-Stock Blanks (≤10)
-          </p>
-          <p className="mt-2 font-heading text-4xl font-bold text-black">
-            {data.kpis.lowStockBlanks}
-          </p>
-          <p className="mt-1 font-heading text-xs font-bold text-black underline underline-offset-2">
+          <p className="eyebrow">Low-Stock Blanks (≤10)</p>
+          <p className={styles.kpiNum}>{data.kpis.lowStockBlanks}</p>
+          <p className="text-link" style={{ marginTop: 4, fontSize: 12 }}>
             Manage blanks →
           </p>
         </Link>
       </div>
 
       {/* Filter Pills + Search */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-black bg-white p-4">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="card card-padded form-stack" style={{ padding: 16 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {STATUS_FILTERS.map((st) => {
             const count =
               st === 'All'
@@ -123,15 +116,21 @@ export function AdminOrderQueueClient({
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full border border-black px-3 py-1 font-heading text-xs font-bold text-black transition-colors',
-                  active
-                    ? 'bg-[#FA98A5]'
-                    : 'bg-[#FFF9F3] hover:bg-[#ADD0E4]/45'
+                className={joinClasses(
+                  'pill-tab',
+                  active && 'pill-tab-active'
                 )}
+                style={{ padding: '5px 12px', fontSize: 12 }}
               >
                 <span>{st}</span>
-                <span className="rounded-full bg-white/80 px-1.5 py-0.5 text-[10px]">
+                <span
+                  style={{
+                    backgroundColor: 'rgba(255,255,255,0.8)',
+                    borderRadius: 9999,
+                    padding: '1px 6px',
+                    fontSize: 10,
+                  }}
+                >
                   {count}
                 </span>
               </button>
@@ -139,24 +138,24 @@ export function AdminOrderQueueClient({
           })}
         </div>
 
-        <div className="relative w-full sm:max-w-sm">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#3F3F46]" />
+        <div className="search-box" style={{ maxWidth: 384 }}>
+          <Search className="search-icon" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search order #, customer, courier, or tracking..."
             aria-label="Search orders"
-            className="h-10 w-full rounded-full border border-black bg-[#FFF9F3] pr-9 pl-10 text-sm text-black placeholder:text-[#3F3F46]/60 focus:bg-white focus:outline-2 focus:outline-black"
+            className="search-input"
           />
           {searchQuery ? (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Clear search"
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-black hover:bg-black/10"
+              className="search-clear"
             >
-              <X className="h-3.5 w-3.5" />
+              <X size={14} />
             </button>
           ) : null}
         </div>
@@ -164,90 +163,82 @@ export function AdminOrderQueueClient({
 
       {/* Orders Table */}
       {filteredOrders.length === 0 ? (
-        <div className="rounded-2xl border border-black bg-white p-12 text-center">
-          <h2 className="font-heading text-xl font-bold text-black">
+        <div className="card card-center">
+          <h2 style={{ fontSize: 20, fontWeight: 700 }}>
             No orders match this filter
           </h2>
-          <p className="mt-1 text-sm text-[#3F3F46]">
+          <p className="muted-text" style={{ marginTop: 4 }}>
             Orders placed by customers will appear here automatically.
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-black bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-black bg-[#FFF9F3] font-heading text-xs font-bold tracking-wider text-black uppercase">
+        <div className="table-card">
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
                 <tr>
-                  <th className="px-4 py-3.5">Order</th>
-                  <th className="px-4 py-3.5">Customer</th>
-                  <th className="px-4 py-3.5">Courier</th>
-                  <th className="px-4 py-3.5">Items</th>
-                  <th className="px-4 py-3.5">Total</th>
-                  <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5 text-right">Action</th>
+                  <th>Order</th>
+                  <th>Customer</th>
+                  <th>Courier</th>
+                  <th>Items</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th style={{ textAlign: 'right' }}>Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-black/15">
+              <tbody>
                 {filteredOrders.map((order) => (
-                  <tr
-                    key={order.order_id}
-                    className="transition-colors hover:bg-[#FFF9F3]"
-                  >
-                    <td className="px-4 py-3.5">
-                      <p className="font-heading font-bold text-black">
+                  <tr key={order.order_id}>
+                    <td>
+                      <p style={{ fontFamily: 'var(--font-title)', fontWeight: 700 }}>
                         {order.order_number}
                       </p>
-                      <p className="text-xs text-[#3F3F46]">
+                      <p style={{ fontSize: 12, color: 'var(--gray-text)' }}>
                         {formatShortDate(order.created_at)}
                       </p>
                     </td>
-                    <td className="px-4 py-3.5">
-                      <p className="font-semibold text-black">
-                        {order.customer_name}
-                      </p>
-                      <p className="text-xs text-[#3F3F46]">
+                    <td>
+                      <p style={{ fontWeight: 600 }}>{order.customer_name}</p>
+                      <p style={{ fontSize: 12, color: 'var(--gray-text)' }}>
                         {order.customer_email}
                       </p>
                     </td>
-                    <td className="px-4 py-3.5 text-xs font-medium text-black">
+                    <td style={{ fontSize: 12, fontWeight: 500 }}>
                       <p>{order.courier}</p>
                       {order.tracking_code ? (
-                        <p className="font-mono text-[11px] text-[#3F3F46]">
+                        <p className="code-text" style={{ fontSize: 11, color: 'var(--gray-text)' }}>
                           {order.tracking_code}
                         </p>
                       ) : null}
                     </td>
-                    <td className="px-4 py-3.5 font-semibold text-black">
-                      {order.item_count}
-                    </td>
-                    <td className="px-4 py-3.5 font-heading font-bold text-black">
+                    <td style={{ fontWeight: 600 }}>{order.item_count}</td>
+                    <td style={{ fontFamily: 'var(--font-title)', fontWeight: 700 }}>
                       {formatPeso(order.total_amount)}
                     </td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex flex-col items-start gap-1">
+                    <td>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
                         <span
-                          className={cn(
-                            'rounded-full border border-black px-2.5 py-0.5 font-heading text-[11px] font-bold text-black',
-                            order.order_status === 'Pending Payment'
-                              ? 'bg-[#FA98A5]'
-                              : order.order_status === 'Cancelled'
-                                ? 'bg-[#FA98A5]/50'
-                                : 'bg-[#ADD0E4]'
+                          className={joinClasses(
+                            'badge',
+                            order.order_status === 'Pending Payment' ||
+                              order.order_status === 'Cancelled'
+                              ? 'badge-pink'
+                              : 'badge-blue'
                           )}
                         >
                           {order.order_status}
                         </span>
                         {order.pending_payment_verifications > 0 ? (
-                          <span className="rounded-full border border-black bg-[#FA98A5] px-2 py-0.5 text-[10px] font-bold text-black">
+                          <span className="badge badge-pink" style={{ fontSize: 10 }}>
                             Verify Ref ({order.pending_payment_verifications})
                           </span>
                         ) : null}
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 text-right">
+                    <td style={{ textAlign: 'right' }}>
                       <Link
                         href={`/admin/orders/${order.order_id}`}
-                        className="inline-flex items-center rounded-full border border-black bg-[#FA98A5] px-3.5 py-1.5 font-heading text-xs font-bold text-black hover:bg-[#FA98A5]/80"
+                        className="btn btn-pink btn-sm"
                       >
                         Manage →
                       </Link>

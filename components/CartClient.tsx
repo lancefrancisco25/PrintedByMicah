@@ -6,6 +6,8 @@ import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
 import { formatShortDesignCode } from '@/components/SelectionConfiguratorPanel';
 import { formatPeso } from '@/lib/queries';
+import { joinClasses } from '@/lib/utils';
+import styles from './CartCheckout.module.css';
 
 export interface HydratedCartItem {
   cart_item_id: number;
@@ -73,14 +75,12 @@ export function CartClient({ initialItems }: CartClientProps) {
     if (nextQty < 1 || nextQty > item.stock) return;
     setErrorMsg(null);
 
-    // 1. Update UI optimistically & immediately (0ms lag on rapid clicks)
     const updatedItems = items.map((p) =>
       p.cart_item_id === item.cart_item_id ? { ...p, quantity: nextQty } : p
     );
     setItems(updatedItems);
     dispatchCartCount(updatedItems.reduce((s, i) => s + i.quantity, 0));
 
-    // 2. Debounce the DB PATCH per cart_item_id so rapid clicks send 1 request
     const prevTimer = timersRef.current.get(item.cart_item_id);
     if (prevTimer) clearTimeout(prevTimer);
 
@@ -157,28 +157,23 @@ export function CartClient({ initialItems }: CartClientProps) {
 
   if (items.length === 0) {
     return (
-      <div className="rounded-2xl border border-black bg-white p-10 text-center sm:p-14">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-black bg-[#ADD0E4]">
-          <ShoppingBag className="h-6 w-6 text-black" />
+      <div className="card card-center">
+        <div className={styles.emptyIconBox}>
+          <ShoppingBag size={24} />
         </div>
-        <h2 className="font-heading text-2xl font-bold text-black">
-          Your cart is empty
-        </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-[#3F3F46]">
+        <h2 style={{ fontSize: 24, fontWeight: 700 }}>Your cart is empty</h2>
+        <p
+          className="muted-text"
+          style={{ maxWidth: 448, margin: '8px auto 0' }}
+        >
           Start with a player or school sheet—turn any design into stickers,
           magnets, keyrings, or tops.
         </p>
-        <div className="mt-7 flex flex-wrap justify-center gap-3">
-          <Link
-            href="/catalogues"
-            className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3 font-heading text-sm font-bold text-black transition-colors hover:bg-[#FA98A5]/80"
-          >
+        <div className="btn-row-center" style={{ marginTop: 28 }}>
+          <Link href="/catalogues" className="btn btn-pink">
             <span>Shop Designs →</span>
           </Link>
-          <Link
-            href="/orders"
-            className="inline-flex items-center gap-2 rounded-full border border-black bg-white px-6 py-3 font-heading text-sm font-bold text-black hover:bg-[#FFF9F3]"
-          >
+          <Link href="/orders" className="btn btn-white">
             <span>View My Orders</span>
           </Link>
         </div>
@@ -187,14 +182,11 @@ export function CartClient({ initialItems }: CartClientProps) {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-      {/* Cart Line Items */}
-      <div className="space-y-4 lg:col-span-8">
+    <div className={styles.twoColLayout}>
+      {/* Cart Items */}
+      <div className={styles.leftStack}>
         {errorMsg ? (
-          <div
-            role="alert"
-            className="rounded-xl border border-black bg-[#FA98A5]/50 px-4 py-3 text-sm font-semibold text-black"
-          >
+          <div role="alert" className="alert-error">
             {errorMsg}
           </div>
         ) : null}
@@ -206,42 +198,41 @@ export function CartClient({ initialItems }: CartClientProps) {
           const insufficient = item.stock < item.quantity || item.stock <= 0;
 
           return (
-            <article
-              key={item.cart_item_id}
-              className="flex flex-col gap-4 rounded-2xl border border-black bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
-            >
-              <div className="flex items-start gap-4">
+            <article key={item.cart_item_id} className={styles.cartItemCard}>
+              <div className={styles.itemLeft}>
                 <SafeBrandImage
                   src={`/images/merch-types/${item.merch_code}.svg`}
                   alt={item.merch_name}
                   label={item.merch_name}
-                  className="h-20 w-20 shrink-0 rounded-xl border border-black"
-                  imgClassName="p-1.5"
+                  className={styles.itemThumb}
+                  imgClassName={styles.itemThumbImg}
                   sizes="80px"
                 />
 
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full border border-black bg-[#ADD0E4] px-2.5 py-0.5 font-heading text-[11px] font-bold text-black uppercase">
+                <div className={styles.itemInfo}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                    <span className="badge badge-blue">
                       {formatShortDesignCode(item.front_design_code)}
                     </span>
-                    <span className="font-heading text-base font-bold text-black">
+                    <span style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 700 }}>
                       {item.merch_name}
                     </span>
                   </div>
 
-                  <p className="text-sm font-medium text-[#3F3F46]">
+                  <p className="muted-text" style={{ fontWeight: 500 }}>
                     {item.front_design_name}
                   </p>
 
-                  <div className="flex flex-wrap gap-2 pt-0.5 text-xs text-[#3F3F46]">
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 2, fontSize: 12, color: 'var(--gray-text)' }}>
                     {item.requires_size_color ? (
-                      <span className="rounded-md border border-black/20 bg-[#FFF9F3] px-2 py-0.5 font-semibold text-black">
+                      <span className={styles.tagChip}>
                         {item.size} • {item.color}
                       </span>
                     ) : null}
                     {item.back_design_code ? (
-                      <span className="rounded-md border border-black/20 bg-[#FA98A5]/45 px-2 py-0.5 font-semibold text-black">
+                      <span
+                        className={joinClasses(styles.tagChip, styles.tagChipPink)}
+                      >
                         Back: {formatShortDesignCode(item.back_design_code)} (+
                         {formatPeso(item.back_design_fee)})
                       </span>
@@ -252,7 +243,7 @@ export function CartClient({ initialItems }: CartClientProps) {
                   </div>
 
                   {insufficient ? (
-                    <p className="text-xs font-bold text-[#DC2626]">
+                    <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--red-text)' }}>
                       Only {item.stock} left in stock — reduce quantity or
                       remove.
                     </p>
@@ -260,13 +251,11 @@ export function CartClient({ initialItems }: CartClientProps) {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-4 border-t border-black/15 pt-3 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
-                <p className="font-heading text-lg font-bold text-black">
-                  {formatPeso(lineTotal)}
-                </p>
+              <div className={styles.itemActions}>
+                <p className={styles.itemPrice}>{formatPeso(lineTotal)}</p>
 
-                <div className="flex items-center gap-2">
-                  <div className="inline-flex items-center overflow-hidden rounded-full border border-black bg-[#FFF9F3]">
+                <div className={styles.qtyRow}>
+                  <div className={styles.stepper}>
                     <button
                       type="button"
                       disabled={isRemoving || item.quantity <= 1}
@@ -274,13 +263,11 @@ export function CartClient({ initialItems }: CartClientProps) {
                         handleUpdateQuantity(item, item.quantity - 1)
                       }
                       aria-label="Decrease quantity"
-                      className="flex h-8 w-8 items-center justify-center text-black hover:bg-[#ADD0E4]/45 disabled:opacity-40"
+                      className={styles.stepperBtn}
                     >
-                      <Minus className="h-3.5 w-3.5" />
+                      <Minus size={14} />
                     </button>
-                    <span className="min-w-8 border-x border-black bg-white px-2 text-center font-heading text-xs font-bold text-black">
-                      {item.quantity}
-                    </span>
+                    <span className={styles.qtyNum}>{item.quantity}</span>
                     <button
                       type="button"
                       disabled={isRemoving || item.quantity >= item.stock}
@@ -288,9 +275,9 @@ export function CartClient({ initialItems }: CartClientProps) {
                         handleUpdateQuantity(item, item.quantity + 1)
                       }
                       aria-label="Increase quantity"
-                      className="flex h-8 w-8 items-center justify-center text-black hover:bg-[#ADD0E4]/45 disabled:opacity-40"
+                      className={styles.stepperBtn}
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus size={14} />
                     </button>
                   </div>
 
@@ -299,9 +286,9 @@ export function CartClient({ initialItems }: CartClientProps) {
                     disabled={isRemoving}
                     onClick={() => handleRemove(item.cart_item_id)}
                     aria-label="Remove item from cart"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black bg-white text-black transition-colors hover:bg-[#FA98A5] disabled:opacity-40"
+                    className={styles.trashBtn}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 size={14} />
                   </button>
                 </div>
               </div>
@@ -310,39 +297,35 @@ export function CartClient({ initialItems }: CartClientProps) {
         })}
       </div>
 
-      {/* Summary Box */}
-      <aside className="lg:col-span-4">
-        <div className="sticky top-24 space-y-5 rounded-2xl border border-black bg-white p-6">
-          <div className="flex items-center justify-between">
+      {/* Summary Sidebar */}
+      <aside>
+        <div className={joinClasses('card card-padded', styles.stickySummary)}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
-              <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-3 py-0.5 font-heading text-xs font-bold text-black uppercase">
-                Order Summary
-              </span>
-              <h2 className="mt-3 font-heading text-2xl font-bold text-black">
+              <span className="badge badge-blue">Order Summary</span>
+              <h2 style={{ marginTop: 12, fontSize: 24, fontWeight: 700 }}>
                 {totalUnits} {totalUnits === 1 ? 'Item' : 'Items'}
               </h2>
             </div>
             {savingCount > 0 ? (
-              <span className="rounded-full border border-black bg-[#FFF9F3] px-2.5 py-0.5 text-[11px] font-semibold text-[#3F3F46]">
-                Saving...
-              </span>
+              <span className="badge badge-cream">Saving...</span>
             ) : null}
           </div>
 
-          <div className="space-y-2 border-y border-black/15 py-4 text-sm">
-            <div className="flex justify-between text-[#3F3F46]">
-              <span>Items Subtotal</span>
-              <span className="font-bold text-black">
+          <div className={styles.summaryRows}>
+            <div className={styles.summaryLine}>
+              <span style={{ color: 'var(--gray-text)' }}>Items Subtotal</span>
+              <strong style={{ color: 'var(--black)' }}>
                 {formatPeso(itemsSubtotal)}
-              </span>
+              </strong>
             </div>
-            <div className="flex justify-between text-[#3F3F46]">
-              <span>Shipping Fee</span>
-              <span className="font-medium text-black">Quoted before you pay</span>
+            <div className={styles.summaryLine}>
+              <span style={{ color: 'var(--gray-text)' }}>Shipping Fee</span>
+              <span style={{ fontWeight: 600 }}>Quoted before you pay</span>
             </div>
           </div>
 
-          <div className="rounded-xl border border-black bg-[#FFF9F3] p-3.5 text-xs leading-relaxed text-[#3F3F46]">
+          <div className={styles.noteBox}>
             No payment yet! You&apos;ll only pay via GCash or Bank Transfer once
             Micah confirms your courier fee.
           </div>
@@ -353,14 +336,18 @@ export function CartClient({ initialItems }: CartClientProps) {
             onClick={(e) => {
               if (hasStockIssue) e.preventDefault();
             }}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3.5 font-heading text-sm font-bold text-black transition-colors hover:bg-[#FA98A5]/80 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+            className={joinClasses(
+              'btn btn-pink btn-full',
+              hasStockIssue && 'btn-disabled'
+            )}
           >
-            <span>Continue to Checkout →</span>
+            Continue to Checkout →
           </Link>
 
           <Link
             href="/catalogues"
-            className="block text-center font-heading text-xs font-bold text-black underline underline-offset-4 hover:text-[#3F3F46]"
+            className="text-link"
+            style={{ textAlign: 'center', fontSize: 12 }}
           >
             + Add more designs
           </Link>

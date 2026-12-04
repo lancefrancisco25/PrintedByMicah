@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { Check, Save } from 'lucide-react';
 import type { CustomerRow } from '@/lib/auth';
 import { profileUpdateSchema } from '@/lib/validation';
+import { joinClasses } from '@/lib/utils';
+import styles from './Account.module.css';
 
 interface ProfileSettingsPanelProps {
   customer: CustomerRow;
@@ -84,52 +86,38 @@ export function ProfileSettingsPanel({
   return (
     <form
       onSubmit={handleSubmit}
-      className={
-        compact
-          ? 'space-y-4 rounded-2xl border border-black bg-[#FFF9F3] p-5'
-          : 'space-y-4 rounded-2xl border border-black bg-white p-6'
-      }
+      className={joinClasses(
+        compact ? 'card-cream' : 'card',
+        'card-padded form-stack'
+      )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-3 py-0.5 font-heading text-[11px] font-bold text-black uppercase">
-            Profile Settings
-          </span>
-          <h2 className="mt-2 font-heading text-xl font-bold text-black">
-            Saved Delivery Info
-          </h2>
-          <p className="text-xs text-[#3F3F46]">
-            Optional — keeps your mobile number and address ready so checkout
-            takes seconds.
-          </p>
-        </div>
+      <div>
+        <span className="badge badge-blue">Profile Settings</span>
+        <h2 style={{ marginTop: 8, fontSize: 20, fontWeight: 700 }}>
+          Saved Delivery Info
+        </h2>
+        <p className="muted-text" style={{ fontSize: 12 }}>
+          Optional — keeps your mobile number and address ready so checkout
+          takes seconds.
+        </p>
       </div>
 
       {errorMsg ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-black bg-[#FA98A5]/50 px-3.5 py-2.5 text-xs font-semibold text-black"
-        >
+        <div role="alert" className="alert-error">
           {errorMsg}
         </div>
       ) : null}
 
       {successMsg ? (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-xl border border-black bg-[#ADD0E4]/65 px-3.5 py-2.5 text-xs font-semibold text-black"
-        >
-          <Check className="h-4 w-4 shrink-0" />
+        <div role="status" className="alert-info">
+          <Check size={16} style={{ flexShrink: 0 }} />
           <span>{successMsg}</span>
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className={styles.twoCol}>
         <div>
-          <label
-            htmlFor="profile-full-name"
-            className="mb-1.5 block font-heading text-xs font-bold tracking-wider text-black uppercase"
-          >
+          <label htmlFor="profile-full-name" className="form-label">
             Full Name
           </label>
           <input
@@ -138,15 +126,12 @@ export function ProfileSettingsPanel({
             required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="h-10 w-full rounded-xl border border-black bg-white px-3 text-sm text-black focus:outline-2 focus:outline-black"
+            className="form-input form-input-white"
           />
         </div>
 
         <div>
-          <label
-            htmlFor="profile-phone"
-            className="mb-1.5 block font-heading text-xs font-bold tracking-wider text-black uppercase"
-          >
+          <label htmlFor="profile-phone" className="form-label">
             PH Mobile Number (Optional)
           </label>
           <input
@@ -155,16 +140,13 @@ export function ProfileSettingsPanel({
             value={phoneNumber}
             onChange={(e) => setPhoneNumber(e.target.value)}
             placeholder="09171234567"
-            className="h-10 w-full rounded-xl border border-black bg-white px-3 text-sm text-black placeholder:text-[#3F3F46]/60 focus:outline-2 focus:outline-black"
+            className="form-input form-input-white"
           />
         </div>
       </div>
 
       <div>
-        <label
-          htmlFor="profile-address"
-          className="mb-1.5 block font-heading text-xs font-bold tracking-wider text-black uppercase"
-        >
+        <label htmlFor="profile-address" className="form-label">
           Default Delivery Address (Optional)
         </label>
         <textarea
@@ -173,18 +155,16 @@ export function ProfileSettingsPanel({
           value={defaultAddress}
           onChange={(e) => setDefaultAddress(e.target.value)}
           placeholder="House/Unit #, Street, Barangay, City, Province, ZIP"
-          className="w-full rounded-xl border border-black bg-white p-3 text-sm text-black placeholder:text-[#3F3F46]/60 focus:outline-2 focus:outline-black"
+          className="form-textarea form-textarea-white"
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={saving}
-        className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FA98A5] px-5 py-2.5 font-heading text-xs font-bold text-black disabled:opacity-60 sm:text-sm"
-      >
-        <Save className="h-3.5 w-3.5" />
-        <span>{saving ? 'Saving...' : 'Save Profile Settings'}</span>
-      </button>
+      <div>
+        <button type="submit" disabled={saving} className="btn btn-pink btn-sm">
+          <Save size={14} />
+          <span>{saving ? 'Saving...' : 'Save Profile Settings'}</span>
+        </button>
+      </div>
     </form>
   );
 }

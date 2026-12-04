@@ -8,7 +8,8 @@ import { requireAdminUser } from '@/lib/auth';
 
 export const metadata: Metadata = {
   title: 'Admin Order Queue',
-  description: 'Manage PrintedByMicah shipping quotes, payment verifications, production status, and dispatches.',
+  description:
+    'Manage PrintedByMicah shipping quotes, payment verifications, production status, and dispatches.',
 };
 
 async function AdminQueueContent() {
@@ -30,13 +31,9 @@ async function AdminQueueContent() {
 
 export default function AdminPage() {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+    <section className="container page-section">
       <Suspense
-        fallback={
-          <div className="rounded-2xl border border-black bg-white p-12 text-center font-heading text-base font-bold text-black">
-            Loading admin order queue...
-          </div>
-        }
+        fallback={<div className="loading-box">Loading admin order queue...</div>}
       >
         <AdminQueueContent />
       </Suspense>

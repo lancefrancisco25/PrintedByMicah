@@ -8,8 +8,9 @@ import type { HydratedCartItem } from '@/components/CartClient';
 import { formatShortDesignCode } from '@/components/SelectionConfiguratorPanel';
 import type { CustomerRow } from '@/lib/auth';
 import { formatPeso } from '@/lib/queries';
+import { joinClasses } from '@/lib/utils';
 import { checkoutSchema, type COURIER_OPTIONS } from '@/lib/validation';
-import { cn } from 'cn';
+import styles from './CartCheckout.module.css';
 
 type CourierOption = (typeof COURIER_OPTIONS)[number];
 
@@ -128,39 +129,27 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className="grid grid-cols-1 gap-8 lg:grid-cols-12"
-    >
-      {/* Left: Delivery Details & Courier Radio Cards */}
-      <div className="space-y-6 lg:col-span-7">
+    <form onSubmit={handleSubmit} noValidate className={styles.twoColLayout}>
+      {/* Left: Delivery Details & Courier Selection */}
+      <div className={styles.formSections}>
         {errorMsg ? (
-          <div
-            role="alert"
-            className="rounded-xl border border-black bg-[#FA98A5]/55 px-4 py-3 text-sm font-semibold text-black"
-          >
+          <div role="alert" className="alert-error">
             {errorMsg}
           </div>
         ) : null}
 
         {/* Recipient & Address */}
-        <div className="space-y-4 rounded-2xl border border-black bg-white p-6">
+        <div className="card card-padded form-stack">
           <div>
-            <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-3 py-0.5 font-heading text-xs font-bold text-black uppercase">
-              Step 1 • Recipient Details
-            </span>
-            <h2 className="mt-2 font-heading text-xl font-bold text-black">
+            <span className="badge badge-blue">Step 1 • Recipient Details</span>
+            <h2 style={{ marginTop: 8, fontSize: 20, fontWeight: 700 }}>
               Delivery Information
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className={styles.twoFieldGrid}>
             <div>
-              <label
-                htmlFor="recipient-name"
-                className="mb-1.5 block font-heading text-xs font-bold tracking-wider text-black uppercase"
-              >
+              <label htmlFor="recipient-name" className="form-label">
                 Recipient Full Name *
               </label>
               <input
@@ -169,15 +158,12 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
                 required
                 value={recipientName}
                 onChange={(e) => setRecipientName(e.target.value)}
-                className="h-11 w-full rounded-xl border border-black bg-[#FFF9F3] px-3.5 text-sm text-black focus:bg-white focus:outline-2 focus:outline-black"
+                className="form-input"
               />
             </div>
 
             <div>
-              <label
-                htmlFor="recipient-phone"
-                className="mb-1.5 block font-heading text-xs font-bold tracking-wider text-black uppercase"
-              >
+              <label htmlFor="recipient-phone" className="form-label">
                 PH Mobile Number *
               </label>
               <input
@@ -187,16 +173,13 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
                 value={recipientPhone}
                 onChange={(e) => setRecipientPhone(e.target.value)}
                 placeholder="09171234567 or +639171234567"
-                className="h-11 w-full rounded-xl border border-black bg-[#FFF9F3] px-3.5 text-sm text-black placeholder:text-[#3F3F46]/60 focus:bg-white focus:outline-2 focus:outline-black"
+                className="form-input"
               />
             </div>
           </div>
 
           <div>
-            <label
-              htmlFor="shipping-address"
-              className="mb-1.5 block font-heading text-xs font-bold tracking-wider text-black uppercase"
-            >
+            <label htmlFor="shipping-address" className="form-label">
               Complete Delivery Address *
             </label>
             <textarea
@@ -206,15 +189,12 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
               value={shippingAddress}
               onChange={(e) => setShippingAddress(e.target.value)}
               placeholder="House/Unit #, Street, Subdivision/Barangay, City/Municipality, Province, ZIP"
-              className="w-full rounded-xl border border-black bg-[#FFF9F3] p-3.5 text-sm text-black placeholder:text-[#3F3F46]/60 focus:bg-white focus:outline-2 focus:outline-black"
+              className="form-textarea"
             />
           </div>
 
           <div>
-            <label
-              htmlFor="map-pin-notes"
-              className="mb-1.5 block font-heading text-xs font-bold tracking-wider text-black uppercase"
-            >
+            <label htmlFor="map-pin-notes" className="form-label">
               Map Pin / Rider Notes (Optional)
             </label>
             <input
@@ -223,31 +203,39 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
               value={mapPinOrNotes}
               onChange={(e) => setMapPinOrNotes(e.target.value)}
               placeholder="Landmarks, Google Maps pin link, or gate instructions for rider"
-              className="h-11 w-full rounded-xl border border-black bg-[#FFF9F3] px-3.5 text-sm text-black placeholder:text-[#3F3F46]/60 focus:bg-white focus:outline-2 focus:outline-black"
+              className="form-input"
             />
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2.5 pt-1 text-xs font-medium text-[#3F3F46]">
+          <label
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              fontSize: 12,
+              fontWeight: 500,
+              color: 'var(--gray-text)',
+              cursor: 'pointer',
+            }}
+          >
             <input
               type="checkbox"
               checked={saveToProfile}
               onChange={(e) => setSaveToProfile(e.target.checked)}
-              className="h-4 w-4 rounded border-black accent-[#FA98A5]"
+              style={{ width: 16, height: 16, accentColor: 'var(--pink)' }}
             />
             <span>Save mobile number &amp; address to my profile for future orders</span>
           </label>
         </div>
 
-        {/* Courier Selection Radio Cards */}
-        <div className="space-y-4 rounded-2xl border border-black bg-white p-6">
+        {/* Courier Selection */}
+        <div className="card card-padded form-stack">
           <div>
-            <span className="inline-block rounded-full border border-black bg-[#FA98A5] px-3 py-0.5 font-heading text-xs font-bold text-black uppercase">
-              Step 2 • Courier Selection
-            </span>
-            <h2 className="mt-2 font-heading text-xl font-bold text-black">
+            <span className="badge badge-pink">Step 2 • Courier Selection</span>
+            <h2 style={{ marginTop: 8, fontSize: 20, fontWeight: 700 }}>
               Pick Your Courier *
             </h2>
-            <p className="text-xs text-[#3F3F46]">
+            <p className="muted-text" style={{ fontSize: 12 }}>
               Micah checks your address first so you only pay the exact courier
               rate.
             </p>
@@ -256,18 +244,16 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
           <div
             role="radiogroup"
             aria-label="Delivery courier"
-            className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+            className={styles.courierGrid}
           >
             {COURIER_CARDS.map((card) => {
               const selected = courier === card.value;
               return (
                 <label
                   key={card.value}
-                  className={cn(
-                    'flex cursor-pointer flex-col justify-between rounded-2xl border border-black p-4 transition-all',
-                    selected
-                      ? 'bg-[#FA98A5]'
-                      : 'bg-[#FFF9F3] hover:bg-white'
+                  className={joinClasses(
+                    styles.courierCard,
+                    selected && styles.courierCardSelected
                   )}
                 >
                   <input
@@ -279,22 +265,43 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
                     className="sr-only"
                   />
                   <div>
-                    <div className="flex items-center justify-between gap-2">
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                      }}
+                    >
                       {card.icon === 'truck' ? (
-                        <Truck className="h-5 w-5 text-black" />
+                        <Truck size={20} />
                       ) : card.icon === 'bike' ? (
-                        <Bike className="h-5 w-5 text-black" />
+                        <Bike size={20} />
                       ) : (
-                        <MapPin className="h-5 w-5 text-black" />
+                        <MapPin size={20} />
                       )}
-                      <span className="rounded-full border border-black bg-white px-2 py-0.5 text-[10px] font-bold text-black uppercase">
+                      <span className="badge badge-white" style={{ fontSize: 10 }}>
                         {card.badge}
                       </span>
                     </div>
-                    <p className="mt-3 font-heading text-base font-bold text-black">
+                    <p
+                      style={{
+                        marginTop: 12,
+                        fontFamily: 'var(--font-title)',
+                        fontSize: 16,
+                        fontWeight: 700,
+                      }}
+                    >
                       {card.title}
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-[#3F3F46]">
+                    <p
+                      style={{
+                        marginTop: 4,
+                        fontSize: 12,
+                        lineHeight: 1.5,
+                        color: 'var(--gray-text)',
+                      }}
+                    >
                       {card.subtitle}
                     </p>
                   </div>
@@ -305,36 +312,28 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
         </div>
       </div>
 
-      {/* Right: Itemized Order Review & Place Order */}
-      <aside className="lg:col-span-5">
-        <div className="sticky top-24 space-y-5 rounded-2xl border border-black bg-white p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="font-heading text-xl font-bold text-black">
-              Order Review
-            </h2>
-            <Link
-              href="/cart"
-              className="font-heading text-xs font-bold text-black underline underline-offset-4"
-            >
+      {/* Right: Order Review & Submit */}
+      <aside>
+        <div className={joinClasses('card card-padded', styles.stickySummary)}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <h2 style={{ fontSize: 20, fontWeight: 700 }}>Order Review</h2>
+            <Link href="/cart" className="text-link" style={{ fontSize: 12 }}>
               Edit Cart
             </Link>
           </div>
 
-          <ul className="divide-y divide-black/15 border-y border-black/15">
+          <ul className={styles.reviewList}>
             {cartItems.map((item) => {
               const lineTotal =
                 item.quantity * (item.unit_price + item.back_design_fee);
               return (
-                <li
-                  key={item.cart_item_id}
-                  className="flex items-start justify-between gap-3 py-3 text-sm"
-                >
-                  <div className="space-y-0.5">
-                    <p className="font-heading font-bold text-black">
+                <li key={item.cart_item_id} className={styles.reviewItem}>
+                  <div>
+                    <p style={{ fontFamily: 'var(--font-title)', fontWeight: 700 }}>
                       {formatShortDesignCode(item.front_design_code)} •{' '}
                       {item.merch_name} × {item.quantity}
                     </p>
-                    <p className="text-xs text-[#3F3F46]">
+                    <p style={{ fontSize: 12, color: 'var(--gray-text)' }}>
                       {item.requires_size_color
                         ? `${item.size} / ${item.color}`
                         : 'Standard'}
@@ -343,35 +342,31 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
                         : ''}
                     </p>
                   </div>
-                  <span className="shrink-0 font-bold text-black">
-                    {formatPeso(lineTotal)}
-                  </span>
+                  <strong style={{ flexShrink: 0 }}>{formatPeso(lineTotal)}</strong>
                 </li>
               );
             })}
           </ul>
 
-          <div className="space-y-2 text-sm">
-            <div className="flex justify-between text-[#3F3F46]">
-              <span>Items Subtotal</span>
-              <span className="font-bold text-black">
-                {formatPeso(itemsSubtotal)}
-              </span>
+          <div className={styles.summaryRows} style={{ border: 0, padding: 0 }}>
+            <div className={styles.summaryLine}>
+              <span style={{ color: 'var(--gray-text)' }}>Items Subtotal</span>
+              <strong>{formatPeso(itemsSubtotal)}</strong>
             </div>
-            <div className="flex justify-between text-[#3F3F46]">
-              <span>Shipping Fee ({courier || 'Select courier'})</span>
-              <span className="font-medium text-black">
-                Quoted after order
+            <div className={styles.summaryLine}>
+              <span style={{ color: 'var(--gray-text)' }}>
+                Shipping Fee ({courier || 'Select courier'})
               </span>
+              <span style={{ fontWeight: 600 }}>Quoted after order</span>
             </div>
-            <div className="flex justify-between border-t border-black/15 pt-2 font-heading text-lg font-bold text-black">
+            <div className={styles.totalLine}>
               <span>Items Total</span>
               <span>{formatPeso(itemsSubtotal)}</span>
             </div>
           </div>
 
-          <div className="space-y-1.5 rounded-xl border border-black bg-[#FFF9F3] p-4 text-xs leading-relaxed text-[#3F3F46]">
-            <p className="font-bold text-black">
+          <div className={styles.noteBox}>
+            <p style={{ fontWeight: 700, color: 'var(--black)', marginBottom: 4 }}>
               No Payment Needed Yet • Strictly No Rush
             </p>
             <p>
@@ -384,12 +379,10 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3.5 font-heading text-sm font-bold text-black disabled:opacity-60 sm:text-base"
+            className="btn btn-pink btn-full"
           >
-            <PackageCheck className="h-4 w-4" />
-            <span>
-              {submitting ? 'Placing Order...' : 'Place Order →'}
-            </span>
+            <PackageCheck size={16} />
+            <span>{submitting ? 'Placing Order...' : 'Place Order →'}</span>
           </button>
         </div>
       </aside>

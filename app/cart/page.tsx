@@ -7,7 +7,8 @@ import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = {
   title: 'Your Cart',
-  description: 'Review your custom PrintedByMicah merch items before delivery checkout.',
+  description:
+    'Review your custom PrintedByMicah merch items before delivery checkout.',
 };
 
 export async function loadCustomerCartItems(
@@ -17,7 +18,9 @@ export async function loadCustomerCartItems(
 
   const { data: rawCart } = await supabase
     .from('cart_items')
-    .select('*')
+    .select(
+      'cart_item_id, material_id, front_design_id, back_design_id, quantity'
+    )
     .eq('customer_id', customerId)
     .order('added_at', { ascending: false });
 
@@ -35,8 +38,16 @@ export async function loadCustomerCartItems(
   ];
 
   const [{ data: materials }, { data: designs }] = await Promise.all([
-    supabase.from('materials').select('*').in('material_id', materialIds),
-    supabase.from('designs').select('*').in('design_id', designIds),
+    supabase
+      .from('materials')
+      .select(
+        'material_id, merch_type_id, material_name, size, color, additional_price, stock'
+      )
+      .in('material_id', materialIds),
+    supabase
+      .from('designs')
+      .select('design_id, design_code, design_name')
+      .in('design_id', designIds),
   ]);
 
   const merchTypeIds = [
@@ -47,12 +58,14 @@ export async function loadCustomerCartItems(
     merchTypeIds.length > 0
       ? supabase
           .from('merch_types')
-          .select('*')
+          .select(
+            'merch_type_id, merch_code, merch_name, requires_size_color, allows_back_design, base_price, back_design_fee'
+          )
           .in('merch_type_id', merchTypeIds)
       : Promise.resolve({ data: [] }),
     supabase
       .from('variations')
-      .select('*')
+      .select('design_id, merch_type_id, price_override')
       .in('design_id', designIds)
       .eq('is_active', true),
   ]);
@@ -120,14 +133,12 @@ async function CartContent() {
   const items = await loadCustomerCartItems(customer.customer_id);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className="mb-8 border-b border-black pb-6">
-        <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
-          Signed in as {customer.full_name}
-        </p>
-        <h1 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-          Your Merch Cart
-        </h1>
+    <div className="container-md page-section">
+      <div className="page-header">
+        <div>
+          <p className="eyebrow">Signed in as {customer.full_name}</p>
+          <h1 className="page-title">Your Merch Cart</h1>
+        </div>
       </div>
 
       <CartClient initialItems={items} />
@@ -139,8 +150,8 @@ export default function CartPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-6xl px-4 py-16 text-center font-heading text-base font-bold text-black">
-          Loading your cart...
+        <div className="container-md page-section">
+          <div className="loading-box">Loading your cart...</div>
         </div>
       }
     >

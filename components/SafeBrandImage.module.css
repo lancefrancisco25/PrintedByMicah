@@ -1,0 +1,74 @@
+.frame {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--cream);
+  user-select: none;
+}
+
+.imageContain {
+  object-fit: contain;
+}
+
+.imageCover {
+  object-fit: cover;
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  text-align: center;
+}
+
+.emblemBox {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  opacity: 0.65;
+  flex-shrink: 0;
+}
+
+.labelPill {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid var(--black);
+  border-radius: 9999px;
+  background-color: var(--blue);
+  padding: 2px 10px;
+  font-family: var(--font-title);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--black);
+}
+
+.sublabel {
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--gray-text);
+}
+
+@media (min-width: 640px) {
+  .emblemBox {
+    width: 44px;
+    height: 44px;
+  }
+
+  .labelPill,
+  .sublabel {
+    font-size: 11px;
+  }
+}

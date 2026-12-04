@@ -5,7 +5,8 @@ import { getAuthenticatedCustomer } from '@/lib/auth';
 
 export const metadata: Metadata = {
   title: 'Sign In & Profile',
-  description: 'Sign in with Google to manage your cart, saved delivery address, and PrintedByMicah orders.',
+  description:
+    'Sign in with Google to manage your cart, saved delivery address, and PrintedByMicah orders.',
 };
 
 async function LoginContent({
@@ -40,10 +41,10 @@ export default function LoginPage({
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
   return (
-    <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
+    <section className="container-md page-section">
       <Suspense
         fallback={
-          <div className="mx-auto max-w-md rounded-2xl border border-black bg-white p-10 text-center font-heading text-base font-bold text-black">
+          <div className="loading-box" style={{ maxWidth: 448, margin: '0 auto' }}>
             Checking session...
           </div>
         }

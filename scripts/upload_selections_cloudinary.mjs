@@ -1,0 +1,205 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import { v2 as cloudinary } from 'cloudinary';
+import { createClient } from '@supabase/supabase-js';
+
+const ROOT_DIR = process.cwd();
+const SELECTIONS_DIR = path.join(ROOT_DIR, 'public', 'images', 'selections');
+const SQL_OUTPUT_PATH = path.join(ROOT_DIR, 'supabase', 'update_selections_cloudinary.sql');
+const IMAGE_EXTENSIONS = new Set(['.webp', '.png', '.jpg', '.jpeg']);
+
+function loadEnvFile(filePath, override = false) {
+  if (!fs.existsSync(filePath)) return;
+  const content = fs.readFileSync(filePath, 'utf8');
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eqIndex = line.indexOf('=');
+    if (eqIndex <= 0) continue;
+    const key = line.slice(0, eqIndex).trim();
+    let value = line.slice(eqIndex + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    if (override || !(key in process.env) || !process.env[key]) {
+      process.env[key] = value;
+    }
+  }
+}
+
+function walkImages(dirPath) {
+  const results = [];
+  if (!fs.existsSync(dirPath)) return results;
+
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    const fullPath = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...walkImages(fullPath));
+    } else if (entry.isFile()) {
+      const ext = path.extname(entry.name).toLowerCase();
+      if (IMAGE_EXTENSIONS.has(ext)) {
+        results.push(fullPath);
+      }
+    }
+  }
+  return results.sort((a, b) => a.localeCompare(b));
+}
+
+function sqlEscape(value) {
+  return String(value).replace(/'/g, "''");
+}
+
+async function fetchExistingSelections() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey =
+    process.env.SUPABASE_SECRET_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+  if (!supabaseUrl || !supabaseKey) {
+    return null;
+  }
+
+  const supabase = createClient(supabaseUrl, supabaseKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const { data, error } = await supabase
+    .from('selections')
+    .select('selection_id, selection_code, selection_name')
+    .order('selection_id', { ascending: true });
+
+  if (error) {
+    console.warn(`Warning: Could not verify stems against Supabase selections (${error.message}).`);
+    return null;
+  }
+
+  return data ?? [];
+}
+
+async function main() {
+  loadEnvFile(path.join(ROOT_DIR, '.env'));
+  loadEnvFile(path.join(ROOT_DIR, '.env.local'));
+
+  if (process.env.CLOUDINARY_URL) {
+    cloudinary.config({ secure: true });
+  } else if (
+    process.env.CLOUDINARY_CLOUD_NAME &&
+    process.env.CLOUDINARY_API_KEY &&
+    process.env.CLOUDINARY_API_SECRET
+  ) {
+    cloudinary.config({
+      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+      api_key: process.env.CLOUDINARY_API_KEY,
+      api_secret: process.env.CLOUDINARY_API_SECRET,
+      secure: true,
+    });
+  } else {
+    throw new Error(
+      'Missing Cloudinary configuration. Define CLOUDINARY_URL or CLOUDINARY_CLOUD_NAME/CLOUDINARY_API_KEY/CLOUDINARY_API_SECRET in .env.local.'
+    );
+  }
+
+  const imageFiles = walkImages(SELECTIONS_DIR);
+  if (imageFiles.length === 0) {
+    throw new Error(`No selection images found inside ${SELECTIONS_DIR}`);
+  }
+
+  const existingSelections = await fetchExistingSelections();
+  const knownCodes = existingSelections
+    ? new Set(existingSelections.map((row) => row.selection_code))
+    : null;
+
+  console.log(`Found ${imageFiles.length} image(s) in public/images/selections.`);
+  if (knownCodes) {
+    console.log(`Loaded ${knownCodes.size} selection_code record(s) from Supabase for stem verification.`);
+  }
+
+  const uploaded = [];
+  const unmatched = [];
+  const CONCURRENCY = 6;
+
+  for (let i = 0; i < imageFiles.length; i += CONCURRENCY) {
+    const batch = imageFiles.slice(i, i + CONCURRENCY);
+    const batchResults = await Promise.all(
+      batch.map(async (filePath) => {
+        const stem = path.basename(filePath, path.extname(filePath));
+        const relativePath = path.relative(ROOT_DIR, filePath);
+        const result = await cloudinary.uploader.upload(filePath, {
+          folder: 'printedbymicah/selections',
+          public_id: stem,
+          overwrite: true,
+          resource_type: 'image',
+          use_filename: true,
+          unique_filename: false,
+        });
+
+        if (!result?.secure_url) {
+          throw new Error(`Cloudinary did not return a secure_url for ${relativePath}`);
+        }
+
+        return {
+          stem,
+          relativePath,
+          secureUrl: result.secure_url,
+          publicId: result.public_id,
+        };
+      })
+    );
+    uploaded.push(...batchResults);
+  }
+
+  const sqlLines = [
+    '-- Generated by scripts/upload_selections_cloudinary.mjs',
+    '-- Run in Supabase SQL Editor to point selections.display_image at Cloudinary CDN URLs.',
+    'BEGIN;',
+    '',
+  ];
+
+  for (const item of uploaded) {
+    if (knownCodes && !knownCodes.has(item.stem)) {
+      unmatched.push(item);
+      sqlLines.push(
+        `-- UNMATCHED FILENAME STEM (${item.relativePath}): no selection_code = '${sqlEscape(item.stem)}' found in public.selections`
+      );
+      continue;
+    }
+
+    sqlLines.push(
+      `UPDATE public.selections SET display_image = '${sqlEscape(item.secureUrl)}' WHERE selection_code = '${sqlEscape(item.stem)}';`
+    );
+  }
+
+  sqlLines.push('');
+  sqlLines.push('COMMIT;');
+  sqlLines.push('');
+  sqlLines.push(
+    'SELECT selection_id, selection_code, selection_name, display_image FROM public.selections ORDER BY selection_id;'
+  );
+  sqlLines.push('');
+
+  fs.mkdirSync(path.dirname(SQL_OUTPUT_PATH), { recursive: true });
+  fs.writeFileSync(SQL_OUTPUT_PATH, sqlLines.join('\n'), 'utf8');
+
+  console.log('\n=== CLOUDINARY SELECTION UPLOAD SUMMARY ===');
+  console.log(`Uploaded count : ${uploaded.length}`);
+  console.log(`Matched DB rows: ${uploaded.length - unmatched.length}`);
+  console.log(`Unmatched files: ${unmatched.length}`);
+  if (uploaded[0]) {
+    console.log(`Sample URL     : ${uploaded[0].secureUrl}`);
+  }
+  if (unmatched.length > 0) {
+    console.log('Unmatched list :');
+    for (const item of unmatched) {
+      console.log(`  - ${item.relativePath} (stem: ${item.stem})`);
+    }
+  }
+  console.log(`SQL file       : ${path.relative(ROOT_DIR, SQL_OUTPUT_PATH)}`);
+}
+
+main().catch((err) => {
+  console.error('Upload failed:', err instanceof Error ? err.message : err);
+  process.exit(1);
+});

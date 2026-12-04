@@ -1,11 +1,18 @@
 import type { Metadata } from 'next';
 import { ContactFormClient } from '@/components/ContactFormClient';
 import { FaqAccordionClient } from '@/components/FaqAccordionClient';
+import { joinClasses } from '@/lib/utils';
+import styles from './contact.module.css';
 
 export const metadata: Metadata = {
   title: 'Contact, Sizing & FAQs',
   description:
     'Contact PrintedByMicah, check the Cropped Round Neck shirt size chart, and read ordering & shipping FAQs.',
+  openGraph: {
+    title: 'Contact, Sizing & FAQs | PrintedByMicah',
+    description:
+      'Contact PrintedByMicah, check the Cropped Round Neck shirt size chart, and read ordering & shipping FAQs.',
+  },
 };
 
 const SHIRT_SIZES = [
@@ -17,77 +24,78 @@ const SHIRT_SIZES = [
 
 export default function ContactPage() {
   return (
-    <div className="w-full">
-      {/* Page Header */}
-      <section className="border-b border-black bg-[#FFF9F3] py-12 sm:py-14">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <span className="inline-block rounded-full border border-black bg-[#FA98A5] px-3.5 py-1 font-heading text-xs font-bold tracking-wider text-black uppercase">
-            Help &amp; Size Guide
-          </span>
-          <h1 className="mt-3 font-heading text-4xl font-bold tracking-tight text-black sm:text-5xl">
+    <div>
+      {/* Header */}
+      <section className="section-bordered section-cream">
+        <div className="container-md">
+          <span className="badge badge-pink">Help &amp; Size Guide</span>
+          <h1 className="page-title" style={{ marginTop: 12 }}>
             Contact, Sizing &amp; FAQs
           </h1>
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-[#3F3F46]">
+          <p className="lead-text">
             Find your shirt fit, get quick answers on shipping and bundles, or
             message Micah directly.
           </p>
         </div>
       </section>
 
-      {/* Contact Form + Business Info + Google Map */}
-      <section className="border-b border-black bg-white py-14 sm:py-16">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-          <div className="lg:col-span-6">
+      {/* Contact Form & Studio Info */}
+      <section className="section-bordered section-white">
+        <div className={joinClasses('container-md', styles.twoColGrid)}>
+          <div>
             <ContactFormClient />
           </div>
 
-          <div className="flex flex-col gap-6 lg:col-span-6">
-            <div className="rounded-2xl border border-black bg-[#FFF9F3] p-6 sm:p-8">
-              <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-3 py-0.5 font-heading text-xs font-bold text-black uppercase">
-                Studio Info
-              </span>
-              <h2 className="mt-3 font-heading text-2xl font-bold text-black">
+          <div className={styles.rightCol}>
+            <div className="card-cream card-padded">
+              <span className="badge badge-blue">Studio Info</span>
+              <h2 style={{ marginTop: 12, fontSize: 24, fontWeight: 700 }}>
                 Reach PrintedByMicah
               </h2>
-              <dl className="mt-4 space-y-3 text-sm text-[#3F3F46]">
-                <div className="flex flex-col border-b border-black/15 pb-2.5 sm:flex-row sm:justify-between">
-                  <dt className="font-semibold text-black">Email</dt>
+              <dl className={styles.infoList}>
+                <div className={styles.infoRow}>
+                  <dt className={styles.infoLabel}>Email</dt>
                   <dd>
                     <a
                       href="mailto:micahalexagarcia@gmail.com"
-                      className="underline decoration-black/40 underline-offset-2 hover:text-black"
+                      className="text-link"
                     >
                       micahalexagarcia@gmail.com
                     </a>
                   </dd>
                 </div>
-                <div className="flex flex-col border-b border-black/15 pb-2.5 sm:flex-row sm:justify-between">
-                  <dt className="font-semibold text-black">IG / X / FB</dt>
+                <div className={styles.infoRow}>
+                  <dt className={styles.infoLabel}>IG / X / FB</dt>
                   <dd>@printedbymicah</dd>
                 </div>
-                <div className="flex flex-col border-b border-black/15 pb-2.5 sm:flex-row sm:justify-between">
-                  <dt className="font-semibold text-black">Operating Hours</dt>
+                <div className={styles.infoRow}>
+                  <dt className={styles.infoLabel}>Operating Hours</dt>
                   <dd>Mon – Sat, 10:00 AM – 6:00 PM</dd>
                 </div>
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-4">
-                  <dt className="shrink-0 font-semibold text-black">
-                    Dispatch Area
-                  </dt>
-                  <dd className="sm:text-right">
+                <div className={styles.infoRowLast}>
+                  <dt className={styles.infoLabel}>Dispatch Area</dt>
+                  <dd className={styles.infoValueRight}>
                     Near Katipunan, Manila (Delivery-only — no pickups)
                   </dd>
                 </div>
               </dl>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-black bg-[#FFF9F3]">
-              <div className="border-b border-black bg-[#ADD0E4] px-5 py-3">
-                <p className="font-heading text-xs font-bold tracking-wider text-black uppercase">
+            <div className={styles.policyCard}>
+              <div className={styles.policyCardHeader}>
+                <p className="eyebrow" style={{ color: 'var(--black)' }}>
                   Delivery-Only • Near Katipunan, Manila
                 </p>
               </div>
-              <div className="space-y-2.5 p-6 text-sm leading-relaxed text-[#3F3F46]">
-                <p className="font-heading text-base font-bold text-black">
+              <div className={styles.policyCardBody}>
+                <p
+                  style={{
+                    fontFamily: 'var(--font-title)',
+                    fontSize: 16,
+                    fontWeight: 700,
+                    color: 'var(--black)',
+                  }}
+                >
                   Pickups &amp; Walk-Ins Are Not Permitted
                 </p>
                 <p>
@@ -103,58 +111,49 @@ export default function ContactPage() {
         </div>
       </section>
 
-      {/* Sizing & Product Specs */}
-      <section
-        id="sizing"
-        className="border-b border-black bg-[#FFF9F3] py-14 sm:py-16"
-      >
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-6">
-            <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
-              Find Your Fit
-            </p>
-            <h2 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black">
-              Shirt Sizes &amp; Keyring Specs
-            </h2>
+      {/* Sizing Chart */}
+      <section id="sizing" className="section-bordered section-cream">
+        <div className="container-sm">
+          <div style={{ marginBottom: 24 }}>
+            <p className="eyebrow">Find Your Fit</p>
+            <h2 className="section-title">Shirt Sizes &amp; Keyring Specs</h2>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-black bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black bg-[#FA98A5] px-6 py-4">
-              <h3 className="font-heading text-lg font-bold text-black">
+          <div className="table-card">
+            <div className={styles.sizeCardHeader}>
+              <h3 style={{ fontSize: 18, fontWeight: 700 }}>
                 Cropped Round Neck Shirt Size Chart (Inches)
               </h3>
-              <span className="rounded-full border border-black bg-white px-3 py-0.5 text-xs font-bold text-black">
+              <span className="badge badge-white">
                 ₱400 each • +₱80 Back Print
               </span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-black bg-[#ADD0E4]/45 font-heading text-xs font-bold tracking-wider text-black uppercase">
+            <div className="table-scroll">
+              <table className="data-table">
+                <thead style={{ backgroundColor: 'rgba(173, 208, 228, 0.45)' }}>
                   <tr>
-                    <th className="px-6 py-3.5">Size</th>
-                    <th className="px-6 py-3.5">Width (Inches)</th>
-                    <th className="px-6 py-3.5">Length (Inches)</th>
+                    <th>Size</th>
+                    <th>Width (Inches)</th>
+                    <th>Length (Inches)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/15">
+                <tbody>
                   {SHIRT_SIZES.map((row) => (
-                    <tr key={row.size} className="bg-white">
-                      <td className="px-6 py-3.5 font-heading font-bold text-black">
+                    <tr key={row.size}>
+                      <td style={{ fontFamily: 'var(--font-title)', fontWeight: 700 }}>
                         {row.size}
                       </td>
-                      <td className="px-6 py-3.5 text-[#3F3F46]">{row.width}</td>
-                      <td className="px-6 py-3.5 text-[#3F3F46]">
-                        {row.length}
-                      </td>
+                      <td style={{ color: 'var(--gray-text)' }}>{row.width}</td>
+                      <td style={{ color: 'var(--gray-text)' }}>{row.length}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
 
-            <div className="space-y-1.5 border-t border-black bg-[#FFF9F3] px-6 py-4 text-xs text-[#3F3F46] sm:text-sm">
-              <p className="font-medium text-black">
+            <div className={styles.sizeCardFooter}>
+              <p style={{ fontWeight: 600, color: 'var(--black)' }}>
                 Allow +/- 0.5 inch difference due to manual measurement.
               </p>
               <p>
@@ -166,16 +165,12 @@ export default function ContactPage() {
         </div>
       </section>
 
-      {/* FAQs Accordion */}
-      <section className="bg-white py-14 sm:py-16">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-6">
-            <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
-              Frequently Asked Questions
-            </p>
-            <h2 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black">
-              Everything You Need to Know
-            </h2>
+      {/* FAQs */}
+      <section className="section-bordered section-white" style={{ borderBottom: 0 }}>
+        <div className="container-sm">
+          <div style={{ marginBottom: 24 }}>
+            <p className="eyebrow">Frequently Asked Questions</p>
+            <h2 className="section-title">Everything You Need to Know</h2>
           </div>
 
           <FaqAccordionClient />

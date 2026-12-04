@@ -1,145 +1,107 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { joinClasses } from '@/lib/utils';
+import styles from './Footer.module.css';
 
 export function Footer() {
   return (
-    <footer className="mt-auto border-t border-black bg-white text-black">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12">
+    <footer className={styles.footer}>
+      <div className={joinClasses('container', styles.inner)}>
+        <div className={styles.grid}>
           {/* Brand Column */}
-          <div className="space-y-4 lg:col-span-4">
-            <Link href="/" className="inline-block">
-              <div className="relative h-28 w-44 overflow-hidden rounded-xl border border-black bg-[#ADD0E4] p-2">
-                <Image
-                  src="/images/logo/logo-combination.png"
-                  alt="PrintedByMicah — Est. 2025, Affordable and Adorable"
-                  fill
-                  sizes="176px"
-                  className="object-contain p-1.5"
-                />
-              </div>
+          <div className={styles.brandCol}>
+            <Link href="/" className={styles.logoCard}>
+              <Image
+                src="/images/logo/logo-combination.png"
+                alt="PrintedByMicah — Est. 2025, Affordable and Adorable"
+                fill
+                sizes="176px"
+                className={styles.logoImg}
+              />
             </Link>
-            <p className="font-heading text-base font-bold text-black">
-              Affordable and adorable!
-            </p>
-            <p className="max-w-xs text-sm leading-relaxed text-[#3F3F46]">
+            <p className={styles.tagline}>Affordable and adorable!</p>
+            <p className={styles.summary}>
               Made-to-order UAAP Season 89 stickers, fridge magnets, acrylic
               keyrings, and custom tops—printed fresh near Katipunan, Manila.
             </p>
           </div>
 
           {/* Explore Links */}
-          <div className="space-y-3 lg:col-span-2">
-            <h2 className="font-heading text-xs font-bold tracking-widest text-black uppercase">
-              Explore
-            </h2>
-            <ul className="space-y-2 text-sm text-[#3F3F46]">
+          <div>
+            <h2 className={styles.colHeading}>Explore</h2>
+            <ul className={styles.linkList}>
               <li>
-                <Link href="/" className="hover:text-black hover:underline">
-                  Home
-                </Link>
+                <Link href="/">Home</Link>
               </li>
               <li>
-                <Link
-                  href="/catalogues"
-                  className="hover:text-black hover:underline"
-                >
-                  Catalogues
-                </Link>
+                <Link href="/catalogues">Catalogues</Link>
               </li>
               <li>
-                <Link href="/about" className="hover:text-black hover:underline">
-                  About Us
-                </Link>
+                <Link href="/about">About Us</Link>
               </li>
               <li>
-                <Link
-                  href="/contact"
-                  className="hover:text-black hover:underline"
-                >
-                  Contact &amp; FAQs
-                </Link>
+                <Link href="/contact">Contact &amp; FAQs</Link>
               </li>
               <li>
-                <Link
-                  href="/contact#sizing"
-                  className="hover:text-black hover:underline"
-                >
-                  Size Guide
-                </Link>
+                <Link href="/contact#sizing">Size Guide</Link>
               </li>
             </ul>
           </div>
 
-          {/* Account & Shop Links */}
-          <div className="space-y-3 lg:col-span-3">
-            <h2 className="font-heading text-xs font-bold tracking-widest text-black uppercase">
-              Account
-            </h2>
-            <ul className="space-y-2 text-sm text-[#3F3F46]">
+          {/* Account Links */}
+          <div>
+            <h2 className={styles.colHeading}>Account</h2>
+            <ul className={styles.linkList}>
               <li>
-                <Link href="/cart" className="hover:text-black hover:underline">
-                  Cart
-                </Link>
+                <Link href="/cart">Cart</Link>
               </li>
               <li>
-                <Link
-                  href="/orders"
-                  className="hover:text-black hover:underline"
-                >
-                  My Orders
-                </Link>
+                <Link href="/orders">My Orders</Link>
               </li>
               <li>
-                <Link href="/login" className="hover:text-black hover:underline">
-                  Sign In / Account
-                </Link>
+                <Link href="/login">Sign In / Account</Link>
               </li>
               <li>
-                <Link href="/admin" className="hover:text-black hover:underline">
-                  Admin Dashboard
-                </Link>
+                <Link href="/admin">Admin Dashboard</Link>
               </li>
             </ul>
           </div>
 
           {/* Studio Details */}
-          <div className="min-w-0 space-y-3 lg:col-span-3">
-            <h2 className="font-heading text-xs font-bold tracking-widest text-black uppercase">
-              Studio &amp; Contact
-            </h2>
-            <dl className="space-y-2 text-sm text-[#3F3F46]">
+          <div>
+            <h2 className={styles.colHeading}>Studio &amp; Contact</h2>
+            <dl className={styles.infoList}>
               <div>
-                <dt className="font-semibold text-black">Operating Hours</dt>
+                <dt className={styles.infoLabel}>Operating Hours</dt>
                 <dd>Monday – Saturday, 10:00 AM – 6:00 PM</dd>
               </div>
               <div>
-                <dt className="font-semibold text-black">Email</dt>
-                <dd className="break-words">
+                <dt className={styles.infoLabel}>Email</dt>
+                <dd>
                   <a
                     href="mailto:micahalexagarcia@gmail.com"
-                    className="break-all underline decoration-black/40 underline-offset-2 hover:text-black sm:break-normal"
+                    className={styles.emailLink}
                   >
                     micahalexagarcia@gmail.com
                   </a>
                 </dd>
               </div>
               <div>
-                <dt className="font-semibold text-black">Socials</dt>
+                <dt className={styles.infoLabel}>Socials</dt>
                 <dd>X / FB / IG: @printedbymicah</dd>
               </div>
               <div>
-                <dt className="font-semibold text-black">Dispatch Area</dt>
+                <dt className={styles.infoLabel}>Dispatch Area</dt>
                 <dd>Near Katipunan, Manila (No pickups)</dd>
               </div>
             </dl>
           </div>
         </div>
 
-        {/* Bottom Copyright Row inside existing white footer */}
-        <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-black/15 pt-6 text-xs font-semibold text-[#3F3F46] sm:flex-row">
+        {/* Bottom Copyright Row inside white footer */}
+        <div className={styles.bottomRow}>
           <p>© PrintedByMicah • Est. 2025</p>
-          <p className="tracking-wider uppercase">
+          <p className={styles.legalTags}>
             DELIVERY-ONLY • NO PICKUPS • CASHLESS • MADE-TO-ORDER
           </p>
         </div>

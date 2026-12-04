@@ -1,0 +1,142 @@
+.footer {
+  margin-top: auto;
+  border-top: 1px solid var(--black);
+  background-color: var(--white);
+  color: var(--black);
+}
+
+.inner {
+  padding-top: 48px;
+  padding-bottom: 48px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 36px;
+}
+
+.brandCol {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.logoCard {
+  position: relative;
+  display: inline-block;
+  width: 176px;
+  height: 112px;
+  overflow: hidden;
+  border: 1px solid var(--black);
+  border-radius: 12px;
+  background-color: var(--blue);
+  padding: 8px;
+}
+
+.logoImg {
+  object-fit: contain;
+  padding: 6px;
+}
+
+.tagline {
+  font-family: var(--font-title);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--black);
+}
+
+.summary {
+  max-width: 300px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--gray-text);
+}
+
+.colHeading {
+  margin-bottom: 12px;
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--black);
+}
+
+.linkList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--gray-text);
+}
+
+.linkList a:hover {
+  color: var(--black);
+  text-decoration: underline;
+}
+
+.infoList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--gray-text);
+}
+
+.infoLabel {
+  font-weight: 600;
+  color: var(--black);
+}
+
+.emailLink {
+  word-break: break-all;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.emailLink:hover {
+  color: var(--black);
+}
+
+.bottomRow {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gray-text);
+  text-align: center;
+}
+
+.legalTags {
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .emailLink {
+    word-break: normal;
+  }
+
+  .bottomRow {
+    flex-direction: row;
+    text-align: left;
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: 2fr 1fr 1.2fr 1.4fr;
+    gap: 40px;
+  }
+}

@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Boxes, ClipboardList } from 'lucide-react';
-import { cn } from 'cn';
+import { joinClasses } from '@/lib/utils';
+import styles from './Admin.module.css';
 
 export function AdminShellNav({ adminEmail }: { adminEmail: string }) {
   const pathname = usePathname();
@@ -11,43 +12,38 @@ export function AdminShellNav({ adminEmail }: { adminEmail: string }) {
   const isInventory = pathname.startsWith('/admin/inventory');
 
   return (
-    <div className="mb-8 flex flex-col justify-between gap-4 border-b border-black pb-6 sm:flex-row sm:items-end">
+    <div className={styles.shellHeader}>
       <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full border border-black bg-[#FA98A5] px-3 py-0.5 font-heading text-xs font-bold text-black uppercase">
-            Studio Admin
-          </span>
-          <span className="text-xs font-medium text-[#3F3F46]">
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+          <span className="badge badge-pink">Studio Admin</span>
+          <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--gray-text)' }}>
             {adminEmail}
           </span>
         </div>
-        <h1 className="mt-2 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
+        <h1 className="page-title" style={{ marginTop: 8 }}>
           PrintedByMicah Seller Portal
         </h1>
       </div>
 
-      <nav
-        aria-label="Admin sections"
-        className="flex flex-wrap items-center gap-2"
-      >
+      <nav aria-label="Admin sections" className="btn-row" style={{ gap: 8 }}>
         <Link
           href="/admin"
-          className={cn(
-            'inline-flex items-center gap-2 rounded-full border border-black px-4 py-2 font-heading text-xs font-bold text-black transition-colors sm:text-sm',
-            isOrders ? 'bg-[#FA98A5]' : 'bg-white hover:bg-[#FFF9F3]'
+          className={joinClasses(
+            'pill-tab',
+            isOrders ? 'pill-tab-active' : 'btn-white'
           )}
         >
-          <ClipboardList className="h-4 w-4" />
+          <ClipboardList size={16} />
           <span>Order Queue</span>
         </Link>
         <Link
           href="/admin/inventory"
-          className={cn(
-            'inline-flex items-center gap-2 rounded-full border border-black px-4 py-2 font-heading text-xs font-bold text-black transition-colors sm:text-sm',
-            isInventory ? 'bg-[#FA98A5]' : 'bg-white hover:bg-[#FFF9F3]'
+          className={joinClasses(
+            'pill-tab',
+            isInventory ? 'pill-tab-active' : 'btn-white'
           )}
         >
-          <Boxes className="h-4 w-4" />
+          <Boxes size={16} />
           <span>Inventory &amp; Catalogues</span>
         </Link>
       </nav>

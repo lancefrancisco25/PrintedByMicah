@@ -9,6 +9,7 @@ import { ProfileSettingsPanel } from '@/components/ProfileSettingsPanel';
 import { isPermittedAdminEmail } from '@/lib/admin-constants';
 import type { CustomerRow } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/client';
+import styles from './Account.module.css';
 
 interface LoginClientProps {
   customer: CustomerRow | null;
@@ -79,102 +80,83 @@ export function LoginClient({
 
   if (customer) {
     return (
-      <div className="mx-auto max-w-4xl space-y-6">
-        {/* Account Overview Card */}
-        <div className="rounded-2xl border border-black bg-white p-6 sm:p-8">
-          <div className="flex flex-col justify-between gap-4 border-b border-black/15 pb-5 sm:flex-row sm:items-center">
+      <div className={styles.accountStack}>
+        <div className="card card-padded">
+          <div className={styles.profileHeader}>
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-black bg-[#ADD0E4] px-3 py-0.5 font-heading text-xs font-bold text-black uppercase">
-                  Signed In
-                </span>
+              <div className={styles.badgeRow}>
+                <span className="badge badge-blue">Signed In</span>
                 {isPermittedAdminEmail(customer.email) ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-black bg-[#FA98A5] px-3 py-0.5 font-heading text-xs font-bold text-black uppercase">
-                    <ShieldCheck className="h-3.5 w-3.5" />
+                  <span className="badge badge-pink">
+                    <ShieldCheck size={14} />
                     Admin
                   </span>
                 ) : null}
               </div>
-              <h1 className="mt-2 font-heading text-2xl font-bold text-black sm:text-3xl">
-                {customer.full_name}
-              </h1>
-              <p className="text-sm text-[#3F3F46]">{customer.email}</p>
+              <h1 className={styles.userName}>{customer.full_name}</h1>
+              <p className={styles.userEmail}>{customer.email}</p>
             </div>
 
             <button
               type="button"
               disabled={signingOut}
               onClick={handleSignOut}
-              className="inline-flex items-center justify-center gap-2 self-start rounded-full border border-black bg-white px-5 py-2.5 font-heading text-xs font-bold text-black transition-colors hover:bg-[#FFF9F3] disabled:opacity-50"
+              className="btn btn-white btn-sm"
+              style={{ alignSelf: 'flex-start' }}
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut size={14} />
               <span>{signingOut ? 'Signing Out...' : 'Sign Out'}</span>
             </button>
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Link
-              href="/cart"
-              className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FA98A5] px-5 py-2.5 font-heading text-xs font-bold text-black sm:text-sm"
-            >
-              <ShoppingBag className="h-4 w-4" />
+          <div className="btn-row" style={{ marginTop: 20 }}>
+            <Link href="/cart" className="btn btn-pink btn-sm">
+              <ShoppingBag size={16} />
               <span>View Cart</span>
             </Link>
-            <Link
-              href="/orders"
-              className="inline-flex items-center gap-2 rounded-full border border-black bg-[#ADD0E4] px-5 py-2.5 font-heading text-xs font-bold text-black sm:text-sm"
-            >
-              <Package className="h-4 w-4" />
+            <Link href="/orders" className="btn btn-blue btn-sm">
+              <Package size={16} />
               <span>My Orders &amp; Tracking</span>
             </Link>
-            <Link
-              href="/catalogues"
-              className="inline-flex items-center gap-2 rounded-full border border-black bg-white px-5 py-2.5 font-heading text-xs font-bold text-black hover:bg-[#FFF9F3] sm:text-sm"
-            >
+            <Link href="/catalogues" className="btn btn-white btn-sm">
               <span>Browse Catalogues →</span>
             </Link>
             {isPermittedAdminEmail(customer.email) ? (
               <Link
                 href="/admin"
-                className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FFF9F3] px-5 py-2.5 font-heading text-xs font-bold text-black hover:bg-[#FA98A5]/45 sm:text-sm"
+                className="btn btn-white btn-sm"
+                style={{ backgroundColor: 'var(--cream)' }}
               >
-                <ShieldCheck className="h-4 w-4" />
+                <ShieldCheck size={16} />
                 <span>Admin Portal</span>
               </Link>
             ) : null}
           </div>
         </div>
 
-        {/* Profile Settings Form */}
         <ProfileSettingsPanel customer={customer} />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-md">
-      <div className="rounded-2xl border border-black bg-white p-7 text-center sm:p-10">
-        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-black bg-[#ADD0E4]">
-          <div className="relative h-11 w-11">
-            <Image
-              src="/images/logo/logo-pictorial.png"
-              alt="PrintedByMicah mascot"
-              fill
-              sizes="44px"
-              className="object-contain"
-            />
-          </div>
+    <div className={styles.loginCard}>
+      <div className="card card-padded" style={{ padding: '36px 28px' }}>
+        <div className={styles.mascotBadge}>
+          <Image
+            src="/images/logo/logo-pictorial.png"
+            alt="PrintedByMicah mascot"
+            width={44}
+            height={44}
+            style={{ objectFit: 'contain' }}
+          />
         </div>
 
-        <span className="inline-block rounded-full border border-black bg-[#FA98A5] px-3.5 py-1 font-heading text-xs font-bold tracking-wider text-black uppercase">
-          Quick Google Sign-In
-        </span>
+        <span className="badge badge-pink">Quick Google Sign-In</span>
 
-        <h1 className="mt-4 font-heading text-3xl font-bold tracking-tight text-black">
-          Welcome Back
-        </h1>
+        <h1 className={styles.loginTitle}>Welcome Back</h1>
 
-        <p className="mt-2.5 text-sm leading-relaxed text-[#3F3F46]">
+        <p className="muted-text" style={{ marginTop: 10 }}>
           Sign in with Google to save your cart, store your shipping address,
           and track every order from print to doorstep.
         </p>
@@ -182,7 +164,8 @@ export function LoginClient({
         {displayError ? (
           <div
             role="alert"
-            className="mt-5 rounded-xl border border-black bg-[#FA98A5]/50 px-4 py-3 text-left text-xs font-semibold text-black"
+            className="alert-error"
+            style={{ marginTop: 20, textAlign: 'left' }}
           >
             {displayError}
           </div>
@@ -192,12 +175,15 @@ export function LoginClient({
           type="button"
           onClick={handleGoogleSignIn}
           disabled={loadingGoogle}
-          className="mt-6 inline-flex w-full items-center justify-center gap-3 rounded-full border border-black bg-[#FA98A5] px-6 py-3.5 font-heading text-sm font-bold text-black disabled:opacity-60"
+          className="btn btn-pink btn-full"
+          style={{ marginTop: 24 }}
         >
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"
-            className="h-5 w-5 shrink-0"
+            width={20}
+            height={20}
+            style={{ flexShrink: 0 }}
           >
             <path
               fill="#000000"
@@ -221,7 +207,7 @@ export function LoginClient({
           </span>
         </button>
 
-        <div className="mt-6 rounded-xl border border-black bg-[#FFF9F3] px-4 py-3 text-xs text-[#3F3F46]">
+        <div className={styles.loginNote}>
           Made-to-order • Cashless (GCash / Bank Transfer) • Delivery-only
           nationwide
         </div>

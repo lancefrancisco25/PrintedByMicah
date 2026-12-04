@@ -1,0 +1,224 @@
+.pageStack {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.ordersList {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.orderCard {
+  overflow: hidden;
+  border: 1px solid var(--black);
+  border-radius: 16px;
+  background-color: var(--white);
+}
+
+.orderHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--black);
+  background-color: var(--cream);
+  padding: 16px 20px;
+}
+
+.orderBody {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.stepperScroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.stepperGrid {
+  display: grid;
+  min-width: 640px;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+.stepBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid var(--black);
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+  background-color: var(--cream);
+  opacity: 0.65;
+}
+
+.stepCompleted {
+  background-color: rgba(173, 208, 228, 0.65);
+  opacity: 1;
+}
+
+.stepCurrent {
+  background-color: var(--pink);
+  opacity: 1;
+}
+
+.stepDot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--black);
+  border-radius: 9999px;
+  background-color: var(--white);
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.stepLabel {
+  margin-top: 6px;
+  font-family: var(--font-title);
+  font-size: 11px;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+/* Pending Payment Form */
+.paymentBox {
+  border: 1px solid var(--black);
+  border-radius: 16px;
+  background-color: var(--cream);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.threeCol {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.breakdownCard {
+  border: 1px solid var(--black);
+  border-radius: 12px;
+  background-color: var(--white);
+  padding: 14px;
+  font-size: 12px;
+}
+
+.channelCard {
+  border: 1px solid var(--black);
+  border-radius: 12px;
+  background-color: rgba(173, 208, 228, 0.45);
+  padding: 14px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.paymentRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  background-color: var(--white);
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+.trackingCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid var(--black);
+  border-radius: 16px;
+  background-color: rgba(173, 208, 228, 0.55);
+  padding: 16px;
+}
+
+.itemsGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-light);
+}
+
+.itemLineCard {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  background-color: var(--cream);
+  padding: 10px 14px;
+  font-size: 14px;
+}
+
+.destCard {
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  background-color: var(--cream);
+  padding: 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--gray-text);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cancelRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-light);
+}
+
+@media (min-width: 640px) {
+  .orderBody {
+    padding: 24px;
+  }
+
+  .twoCol {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .threeCol {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .trackingCard {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+@media (min-width: 768px) {
+  .itemsGrid {
+    grid-template-columns: 7fr 5fr;
+  }
+}

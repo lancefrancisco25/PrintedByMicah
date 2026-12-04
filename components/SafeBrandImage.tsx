@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { cn } from 'cn';
+import { joinClasses } from '@/lib/utils';
+import styles from './SafeBrandImage.module.css';
 
 interface SafeBrandImageProps {
   src?: string | null;
@@ -42,12 +43,7 @@ export function SafeBrandImage({
   const validSrc = isRenderableSrc(src) && failedSrc !== src;
 
   return (
-    <div
-      className={cn(
-        'relative overflow-hidden bg-[#FFF9F3] bg-craft-grid select-none',
-        className
-      )}
-    >
+    <div className={joinClasses(styles.frame, 'bg-craft-grid', className)}>
       {validSrc ? (
         <Image
           src={src}
@@ -56,31 +52,27 @@ export function SafeBrandImage({
           unoptimized={src.endsWith('.svg')}
           sizes={sizes}
           priority={priority}
-          className={cn(
-            fit === 'cover' ? 'object-cover' : 'object-contain',
+          className={joinClasses(
+            fit === 'cover' ? styles.imageCover : styles.imageContain,
             imgClassName
           )}
           onError={() => setFailedSrc(src)}
         />
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center sm:gap-2 sm:p-3.5">
-          <div className="relative h-8 w-8 shrink-0 opacity-65 sm:h-11 sm:w-11">
+        <div className={styles.placeholder}>
+          <div className={styles.emblemBox}>
             <Image
               src="/images/logo/logo-pictorial.png"
               alt="PrintedByMicah emblem"
               fill
               sizes="44px"
-              className="object-contain"
+              className={styles.imageContain}
             />
           </div>
-          <span className="inline-block max-w-full truncate rounded-full border border-black bg-[#ADD0E4] px-2 py-0.5 font-heading text-[10px] font-bold tracking-wider text-black uppercase sm:px-2.5 sm:text-[11px]">
+          <span className={styles.labelPill}>
             {label || 'Photo Coming Soon'}
           </span>
-          {sublabel ? (
-            <span className="max-w-[16ch] truncate text-[10px] font-medium text-[#3F3F46] sm:text-[11px]">
-              {sublabel}
-            </span>
-          ) : null}
+          {sublabel ? <span className={styles.sublabel}>{sublabel}</span> : null}
         </div>
       )}
     </div>

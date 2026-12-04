@@ -5,7 +5,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, Package, ShoppingBag, User, X } from 'lucide-react';
-import { cn } from 'cn';
+import { joinClasses } from '@/lib/utils';
+import styles from './Navbar.module.css';
 
 const NAV_LINKS = [
   { href: '/', label: 'Home' },
@@ -48,7 +49,7 @@ export function Navbar() {
         const json = (await res.json()) as SessionSummary;
         if (active) setSession(json);
       } catch {
-        // Keep last known summary
+        // Keep last known summary on transient failures
       }
     }
 
@@ -58,8 +59,7 @@ export function Navbar() {
         event as CustomEvent<{ cartCount?: number; delta?: number }>
       ).detail;
       if (typeof detail?.cartCount === 'number') {
-        const nextCount = detail.cartCount;
-        setSession((prev) => ({ ...prev, cartCount: nextCount }));
+        setSession((prev) => ({ ...prev, cartCount: detail.cartCount! }));
         return;
       }
       if (typeof detail?.delta === 'number') {
@@ -106,12 +106,12 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-black bg-[#FFF9F3]/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          {/* Left: Pictorial + Letter Logo */}
+      <header className={styles.header}>
+        <div className={joinClasses('container', styles.inner)}>
+          {/* Brand Logo */}
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
+            className={styles.brandLink}
             aria-label="PrintedByMicah Home"
           >
             <Image
@@ -120,7 +120,7 @@ export function Navbar() {
               width={1785}
               height={1734}
               sizes="40px"
-              className="h-9 w-auto shrink-0 object-contain sm:h-10"
+              className={styles.logoIcon}
               priority
             />
             <Image
@@ -129,41 +129,32 @@ export function Navbar() {
               width={1772}
               height={817}
               sizes="88px"
-              className="h-8 w-auto shrink-0 object-contain sm:h-9"
+              className={styles.logoText}
               priority
             />
           </Link>
 
-          {/* Center: Desktop Nav Links */}
-          <nav
-            aria-label="Primary Navigation"
-            className="hidden items-center gap-1 md:flex lg:gap-2"
-          >
-            {NAV_LINKS.map((link) => {
-              const active = isActive(link.href);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={cn(
-                    'whitespace-nowrap rounded-full px-2.5 py-1.5 font-heading text-xs font-bold text-black transition-colors lg:px-3.5 lg:text-sm',
-                    active
-                      ? 'border border-black bg-[#FA98A5]'
-                      : 'border border-transparent hover:border-black hover:bg-white'
-                  )}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
+          {/* Desktop Navigation Links */}
+          <nav aria-label="Primary Navigation" className={styles.desktopNav}>
+            {NAV_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={joinClasses(
+                  styles.navLink,
+                  isActive(link.href) && styles.navLinkActive
+                )}
+              >
+                {link.label}
+              </Link>
+            ))}
+
             {session.signedIn ? (
               <Link
                 href="/orders"
-                className={cn(
-                  'whitespace-nowrap rounded-full px-2.5 py-1.5 font-heading text-xs font-bold text-black transition-colors lg:px-3.5 lg:text-sm',
-                  isActive('/orders')
-                    ? 'border border-black bg-[#FA98A5]'
-                    : 'border border-transparent hover:border-black hover:bg-white'
+                className={joinClasses(
+                  styles.navLink,
+                  isActive('/orders') && styles.navLinkActive
                 )}
               >
                 My Orders
@@ -171,36 +162,28 @@ export function Navbar() {
             ) : null}
           </nav>
 
-          {/* Right: Cart, Sign In / Account, Admin + Mobile Hamburger */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* Right Actions */}
+          <div className={styles.rightGroup}>
             {session.role === 'admin' ? (
-              <Link
-                href="/admin"
-                className="hidden items-center gap-1.5 rounded-full border border-black bg-[#ADD0E4] px-3 py-1.5 font-heading text-xs font-bold text-black transition-colors hover:bg-[#FA98A5] lg:inline-flex"
-              >
+              <Link href="/admin" className={styles.adminBtn}>
                 <span>Admin</span>
               </Link>
             ) : null}
 
             <Link
               href="/cart"
-              aria-label={`Shopping Cart (${session.cartCount} items)`}
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-black bg-white text-black transition-transform hover:-translate-y-0.5"
+              className={styles.cartBtn}
             >
-              <ShoppingBag className="h-4 w-4" strokeWidth={2} />
-              <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border border-black bg-[#FA98A5] px-1 text-[11px] font-bold text-black">
-                {session.cartCount}
-              </span>
+              <ShoppingBag size={16} strokeWidth={2} aria-hidden="true" />
+              <span className={styles.cartCount}>{session.cartCount}</span>
+              <span className="sr-only">items in Shopping Cart</span>
             </Link>
 
-            <Link
-              href="/login"
-              className="hidden items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-black bg-[#FA98A5] px-4 py-2 font-heading text-xs font-bold text-black md:inline-flex lg:text-sm"
-            >
+            <Link href="/login" className={styles.accountBtn}>
               {session.signedIn ? (
                 <>
-                  <User className="h-3.5 w-3.5" />
-                  <span className="max-w-24 truncate">
+                  <User size={14} aria-hidden="true" />
+                  <span className={styles.accountName}>
                     {session.fullName?.split(' ')[0] || 'Account'}
                   </span>
                 </>
@@ -216,48 +199,42 @@ export function Navbar() {
               aria-label="Open navigation menu"
               aria-expanded={drawerOpen}
               aria-controls="mobile-nav-drawer"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black bg-white text-black md:hidden"
+              className={styles.menuBtn}
             >
-              <Menu className="h-5 w-5" strokeWidth={2} />
+              <Menu size={20} strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Full-Height Slide-Out Drawer */}
+      {/* Mobile Navigation Drawer */}
       {drawerOpen ? (
         <div
-          className="fixed inset-0 z-50 md:hidden"
+          className={styles.drawerRoot}
           role="dialog"
           aria-modal="true"
           aria-label="Mobile Navigation"
           id="mobile-nav-drawer"
         >
-          {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
+            className={styles.drawerBackdrop}
             onClick={() => {
               closeDrawer();
               menuButtonRef.current?.focus();
             }}
           />
 
-          {/* Slide-out Panel */}
-          <div className="fixed inset-y-0 right-0 flex w-full max-w-xs flex-col border-l border-black bg-[#FFF9F3]">
-            <div className="flex h-16 items-center justify-between border-b border-black px-4">
-              <div className="flex items-center gap-2">
-                <span className="relative block h-8 w-8">
-                  <Image
-                    src="/images/logo/logo-pictorial.png"
-                    alt="PrintedByMicah icon"
-                    fill
-                    sizes="32px"
-                    className="object-contain"
-                  />
-                </span>
-                <span className="font-heading text-base font-bold text-black">
-                  Menu
-                </span>
+          <div className={styles.drawerPanel}>
+            <div className={styles.drawerTop}>
+              <div className={styles.drawerBrand}>
+                <Image
+                  src="/images/logo/logo-pictorial.png"
+                  alt="PrintedByMicah icon"
+                  width={32}
+                  height={32}
+                  style={{ objectFit: 'contain' }}
+                />
+                <span className={styles.drawerTitle}>Menu</span>
               </div>
               <button
                 ref={closeButtonRef}
@@ -267,79 +244,57 @@ export function Navbar() {
                   menuButtonRef.current?.focus();
                 }}
                 aria-label="Close navigation menu"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black bg-white text-black"
+                className={styles.closeBtn}
               >
-                <X className="h-4 w-4" strokeWidth={2} />
+                <X size={16} strokeWidth={2} />
               </button>
             </div>
 
-            <nav
-              aria-label="Mobile links"
-              className="flex flex-1 flex-col divide-y divide-black overflow-y-auto border-b border-black"
-            >
-              {NAV_LINKS.map((link) => {
-                const active = isActive(link.href);
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={cn(
-                      'flex items-center justify-between px-5 py-4 font-heading text-base font-bold text-black transition-colors',
-                      active ? 'bg-[#FA98A5]' : 'bg-[#FFF9F3] hover:bg-white'
-                    )}
-                  >
-                    <span>{link.label}</span>
-                    <span aria-hidden="true">→</span>
-                  </Link>
-                );
-              })}
+            <nav aria-label="Mobile links" className={styles.drawerLinks}>
+              {NAV_LINKS.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={joinClasses(
+                    styles.drawerLink,
+                    isActive(link.href) && styles.drawerLinkActive
+                  )}
+                >
+                  <span>{link.label}</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              ))}
 
-              <Link
-                href="/cart"
-                className="flex items-center justify-between bg-[#FFF9F3] px-5 py-4 font-heading text-base font-bold text-black hover:bg-white"
-              >
+              <Link href="/cart" className={styles.drawerLink}>
                 <span>Cart ({session.cartCount})</span>
-                <span className="rounded-full border border-black bg-[#ADD0E4] px-2 py-0.5 text-xs">
-                  View
-                </span>
+                <span className="badge badge-blue">View</span>
               </Link>
 
-              <Link
-                href="/orders"
-                className="flex items-center justify-between bg-[#FFF9F3] px-5 py-4 font-heading text-base font-bold text-black hover:bg-white"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Package className="h-4 w-4" />
+              <Link href="/orders" className={styles.drawerLink}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <Package size={16} />
                   <span>My Orders</span>
                 </span>
                 <span aria-hidden="true">→</span>
               </Link>
 
               {session.role === 'admin' ? (
-                <Link
-                  href="/admin"
-                  className="flex items-center justify-between bg-[#FFF9F3] px-5 py-4 font-heading text-base font-bold text-black hover:bg-white"
-                >
+                <Link href="/admin" className={styles.drawerLink}>
                   <span>Admin Portal</span>
-                  <span className="rounded-full border border-black bg-[#ADD0E4] px-2 py-0.5 text-xs">
-                    Admin
-                  </span>
+                  <span className="badge badge-blue">Admin</span>
                 </Link>
               ) : null}
             </nav>
 
-            <div className="space-y-3 bg-white p-5">
-              <Link
-                href="/login"
-                className="flex w-full items-center justify-center gap-2 rounded-full border border-black bg-[#FA98A5] px-5 py-3 font-heading text-sm font-bold text-black"
-              >
+            <div className={styles.drawerFooter}>
+              <Link href="/login" className="btn btn-pink btn-full">
                 {session.signedIn ? (
                   <span>Account ({session.fullName}) →</span>
                 ) : (
                   <span>Sign In with Google →</span>
                 )}
               </Link>
-              <p className="text-center text-xs text-[#3F3F46]">
+              <p className={styles.drawerNote}>
                 Made-to-order • Strictly no rush orders
               </p>
             </div>

@@ -1,10 +1,9 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
 import {
-  formatShortDesignCode,
   SelectionConfiguratorPanel,
   type SelectionGroup,
 } from '@/components/SelectionConfiguratorPanel';
@@ -12,21 +11,17 @@ import {
   getGenericSelectionCode,
   getSchoolShortTag,
   type CatalogueRow,
-  type DesignRow,
-  type MaterialRow,
   type MerchTypeRow,
   type SelectionRow,
-  type VariationRow,
 } from '@/lib/queries';
-import { cn } from 'cn';
+import { joinClasses } from '@/lib/utils';
+import styles from './Catalogues.module.css';
 
 interface CatalogueDetailClientProps {
   catalogue: CatalogueRow;
   selections: SelectionRow[];
-  designs: DesignRow[];
   merchTypes: MerchTypeRow[];
-  materials: MaterialRow[];
-  variations: VariationRow[];
+  hasGenericDesigns: boolean;
   initialSelectionCode?: string | null;
   initialDesignCode?: string | null;
 }
@@ -34,57 +29,40 @@ interface CatalogueDetailClientProps {
 export function CatalogueDetailClient({
   catalogue,
   selections,
-  designs,
   merchTypes,
-  materials,
-  variations,
+  hasGenericDesigns,
   initialSelectionCode = null,
   initialDesignCode = null,
 }: CatalogueDetailClientProps) {
   const shortTag = getSchoolShortTag(catalogue.catalogue_code);
 
   const selectionGroups = useMemo<SelectionGroup[]>(() => {
-    const designsBySelection = new Map<number, DesignRow[]>();
-    const genericDesigns: DesignRow[] = [];
+    const groups: SelectionGroup[] = selections.map((sel) => ({
+      id: `sel-${sel.selection_id}`,
+      selectionId: sel.selection_id,
+      selectionCode: sel.selection_code,
+      selectionName: sel.selection_name,
+      selectionDescription: sel.selection_description,
+      displayImage: sel.display_image,
+      catalogue,
+      isGeneric: false,
+    }));
 
-    for (const d of designs) {
-      if (d.selection_id !== null) {
-        const list = designsBySelection.get(d.selection_id) ?? [];
-        list.push(d);
-        designsBySelection.set(d.selection_id, list);
-      } else {
-        genericDesigns.push(d);
-      }
-    }
-
-    const groups: SelectionGroup[] = selections
-      .map((sel) => ({
-        id: `sel-${sel.selection_id}`,
-        selectionCode: sel.selection_code,
-        selectionName: sel.selection_name,
-        selectionDescription: sel.selection_description,
-        displayImage: sel.display_image,
-        catalogue,
-        designs: designsBySelection.get(sel.selection_id) ?? [],
-        isGeneric: false,
-      }))
-      .filter((g) => g.designs.length > 0);
-
-    if (genericDesigns.length > 0) {
+    if (hasGenericDesigns) {
       groups.push({
         id: `generic-${catalogue.catalogue_id}`,
+        selectionId: null,
         selectionCode: getGenericSelectionCode(catalogue.catalogue_code),
         selectionName: `${shortTag} School Spirit Designs`,
-        selectionDescription: `${genericDesigns.length} school, mascot & chant designs`,
+        selectionDescription: `${shortTag} school, mascot & chant designs`,
         displayImage: catalogue.banner_image,
         catalogue,
-        designs: genericDesigns,
         isGeneric: true,
       });
     }
 
     return groups;
-  }, [catalogue, selections, designs, shortTag]);
+  }, [catalogue, selections, hasGenericDesigns, shortTag]);
 
   const initialTab = useMemo<'all' | 'players' | 'graphics'>(() => {
     if (
@@ -104,15 +82,59 @@ export function CatalogueDetailClient({
     initialSelectionCode
   );
   const [searchQuery, setSearchQuery] = useState('');
+  const [remoteMatches, setRemoteMatches] = useState<{
+    query: string;
+    selectionIds: number[];
+    genericCatalogueIds: number[];
+  } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const genericCount = useMemo(
-    () => selectionGroups.filter((g) => g.isGeneric).length,
-    [selectionGroups]
-  );
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/selection-options?mode=search&catalogueId=${catalogue.catalogue_id}&q=${encodeURIComponent(q)}`,
+          { signal: controller.signal, cache: 'no-store' }
+        );
+        const json = (await res.json()) as {
+          ok?: boolean;
+          selectionIds?: number[];
+          genericCatalogueIds?: number[];
+        };
+        if (res.ok && json.ok) {
+          setRemoteMatches({
+            query: q.toLowerCase(),
+            selectionIds: json.selectionIds ?? [],
+            genericCatalogueIds: json.genericCatalogueIds ?? [],
+          });
+        }
+      } catch {
+        // Keep local matching if request is aborted
+      }
+    }, 200);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery, catalogue.catalogue_id]);
 
   const filteredGroups = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const remoteSelSet =
+      remoteMatches && remoteMatches.query === q
+        ? new Set(remoteMatches.selectionIds)
+        : null;
+    const remoteGenSet =
+      remoteMatches && remoteMatches.query === q
+        ? new Set(remoteMatches.genericCatalogueIds)
+        : null;
 
     return selectionGroups.filter((group) => {
       if (activeTab === 'players' && group.isGeneric) return false;
@@ -120,19 +142,23 @@ export function CatalogueDetailClient({
 
       if (!q) return true;
 
-      return (
+      const localMatch =
         group.selectionName.toLowerCase().includes(q) ||
         group.selectionCode.toLowerCase().includes(q) ||
-        (group.selectionDescription?.toLowerCase().includes(q) ?? false) ||
-        group.designs.some(
-          (d) =>
-            d.design_code.toLowerCase().includes(q) ||
-            formatShortDesignCode(d.design_code).toLowerCase().includes(q) ||
-            d.design_name.toLowerCase().includes(q)
-        )
-      );
+        (group.selectionDescription?.toLowerCase().includes(q) ?? false);
+
+      if (localMatch) return true;
+
+      if (group.isGeneric && remoteGenSet) {
+        return remoteGenSet.has(group.catalogue.catalogue_id);
+      }
+      if (!group.isGeneric && group.selectionId !== null && remoteSelSet) {
+        return remoteSelSet.has(group.selectionId);
+      }
+
+      return false;
     });
-  }, [selectionGroups, activeTab, searchQuery]);
+  }, [selectionGroups, activeTab, searchQuery, remoteMatches]);
 
   const activeSelection = useMemo(() => {
     if (!activeSelectionCode) return null;
@@ -162,93 +188,83 @@ export function CatalogueDetailClient({
   }
 
   return (
-    <div className="space-y-8">
-      {/* Filter Tabs + Search Bar */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-black bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2" role="tablist">
+    <div className={styles.spaceStack}>
+      {/* Filter Tabs + Search */}
+      <div className={styles.filterBar}>
+        <div
+          className={styles.tabRow}
+          role="group"
+          aria-label="Filter sheet type"
+        >
           <button
             type="button"
-            role="tab"
-            aria-selected={activeTab === 'all'}
+            aria-pressed={activeTab === 'all'}
             onClick={() => setActiveTab('all')}
-            className={cn(
-              'inline-flex items-center gap-2 rounded-full border border-black px-4 py-2 font-heading text-xs font-bold text-black transition-colors sm:text-sm',
-              activeTab === 'all'
-                ? 'bg-[#FA98A5]'
-                : 'bg-[#FFF9F3] hover:bg-[#ADD0E4]/45'
+            className={joinClasses(
+              'pill-tab',
+              activeTab === 'all' && 'pill-tab-active'
             )}
           >
-            <span>All</span>
+            All
           </button>
 
           <button
             type="button"
-            role="tab"
-            aria-selected={activeTab === 'players'}
+            aria-pressed={activeTab === 'players'}
             onClick={() => setActiveTab('players')}
-            className={cn(
-              'inline-flex items-center gap-2 rounded-full border border-black px-4 py-2 font-heading text-xs font-bold text-black transition-colors sm:text-sm',
-              activeTab === 'players'
-                ? 'bg-[#FA98A5]'
-                : 'bg-[#FFF9F3] hover:bg-[#ADD0E4]/45'
+            className={joinClasses(
+              'pill-tab',
+              activeTab === 'players' && 'pill-tab-active'
             )}
           >
-            <span>Players</span>
+            Players
           </button>
 
-          {genericCount > 0 ? (
+          {hasGenericDesigns ? (
             <button
               type="button"
-              role="tab"
-              aria-selected={activeTab === 'graphics'}
+              aria-pressed={activeTab === 'graphics'}
               onClick={() => setActiveTab('graphics')}
-              className={cn(
-                'inline-flex items-center gap-2 rounded-full border border-black px-4 py-2 font-heading text-xs font-bold text-black transition-colors sm:text-sm',
-                activeTab === 'graphics'
-                  ? 'bg-[#FA98A5]'
-                  : 'bg-[#FFF9F3] hover:bg-[#ADD0E4]/45'
+              className={joinClasses(
+                'pill-tab',
+                activeTab === 'graphics' && 'pill-tab-active'
               )}
             >
-              <span>School Spirit</span>
+              School Spirit
             </button>
           ) : null}
         </div>
 
-        <div className="relative w-full sm:max-w-xs">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#3F3F46]"
-            strokeWidth={2}
-          />
+        <div className={joinClasses('search-box', styles.searchWrap)}>
+          <Search className="search-icon" strokeWidth={2} aria-hidden="true" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search player or code (e.g. KC1)..."
             aria-label="Search selections and design codes"
-            className="h-10 w-full rounded-full border border-black bg-[#FFF9F3] pr-9 pl-10 text-sm text-black placeholder:text-[#3F3F46]/70 focus:bg-white focus:outline-2 focus:outline-black"
+            className="search-input"
           />
           {searchQuery ? (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Clear search"
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-black hover:bg-black/10"
+              className="search-clear"
             >
-              <X className="h-3.5 w-3.5" />
+              <X size={14} />
             </button>
           ) : null}
         </div>
       </div>
 
-      {/* Inline Selection Detail & Order Panel (Directly ABOVE Selections Grid) */}
-      <div ref={panelRef} className="scroll-mt-24">
+      {/* Inline Selection Detail Panel */}
+      <div ref={panelRef} style={{ scrollMarginTop: 96 }}>
         {activeSelection ? (
           <SelectionConfiguratorPanel
             key={activeSelection.id}
             selection={activeSelection}
             merchTypes={merchTypes}
-            materials={materials}
-            variations={variations}
             initialDesignCode={initialDesignCode}
             onClose={() => setActiveSelectionCode(null)}
           />
@@ -256,26 +272,24 @@ export function CatalogueDetailClient({
       </div>
 
       {/* Selections Grid */}
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-heading text-xl font-bold text-black">
-            {activeSelection
-              ? 'More Player Sheets'
-              : 'Pick a Player or School Sheet'}
-          </h2>
-        </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <h2 style={{ fontSize: 20, fontWeight: 700 }}>
+          {activeSelection
+            ? 'More Player Sheets'
+            : 'Pick a Player or School Sheet'}
+        </h2>
 
         {filteredGroups.length === 0 ? (
-          <div className="rounded-2xl border border-black bg-white p-10 text-center">
-            <p className="font-heading text-lg font-bold text-black">
+          <div className="card card-center">
+            <p style={{ fontFamily: 'var(--font-title)', fontSize: 18, fontWeight: 700 }}>
               No matching sheets found
             </p>
-            <p className="mt-1 text-sm text-[#3F3F46]">
+            <p className="muted-text" style={{ marginTop: 4 }}>
               Clear your search to see every player and school design.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          <div className={styles.selectionGrid}>
             {filteredGroups.map((group) => {
               const isSelected = activeSelection?.id === group.id;
 
@@ -285,24 +299,20 @@ export function CatalogueDetailClient({
                   type="button"
                   onClick={() => handleSelectGroup(group)}
                   aria-pressed={isSelected}
-                  className={cn(
-                    'group flex flex-col justify-between overflow-hidden rounded-2xl border border-black p-4 text-left transition-colors',
-                    isSelected
-                      ? 'bg-[#FA98A5]'
-                      : 'bg-white hover:bg-[#FFF9F3]'
+                  className={joinClasses(
+                    styles.selectionCard,
+                    isSelected && styles.selectionCardActive
                   )}
                 >
                   <div>
-                    <div className="mb-3 flex items-center justify-start gap-2">
-                      <span
-                        className={cn(
-                          'rounded-full border border-black px-2.5 py-0.5 font-heading text-[11px] font-bold text-black uppercase',
-                          group.isGeneric ? 'bg-[#FA98A5]' : 'bg-[#ADD0E4]'
-                        )}
-                      >
-                        {group.isGeneric ? 'School Spirit' : shortTag}
-                      </span>
-                    </div>
+                    <span
+                      className={joinClasses(
+                        'badge',
+                        group.isGeneric ? 'badge-pink' : 'badge-blue'
+                      )}
+                    >
+                      {group.isGeneric ? 'School Spirit' : shortTag}
+                    </span>
 
                     <SafeBrandImage
                       src={group.displayImage}
@@ -312,25 +322,22 @@ export function CatalogueDetailClient({
                           ? `${shortTag} Spirit Set`
                           : group.selectionName
                       }
-                      className="mb-3 aspect-square w-full rounded-xl border border-black/15"
-                      imgClassName="p-1.5"
-                      sizes="(max-width: 640px) 88vw, (max-width: 1024px) 30vw, 22vw"
+                      className={styles.selectionSquare}
+                      sizes="(max-width: 640px) 68vw, (max-width: 1024px) 30vw, 240px"
                     />
 
-                    <h3 className="font-heading text-lg font-bold text-black">
+                    <h3 className={styles.selectionName}>
                       {group.selectionName}
                     </h3>
                     {group.selectionDescription ? (
-                      <p className="mt-1 text-xs font-medium text-[#3F3F46]">
+                      <p className={styles.selectionDesc}>
                         {group.selectionDescription}
                       </p>
                     ) : null}
                   </div>
 
-                  <div className="mt-4 flex items-center justify-end border-t border-black/15 pt-3">
-                    <span className="font-heading text-xs font-bold text-black">
-                      {isSelected ? 'Selected ✓' : 'View & Order →'}
-                    </span>
+                  <div className={styles.selectionFooter}>
+                    <span>{isSelected ? 'Selected ✓' : 'View & Order →'}</span>
                   </div>
                 </button>
               );

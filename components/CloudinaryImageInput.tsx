@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { Upload } from 'lucide-react';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
+import styles from './Admin.module.css';
 
 interface CloudinaryImageInputProps {
   id: string;
@@ -62,26 +63,23 @@ export function CloudinaryImageInput({
   }
 
   return (
-    <div className="space-y-2">
-      <label
-        htmlFor={id}
-        className="block font-heading text-xs font-bold tracking-wider text-black uppercase"
-      >
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <label htmlFor={id} className="form-label" style={{ marginBottom: 0 }}>
         {label}
       </label>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className={styles.uploadRow}>
         <SafeBrandImage
           src={value.trim() || null}
           alt={label}
           label="Preview"
-          className="h-16 w-16 shrink-0 rounded-xl border border-black"
-          imgClassName="p-1"
+          className={styles.selThumb}
+          imgClassName={styles.thumbPad}
           sizes="64px"
         />
 
-        <div className="flex flex-1 flex-col gap-2">
-          <div className="flex flex-col gap-2 sm:flex-row">
+        <div className={styles.uploadFields}>
+          <div className={styles.uploadControls}>
             <input
               id={id}
               type="text"
@@ -91,27 +89,29 @@ export function CloudinaryImageInput({
                 onChange(e.target.value);
               }}
               placeholder={placeholder}
-              className="h-10 flex-1 rounded-xl border border-black bg-[#FFF9F3] px-3 text-xs text-black placeholder:text-[#3F3F46]/60 focus:bg-white focus:outline-2 focus:outline-black sm:text-sm"
+              className="form-input"
+              style={{ height: 40, flex: 1 }}
             />
             <input
               ref={fileInputRef}
               type="file"
               accept="image/png,image/jpeg,image/webp,image/svg+xml"
               onChange={handleFileChange}
-              className="hidden"
+              style={{ display: 'none' }}
             />
             <button
               type="button"
               disabled={uploading}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-black bg-[#ADD0E4] px-4 font-heading text-xs font-bold text-black hover:bg-[#FA98A5] disabled:opacity-50"
+              className="btn btn-blue btn-sm"
+              style={{ height: 40, flexShrink: 0 }}
             >
-              <Upload className="h-3.5 w-3.5" />
+              <Upload size={14} />
               <span>{uploading ? 'Uploading...' : 'Upload Cloudinary'}</span>
             </button>
           </div>
           {uploadError ? (
-            <p role="alert" className="text-xs font-semibold text-[#DC2626]">
+            <p role="alert" style={{ fontSize: 12, fontWeight: 600, color: 'var(--red-text)' }}>
               {uploadError}
             </p>
           ) : null}

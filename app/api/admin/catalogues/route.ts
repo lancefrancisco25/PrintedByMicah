@@ -74,7 +74,9 @@ export async function POST(request: Request) {
     const { data, error } = await admin
       .from('catalogues')
       .insert(parsed.data)
-      .select('*')
+      .select(
+        'catalogue_id, catalogue_code, catalogue_name, catalogue_description, banner_image, is_active, created_at'
+      )
       .single();
 
     if (error) {
@@ -136,7 +138,9 @@ export async function PATCH(request: Request) {
       .from('catalogues')
       .update(updates)
       .eq('catalogue_id', catalogue_id)
-      .select('*')
+      .select(
+        'catalogue_id, catalogue_code, catalogue_name, catalogue_description, banner_image, is_active, created_at'
+      )
       .single();
 
     if (error) {

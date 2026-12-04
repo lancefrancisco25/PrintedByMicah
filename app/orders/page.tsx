@@ -8,13 +8,14 @@ import {
   type HydratedOrderItem,
 } from '@/components/OrdersClient';
 import { getAuthenticatedCustomer } from '@/lib/auth';
+import { createClient } from '@/lib/supabase/server';
+import type { OrderStatus } from '@/types/database';
 
 export const metadata: Metadata = {
   title: 'My Orders & Tracking',
-  description: 'Track your PrintedByMicah order status, submit GCash/Bank payment references, and copy courier tracking.',
+  description:
+    'Track your PrintedByMicah order status, submit GCash/Bank payment references, and copy courier tracking.',
 };
-import { createClient } from '@/lib/supabase/server';
-import type { OrderStatus } from '@/types/database';
 
 async function loadCustomerOrders(
   customerId: number
@@ -23,7 +24,9 @@ async function loadCustomerOrders(
 
   const { data: orders } = await supabase
     .from('orders')
-    .select('*')
+    .select(
+      'order_id, order_number, order_status, discount_amount, total_amount, payment_due_at, created_at'
+    )
     .eq('customer_id', customerId)
     .order('created_at', { ascending: false });
 
@@ -33,9 +36,24 @@ async function loadCustomerOrders(
 
   const [{ data: orderItems }, { data: shipments }, { data: payments }] =
     await Promise.all([
-      supabase.from('order_items').select('*').in('order_id', orderIds),
-      supabase.from('shipments').select('*').in('order_id', orderIds),
-      supabase.from('payments').select('*').in('order_id', orderIds),
+      supabase
+        .from('order_items')
+        .select(
+          'order_item_id, order_id, material_id, front_design_id, back_design_id, quantity, unit_price, back_design_fee, subtotal'
+        )
+        .in('order_id', orderIds),
+      supabase
+        .from('shipments')
+        .select(
+          'shipment_id, order_id, recipient_name, recipient_phone, shipping_address, map_pin_or_notes, courier, tracking_code, tracking_url, shipping_fee, shipped_at'
+        )
+        .in('order_id', orderIds),
+      supabase
+        .from('payments')
+        .select(
+          'payment_id, order_id, payment_method, amount_paid, reference_number, payment_status, paid_at'
+        )
+        .in('order_id', orderIds),
     ]);
 
   const materialIds = [
@@ -53,10 +71,16 @@ async function loadCustomerOrders(
 
   const [{ data: materials }, { data: designs }] = await Promise.all([
     materialIds.length > 0
-      ? supabase.from('materials').select('*').in('material_id', materialIds)
+      ? supabase
+          .from('materials')
+          .select('material_id, merch_type_id, size, color')
+          .in('material_id', materialIds)
       : Promise.resolve({ data: [] }),
     designIds.length > 0
-      ? supabase.from('designs').select('*').in('design_id', designIds)
+      ? supabase
+          .from('designs')
+          .select('design_id, design_code, design_name')
+          .in('design_id', designIds)
       : Promise.resolve({ data: [] }),
   ]);
 
@@ -67,7 +91,7 @@ async function loadCustomerOrders(
     merchTypeIds.length > 0
       ? await supabase
           .from('merch_types')
-          .select('*')
+          .select('merch_type_id, merch_name, requires_size_color')
           .in('merch_type_id', merchTypeIds)
       : { data: [] };
 
@@ -161,13 +185,9 @@ export default function OrdersPage({
   searchParams: Promise<{ placed?: string; notice?: string }>;
 }) {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+    <section className="container-md page-section">
       <Suspense
-        fallback={
-          <div className="rounded-2xl border border-black bg-white p-12 text-center font-heading text-base font-bold text-black">
-            Loading your orders...
-          </div>
-        }
+        fallback={<div className="loading-box">Loading your orders...</div>}
       >
         <OrdersContent searchParams={searchParams} />
       </Suspense>

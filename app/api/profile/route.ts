@@ -46,7 +46,9 @@ export async function PATCH(request: Request) {
         default_address: parsed.data.default_address,
       })
       .eq('auth_user_id', user.id)
-      .select('*')
+      .select(
+        'customer_id, auth_user_id, google_id, full_name, email, phone_number, default_address, role, created_at'
+      )
       .single();
 
     if (error) {

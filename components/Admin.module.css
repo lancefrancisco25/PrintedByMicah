@@ -1,0 +1,235 @@
+/* Shared styles for Admin Portal (Queue, Order Detail, Inventory, Uploads) */
+
+.shellHeader {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--black);
+  padding-bottom: 24px;
+  margin-bottom: 32px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.stackLg {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* KPI Cards */
+.kpiGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.kpiCard {
+  border: 1px solid var(--black);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.kpiCream { background-color: var(--cream); }
+.kpiPink { background-color: rgba(250, 152, 165, 0.65); }
+.kpiBlue { background-color: rgba(173, 208, 228, 0.65); }
+.kpiWhite { background-color: var(--white); display: block; transition: background-color 0.15s ease; }
+.kpiWhite:hover { background-color: var(--cream); }
+
+.kpiNum {
+  margin-top: 8px;
+  font-family: var(--font-title);
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--black);
+}
+
+/* Two-column layouts */
+.detailGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.threeCol {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.fiveFilterGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  border: 1px solid var(--black);
+  border-radius: 16px;
+  background-color: var(--white);
+  padding: 16px;
+}
+
+.filterRow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--black);
+  border-radius: 16px;
+  background-color: var(--white);
+  padding: 16px;
+}
+
+/* Inline forms inside Admin */
+.inlineFormRow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.paymentListCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--black);
+  border-radius: 12px;
+  background-color: var(--cream);
+  padding: 16px;
+}
+
+/* Selection cards in Inventory tab */
+.selThumb {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  border: 1px solid var(--black);
+}
+
+.thumbPad {
+  padding: 4px;
+}
+
+/* Stock input */
+.stockInput {
+  width: 96px;
+  height: 36px;
+  border: 1px solid var(--black);
+  border-radius: 12px;
+  background-color: var(--cream);
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--black);
+}
+
+.stockLow {
+  background-color: rgba(250, 152, 165, 0.45);
+}
+
+/* Cloudinary upload widget */
+.uploadRow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.uploadFields {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.uploadControls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pillSelect {
+  height: 40px;
+  border: 1px solid var(--black);
+  border-radius: 9999px;
+  background-color: var(--cream);
+  padding: 0 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--black);
+}
+
+.rowBetween {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.closeIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border: 1px solid var(--black);
+  border-radius: 9999px;
+  background-color: var(--white);
+}
+
+@media (min-width: 640px) {
+  .shellHeader {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+
+  .kpiGrid,
+  .twoCol,
+  .fiveFilterGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .threeCol {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .filterRow,
+  .inlineFormRow,
+  .paymentListCard,
+  .uploadRow,
+  .uploadControls {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .inlineFormRow {
+    align-items: flex-end;
+  }
+}
+
+@media (min-width: 1024px) {
+  .kpiGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .detailGrid {
+    grid-template-columns: 7fr 5fr;
+  }
+
+  .fiveFilterGrid {
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+  }
+
+  .threeColLg {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

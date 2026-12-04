@@ -58,20 +58,23 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${quicksand.variable} ${inter.variable} h-full antialiased`}
-    >
-      <body className="flex min-h-full flex-col bg-[#FFF9F3] font-sans text-black">
+    <html lang="en" className={`${quicksand.variable} ${inter.variable}`}>
+      <body>
         <AnnouncementBar />
         <Suspense
           fallback={
-            <header className="sticky top-0 z-40 h-16 w-full border-b border-black bg-[#FFF9F3]" />
+            <header
+              style={{
+                height: '64px',
+                borderBottom: '1px solid #000',
+                backgroundColor: '#FFF9F3',
+              }}
+            />
           }
         >
           <Navbar />
         </Suspense>
-        <main className="flex-1">{children}</main>
+        <main className="main-content">{children}</main>
         <Footer />
       </body>
     </html>

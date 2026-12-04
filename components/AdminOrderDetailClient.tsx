@@ -7,7 +7,8 @@ import { Check, ExternalLink, Truck, XCircle } from 'lucide-react';
 import { formatShortDesignCode } from '@/components/SelectionConfiguratorPanel';
 import type { AdminOrderDetail } from '@/lib/admin-queries';
 import { formatPeso } from '@/lib/queries';
-import { cn } from 'cn';
+import { joinClasses } from '@/lib/utils';
+import styles from './Admin.module.css';
 
 function formatManila(iso: string | null): string {
   if (!iso) return '—';
@@ -209,20 +210,15 @@ export function AdminOrderDetailClient({
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/admin"
-          className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-4 py-1.5 font-heading text-xs font-bold text-black hover:bg-[#FFF9F3]"
-        >
+    <div className={styles.stack}>
+      <div className={styles.rowBetween}>
+        <Link href="/admin" className="btn btn-white btn-sm">
           ← Back to Order Queue
         </Link>
         <span
-          className={cn(
-            'rounded-full border border-black px-3.5 py-1 font-heading text-xs font-bold text-black',
-            order.order_status === 'Pending Payment'
-              ? 'bg-[#FA98A5]'
-              : 'bg-[#ADD0E4]'
+          className={joinClasses(
+            'badge',
+            order.order_status === 'Pending Payment' ? 'badge-pink' : 'badge-blue'
           )}
         >
           {order.order_status}
@@ -230,44 +226,40 @@ export function AdminOrderDetailClient({
       </div>
 
       {errorMsg ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-black bg-[#FA98A5]/55 px-4 py-3 text-sm font-semibold text-black"
-        >
+        <div role="alert" className="alert-error">
           {errorMsg}
         </div>
       ) : null}
 
       {successMsg ? (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-xl border border-black bg-[#ADD0E4]/65 px-4 py-3 text-sm font-semibold text-black"
-        >
-          <Check className="h-4 w-4 shrink-0" />
+        <div role="status" className="alert-info">
+          <Check size={16} style={{ flexShrink: 0 }} />
           <span>{successMsg}</span>
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left Column: Workflow Controls */}
-        <div className="space-y-6 lg:col-span-7">
-          {/* Header Summary */}
-          <div className="rounded-2xl border border-black bg-white p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className={styles.detailGrid}>
+        {/* Left: Workflow Steps */}
+        <div className={styles.stack}>
+          {/* Summary */}
+          <div className="card card-padded">
+            <div className={styles.rowBetween} style={{ alignItems: 'flex-start' }}>
               <div>
-                <h2 className="font-heading text-2xl font-bold text-black">
+                <h2 style={{ fontSize: 24, fontWeight: 700 }}>
                   {order.order_number}
                 </h2>
-                <p className="mt-1 text-xs text-[#3F3F46]">
+                <p style={{ marginTop: 4, fontSize: 12, color: 'var(--gray-text)' }}>
                   Placed {formatManila(order.created_at)}
                   {order.payment_due_at
                     ? ` • Payment Due ${formatManila(order.payment_due_at)}`
                     : ''}
                 </p>
               </div>
-              <div className="text-left sm:text-right">
-                <p className="text-xs text-[#3F3F46]">Order Total</p>
-                <p className="font-heading text-2xl font-bold text-black">
+              <div>
+                <p style={{ fontSize: 12, color: 'var(--gray-text)' }}>
+                  Order Total
+                </p>
+                <p style={{ fontFamily: 'var(--font-title)', fontSize: 24, fontWeight: 700 }}>
                   {formatPeso(order.total_amount)}
                 </p>
               </div>
@@ -275,30 +267,22 @@ export function AdminOrderDetailClient({
           </div>
 
           {/* Step 2: Quote Shipping */}
-          <form
-            onSubmit={handleQuoteShipping}
-            className="space-y-4 rounded-2xl border border-black bg-white p-6"
-          >
-            <div className="flex items-center justify-between gap-2">
+          <form onSubmit={handleQuoteShipping} className="card card-padded form-stack">
+            <div className={styles.rowBetween}>
               <div>
-                <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-3 py-0.5 font-heading text-[11px] font-bold text-black uppercase">
-                  Step 2 • Quote Shipping
-                </span>
-                <h3 className="mt-2 font-heading text-lg font-bold text-black">
+                <span className="badge badge-blue">Step 2 • Quote Shipping</span>
+                <h3 style={{ marginTop: 8, fontSize: 18, fontWeight: 700 }}>
                   Courier: {order.shipment?.courier ?? '—'}
                 </h3>
               </div>
-              <span className="text-xs font-semibold text-[#3F3F46]">
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-text)' }}>
                 Items: {formatPeso(itemsSubtotal)}
               </span>
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <div className="flex-1">
-                <label
-                  htmlFor="admin-shipping-fee"
-                  className="mb-1.5 block font-heading text-xs font-bold text-black uppercase"
-                >
+            <div className={styles.inlineFormRow}>
+              <div style={{ flex: 1 }}>
+                <label htmlFor="admin-shipping-fee" className="form-label">
                   Shipping Fee (₱)
                 </label>
                 <input
@@ -309,13 +293,14 @@ export function AdminOrderDetailClient({
                   disabled={!canQuoteShipping || busyAction !== null}
                   value={shippingFeeInput}
                   onChange={(e) => setShippingFeeInput(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-black bg-[#FFF9F3] px-3.5 text-sm text-black focus:bg-white focus:outline-2 focus:outline-black disabled:opacity-50"
+                  className="form-input"
                 />
               </div>
               <button
                 type="submit"
                 disabled={!canQuoteShipping || busyAction !== null}
-                className="h-11 rounded-full border border-black bg-[#FA98A5] px-6 font-heading text-xs font-bold text-black hover:bg-[#FA98A5]/80 disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm"
+                className="btn btn-pink btn-sm"
+                style={{ height: 42, padding: '0 22px' }}
               >
                 {busyAction === 'quote_shipping'
                   ? 'Saving...'
@@ -324,53 +309,48 @@ export function AdminOrderDetailClient({
             </div>
           </form>
 
-          {/* Step 3: Verify Cashless Payment */}
-          <div className="space-y-4 rounded-2xl border border-black bg-white p-6">
+          {/* Step 3: Verify Payment */}
+          <div className="card card-padded form-stack">
             <div>
-              <span className="inline-block rounded-full border border-black bg-[#FA98A5] px-3 py-0.5 font-heading text-[11px] font-bold text-black uppercase">
-                Step 3 • Verify Payment
-              </span>
-              <h3 className="mt-2 font-heading text-lg font-bold text-black">
+              <span className="badge badge-pink">Step 3 • Verify Payment</span>
+              <h3 style={{ marginTop: 8, fontSize: 18, fontWeight: 700 }}>
                 Submitted GCash / Bank Transfer References
               </h3>
             </div>
 
             {order.payments.length === 0 ? (
-              <p className="rounded-xl border border-black/15 bg-[#FFF9F3] p-4 text-xs text-[#3F3F46]">
+              <p className="card-cream" style={{ padding: 16, fontSize: 12, color: 'var(--gray-text)' }}>
                 No payment reference submitted by the customer yet.
               </p>
             ) : (
-              <ul className="space-y-3">
+              <ul style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {order.payments.map((pay) => (
-                  <li
-                    key={pay.payment_id}
-                    className="flex flex-col justify-between gap-3 rounded-xl border border-black bg-[#FFF9F3] p-4 sm:flex-row sm:items-center"
-                  >
-                    <div className="space-y-0.5 text-xs">
-                      <p className="font-heading text-sm font-bold text-black">
+                  <li key={pay.payment_id} className={styles.paymentListCard}>
+                    <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <p style={{ fontFamily: 'var(--font-title)', fontSize: 14, fontWeight: 700 }}>
                         {pay.payment_method} • {formatPeso(Number(pay.amount_paid))}
                       </p>
                       <p>
                         Ref:{' '}
-                        <code className="rounded bg-white px-1.5 py-0.5 font-mono font-bold text-black">
+                        <code className="code-text" style={{ backgroundColor: 'var(--white)', padding: '2px 6px', borderRadius: 4 }}>
                           {pay.reference_number}
                         </code>
                       </p>
-                      <p className="text-[#3F3F46]">
+                      <p style={{ color: 'var(--gray-text)' }}>
                         Status: <strong>{pay.payment_status}</strong>
                         {pay.paid_at ? ` • Verified ${formatManila(pay.paid_at)}` : ''}
                       </p>
                     </div>
 
                     {pay.payment_status === 'Pending' ? (
-                      <div className="flex flex-wrap gap-2">
+                      <div className="btn-row" style={{ gap: 8 }}>
                         <button
                           type="button"
                           disabled={busyAction !== null}
                           onClick={() =>
                             handleVerifyPayment(pay.payment_id, 'Paid')
                           }
-                          className="rounded-full border border-black bg-[#ADD0E4] px-4 py-1.5 font-heading text-xs font-bold text-black hover:bg-[#ADD0E4]/80 disabled:opacity-50"
+                          className="btn btn-blue btn-sm"
                         >
                           Mark Paid (→ Queued)
                         </button>
@@ -380,7 +360,7 @@ export function AdminOrderDetailClient({
                           onClick={() =>
                             handleVerifyPayment(pay.payment_id, 'Failed')
                           }
-                          className="rounded-full border border-black bg-white px-4 py-1.5 font-heading text-xs font-bold text-black hover:bg-[#FA98A5]/45 disabled:opacity-50"
+                          className="btn btn-white btn-sm"
                         >
                           Mark Failed
                         </button>
@@ -393,50 +373,51 @@ export function AdminOrderDetailClient({
           </div>
 
           {/* Step 4: Production & Dispatch */}
-          <div className="space-y-4 rounded-2xl border border-black bg-white p-6">
+          <div className="card card-padded form-stack">
             <div>
-              <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-3 py-0.5 font-heading text-[11px] font-bold text-black uppercase">
+              <span className="badge badge-blue">
                 Step 4 • Production &amp; Dispatch
               </span>
-              <h3 className="mt-2 font-heading text-lg font-bold text-black">
+              <h3 style={{ marginTop: 8, fontSize: 18, fontWeight: 700 }}>
                 Fulfillment Controls
               </h3>
             </div>
 
             {order.order_status === 'Queued' ? (
-              <button
-                type="button"
-                disabled={busyAction !== null}
-                onClick={() => handleAdvanceStatus('In Production')}
-                className="rounded-full border border-black bg-[#FA98A5] px-6 py-3 font-heading text-sm font-bold text-black hover:bg-[#FA98A5]/80 disabled:opacity-50"
-              >
-                Start Production (Queued → In Production) →
-              </button>
+              <div>
+                <button
+                  type="button"
+                  disabled={busyAction !== null}
+                  onClick={() => handleAdvanceStatus('In Production')}
+                  className="btn btn-pink"
+                >
+                  Start Production (Queued → In Production) →
+                </button>
+              </div>
             ) : null}
 
             {order.order_status === 'In Production' ? (
-              <button
-                type="button"
-                disabled={busyAction !== null}
-                onClick={() => handleAdvanceStatus('Ready')}
-                className="rounded-full border border-black bg-[#FA98A5] px-6 py-3 font-heading text-sm font-bold text-black hover:bg-[#FA98A5]/80 disabled:opacity-50"
-              >
-                Finish Packing (In Production → Ready) →
-              </button>
+              <div>
+                <button
+                  type="button"
+                  disabled={busyAction !== null}
+                  onClick={() => handleAdvanceStatus('Ready')}
+                  className="btn btn-pink"
+                >
+                  Finish Packing (In Production → Ready) →
+                </button>
+              </div>
             ) : null}
 
             {order.order_status === 'Ready' ? (
-              <div className="space-y-4 rounded-xl border border-black bg-[#FFF9F3] p-4">
-                <p className="text-xs font-semibold text-black">
+              <div className="card-cream form-stack" style={{ padding: 16 }}>
+                <p style={{ fontSize: 12, fontWeight: 600 }}>
                   Enter at least a Tracking Code or a Tracking URL to mark
                   Shipped:
                 </p>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className={styles.twoCol}>
                   <div>
-                    <label
-                      htmlFor="admin-tracking-code"
-                      className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                    >
+                    <label htmlFor="admin-tracking-code" className="form-label">
                       Tracking Code / AWB
                     </label>
                     <input
@@ -445,14 +426,12 @@ export function AdminOrderDetailClient({
                       value={trackingCode}
                       onChange={(e) => setTrackingCode(e.target.value)}
                       placeholder="e.g. JNT-90881234"
-                      className="h-10 w-full rounded-xl border border-black bg-white px-3 text-sm text-black focus:outline-2 focus:outline-black"
+                      className="form-input form-input-white"
+                      style={{ height: 40 }}
                     />
                   </div>
                   <div>
-                    <label
-                      htmlFor="admin-tracking-url"
-                      className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                    >
+                    <label htmlFor="admin-tracking-url" className="form-label">
                       Tracking URL
                     </label>
                     <input
@@ -461,32 +440,42 @@ export function AdminOrderDetailClient({
                       value={trackingUrl}
                       onChange={(e) => setTrackingUrl(e.target.value)}
                       placeholder="https://www.jtexpress.ph/..."
-                      className="h-10 w-full rounded-xl border border-black bg-white px-3 text-sm text-black focus:outline-2 focus:outline-black"
+                      className="form-input form-input-white"
+                      style={{ height: 40 }}
                     />
                   </div>
                 </div>
-                <button
-                  type="button"
-                  disabled={busyAction !== null}
-                  onClick={() => handleAdvanceStatus('Shipped')}
-                  className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-2.5 font-heading text-sm font-bold text-black hover:bg-[#FA98A5]/80 disabled:opacity-50"
-                >
-                  <Truck className="h-4 w-4" />
-                  <span>Dispatch &amp; Mark Shipped →</span>
-                </button>
+                <div>
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={() => handleAdvanceStatus('Shipped')}
+                    className="btn btn-pink btn-sm"
+                  >
+                    <Truck size={16} />
+                    <span>Dispatch &amp; Mark Shipped →</span>
+                  </button>
+                </div>
               </div>
             ) : null}
 
             {order.order_status === 'Shipped' ? (
-              <div className="space-y-3">
-                <div className="rounded-xl border border-black bg-[#ADD0E4]/45 p-4 text-xs">
-                  <p className="font-bold text-black">
+              <div className={styles.stack} style={{ gap: 12 }}>
+                <div
+                  className="card"
+                  style={{
+                    backgroundColor: 'rgba(173, 208, 228, 0.45)',
+                    padding: 16,
+                    fontSize: 12,
+                  }}
+                >
+                  <p style={{ fontWeight: 700 }}>
                     Shipped at {formatManila(order.shipment?.shipped_at ?? null)}
                   </p>
                   {order.shipment?.tracking_code ? (
-                    <p className="mt-1">
+                    <p style={{ marginTop: 4 }}>
                       Tracking Code:{' '}
-                      <code className="rounded bg-white px-1.5 py-0.5 font-mono font-bold">
+                      <code className="code-text" style={{ backgroundColor: 'var(--white)', padding: '2px 6px', borderRadius: 4 }}>
                         {order.shipment.tracking_code}
                       </code>
                     </p>
@@ -496,110 +485,113 @@ export function AdminOrderDetailClient({
                       href={order.shipment.tracking_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-2 inline-flex items-center gap-1 font-bold underline"
+                      className="text-link"
+                      style={{ marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12 }}
                     >
                       <span>Open Courier Tracking</span>
-                      <ExternalLink className="h-3 w-3" />
+                      <ExternalLink size={12} />
                     </a>
                   ) : null}
                 </div>
-                <button
-                  type="button"
-                  disabled={busyAction !== null}
-                  onClick={() => handleAdvanceStatus('Completed')}
-                  className="rounded-full border border-black bg-[#FA98A5] px-6 py-2.5 font-heading text-sm font-bold text-black hover:bg-[#FA98A5]/80 disabled:opacity-50"
-                >
-                  Mark Completed →
-                </button>
+                <div>
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={() => handleAdvanceStatus('Completed')}
+                    className="btn btn-pink btn-sm"
+                  >
+                    Mark Completed →
+                  </button>
+                </div>
               </div>
             ) : null}
 
             {order.order_status === 'Completed' ? (
-              <p className="text-sm font-semibold text-black">
-                Order completed.
-              </p>
+              <p style={{ fontSize: 14, fontWeight: 600 }}>Order completed.</p>
             ) : null}
 
             {order.order_status === 'Cancelled' ? (
-              <div className="flex items-center gap-2 text-sm font-bold text-black">
-                <XCircle className="h-4 w-4" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 700 }}>
+                <XCircle size={16} />
                 <span>Order cancelled and blank stock restored.</span>
               </div>
             ) : null}
 
             {(order.order_status === 'Awaiting Shipping Fee' ||
               order.order_status === 'Pending Payment') ? (
-              <p className="text-xs text-[#3F3F46]">
+              <p className="muted-text" style={{ fontSize: 12 }}>
                 Production actions unlock after payment is verified (status:{' '}
                 <strong>Queued</strong>).
               </p>
             ) : null}
           </div>
 
-          {/* Cancel Order Before In Production */}
+          {/* Cancel Order */}
           {canCancel ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black bg-[#FFF9F3] p-5">
-              <div>
-                <p className="font-heading text-sm font-bold text-black">
-                  Cancel &amp; Restock Blanks
-                </p>
-                <p className="text-xs text-[#3F3F46]">
-                  Allowed before In Production. Restores all deducted blank
-                  material stock atomically.
-                </p>
-              </div>
-
-              {confirmCancel ? (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={busyAction !== null}
-                    onClick={handleCancelOrder}
-                    className="rounded-full border border-black bg-[#FA98A5] px-4 py-2 font-heading text-xs font-bold text-black"
-                  >
-                    {busyAction === 'cancel_order'
-                      ? 'Cancelling...'
-                      : 'Confirm Cancel'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmCancel(false)}
-                    className="rounded-full border border-black bg-white px-4 py-2 font-heading text-xs font-bold text-black"
-                  >
-                    Keep
-                  </button>
+            <div className="card-cream card-padded">
+              <div className={styles.rowBetween}>
+                <div>
+                  <p style={{ fontFamily: 'var(--font-title)', fontSize: 14, fontWeight: 700 }}>
+                    Cancel &amp; Restock Blanks
+                  </p>
+                  <p className="muted-text" style={{ fontSize: 12 }}>
+                    Allowed before In Production. Restores all deducted blank
+                    stock.
+                  </p>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmCancel(true)}
-                  className="rounded-full border border-black bg-white px-4 py-2 font-heading text-xs font-bold text-black hover:bg-[#FA98A5]/50"
-                >
-                  Cancel Order
-                </button>
-              )}
+
+                {confirmCancel ? (
+                  <div className="btn-row" style={{ gap: 8 }}>
+                    <button
+                      type="button"
+                      disabled={busyAction !== null}
+                      onClick={handleCancelOrder}
+                      className="btn btn-pink btn-sm"
+                    >
+                      {busyAction === 'cancel_order'
+                        ? 'Cancelling...'
+                        : 'Confirm Cancel'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmCancel(false)}
+                      className="btn btn-white btn-sm"
+                    >
+                      Keep
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmCancel(true)}
+                    className="btn btn-white btn-sm"
+                  >
+                    Cancel Order
+                  </button>
+                )}
+              </div>
             </div>
           ) : null}
         </div>
 
-        {/* Right Column: Customer, Delivery & Items */}
-        <div className="space-y-6 lg:col-span-5">
-          <div className="space-y-3 rounded-2xl border border-black bg-white p-6">
-            <h3 className="font-heading text-sm font-bold tracking-wider text-black uppercase">
+        {/* Right: Customer, Delivery & Items */}
+        <div className={styles.stack}>
+          <div className="card card-padded form-stack" style={{ gap: 12 }}>
+            <h3 className="eyebrow" style={{ color: 'var(--black)' }}>
               Customer &amp; Delivery
             </h3>
             {order.shipment ? (
-              <div className="space-y-1.5 text-sm text-[#3F3F46]">
-                <p className="font-bold text-black">
+              <div style={{ fontSize: 14, color: 'var(--gray-text)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <p style={{ fontWeight: 700, color: 'var(--black)' }}>
                   {order.shipment.recipient_name} •{' '}
                   {order.shipment.recipient_phone}
                 </p>
-                <p className="text-xs">{order.customer?.email}</p>
-                <p className="pt-1 text-black">
+                <p style={{ fontSize: 12 }}>{order.customer?.email}</p>
+                <p style={{ paddingTop: 4, color: 'var(--black)' }}>
                   {order.shipment.shipping_address}
                 </p>
                 {order.shipment.map_pin_or_notes ? (
-                  <p className="rounded-lg border border-black/15 bg-[#FFF9F3] p-2.5 text-xs text-black">
+                  <p className="card-cream" style={{ padding: 10, fontSize: 12, color: 'var(--black)' }}>
                     <strong>Notes:</strong> {order.shipment.map_pin_or_notes}
                   </p>
                 ) : null}
@@ -607,22 +599,30 @@ export function AdminOrderDetailClient({
             ) : null}
           </div>
 
-          <div className="space-y-3 rounded-2xl border border-black bg-white p-6">
-            <h3 className="font-heading text-sm font-bold tracking-wider text-black uppercase">
+          <div className="card card-padded form-stack" style={{ gap: 12 }}>
+            <h3 className="eyebrow" style={{ color: 'var(--black)' }}>
               Order Items ({order.items.length})
             </h3>
-            <ul className="divide-y divide-black/15">
+            <ul>
               {order.items.map((item) => (
                 <li
                   key={item.order_item_id}
-                  className="flex items-start justify-between gap-3 py-3 text-sm"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    padding: '12px 0',
+                    borderBottom: '1px solid var(--border-light)',
+                    fontSize: 14,
+                  }}
                 >
                   <div>
-                    <p className="font-heading font-bold text-black">
+                    <p style={{ fontFamily: 'var(--font-title)', fontWeight: 700 }}>
                       {formatShortDesignCode(item.front_design_code)} •{' '}
                       {item.merch_name} × {item.quantity}
                     </p>
-                    <p className="text-xs text-[#3F3F46]">
+                    <p style={{ fontSize: 12, color: 'var(--gray-text)' }}>
                       {item.requires_size_color
                         ? `${item.size} / ${item.color}`
                         : 'Standard'}
@@ -631,26 +631,32 @@ export function AdminOrderDetailClient({
                         : ''}
                     </p>
                   </div>
-                  <span className="font-bold text-black">
-                    {formatPeso(item.subtotal)}
-                  </span>
+                  <strong>{formatPeso(item.subtotal)}</strong>
                 </li>
               ))}
             </ul>
-            <div className="space-y-1 border-t border-black/15 pt-3 text-xs">
-              <div className="flex justify-between text-[#3F3F46]">
+            <div style={{ paddingTop: 4, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
+              <div className={styles.rowBetween} style={{ color: 'var(--gray-text)' }}>
                 <span>Items Subtotal</span>
-                <span className="font-semibold text-black">
+                <strong style={{ color: 'var(--black)' }}>
                   {formatPeso(itemsSubtotal)}
-                </span>
+                </strong>
               </div>
-              <div className="flex justify-between text-[#3F3F46]">
+              <div className={styles.rowBetween} style={{ color: 'var(--gray-text)' }}>
                 <span>Shipping Fee</span>
-                <span className="font-semibold text-black">
+                <strong style={{ color: 'var(--black)' }}>
                   {formatPeso(Number(order.shipment?.shipping_fee ?? 0))}
-                </span>
+                </strong>
               </div>
-              <div className="flex justify-between pt-1 font-heading text-base font-bold text-black">
+              <div
+                className={styles.rowBetween}
+                style={{
+                  paddingTop: 4,
+                  fontFamily: 'var(--font-title)',
+                  fontSize: 16,
+                  fontWeight: 700,
+                }}
+              >
                 <span>Total</span>
                 <span>{formatPeso(order.total_amount)}</span>
               </div>

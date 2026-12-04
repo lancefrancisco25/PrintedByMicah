@@ -1,55 +1,56 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { CataloguesExplorerClient } from '@/components/CataloguesExplorerClient';
-import { getCataloguesExplorerData } from '@/lib/queries';
+import { getCataloguesExplorerData } from '@/lib/store-queries';
 
 export const metadata: Metadata = {
   title: 'Shop UAAP Designs',
   description:
     'Pick any ADMU, DLSU, UP, or UST player sheet and order custom stickers, magnets, keyrings, or tops.',
+  openGraph: {
+    title: 'Shop UAAP Designs | PrintedByMicah',
+    description:
+      'Pick any ADMU, DLSU, UP, or UST player sheet and order custom stickers, magnets, keyrings, or tops.',
+  },
 };
 
 async function CataloguesContent() {
   const {
     catalogues,
     selections,
-    designs,
     merchTypes,
-    materials,
-    variations,
+    genericCatalogueIds,
     dbError,
   } = await getCataloguesExplorerData();
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className="mb-8 border-b border-black pb-6">
-        <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
-          UAAP Season 89 Collection
-        </p>
-        <h1 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-          Shop UAAP Catalogues
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#3F3F46] sm:text-base">
-          Pick a school or search a player name below to preview their designs
-          and order stickers, magnets, keyrings, or tops.
-        </p>
+    <div className="container page-section">
+      <div className="page-header">
+        <div>
+          <p className="eyebrow">UAAP Season 89 Collection</p>
+          <h1 className="page-title">Shop UAAP Catalogues</h1>
+          <p className="lead-text">
+            Pick a school or search a player name below to preview their designs
+            and order stickers, magnets, keyrings, or tops.
+          </p>
+        </div>
       </div>
 
       {dbError ? (
-        <div className="rounded-2xl border border-black bg-white p-8 text-center">
-          <p className="font-heading text-lg font-bold text-black">
+        <div className="card card-center">
+          <p style={{ fontFamily: 'var(--font-title)', fontSize: 18, fontWeight: 700 }}>
             We couldn&apos;t load the shop right now
           </p>
-          <p className="mt-2 text-sm text-[#3F3F46]">{dbError}</p>
+          <p className="muted-text" style={{ marginTop: 8 }}>
+            {dbError}
+          </p>
         </div>
       ) : (
         <CataloguesExplorerClient
           catalogues={catalogues}
           selections={selections}
-          designs={designs}
           merchTypes={merchTypes}
-          materials={materials}
-          variations={variations}
+          genericCatalogueIds={genericCatalogueIds}
         />
       )}
     </div>
@@ -60,8 +61,8 @@ export default function CataloguesPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-7xl px-4 py-16 text-center font-heading text-base font-bold text-black">
-          Loading UAAP catalogues...
+        <div className="container page-section">
+          <div className="loading-box">Loading UAAP catalogues...</div>
         </div>
       }
     >

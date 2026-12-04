@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
-import { getDesignRedirectTarget } from '@/lib/queries';
+import { getDesignRedirectTarget } from '@/lib/store-queries';
 
 async function CustomizeRedirect({
   params,
@@ -31,8 +31,8 @@ export default function CustomizeDesignPage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-4xl px-4 py-16 text-center font-heading text-base font-bold text-black">
-          Opening catalogue...
+        <div className="container-sm page-section">
+          <div className="loading-box">Opening catalogue...</div>
         </div>
       }
     >

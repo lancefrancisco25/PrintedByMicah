@@ -60,7 +60,9 @@ export async function PATCH(request: Request) {
         is_active: parsed.data.is_active,
       })
       .eq('merch_type_id', parsed.data.merch_type_id)
-      .select('*')
+      .select(
+        'merch_type_id, merch_code, merch_name, category, base_price, requires_size_color, allows_back_design, back_design_fee, is_active'
+      )
       .single();
 
     if (error) {

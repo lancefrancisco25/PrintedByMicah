@@ -42,7 +42,7 @@ next-env.d.ts
 
 # image assets & large source PDFs
 /public/images/designs
-/input_pdfs
+/project-extras/input_pdfs
 
 # python cache
 __pycache__/

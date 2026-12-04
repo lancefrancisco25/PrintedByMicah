@@ -9,8 +9,9 @@ import type {
   AdminMaterialWithMerch,
 } from '@/lib/admin-queries';
 import { formatPeso, getSchoolShortTag } from '@/lib/queries';
+import { joinClasses } from '@/lib/utils';
 import type { Database } from '@/types/database';
-import { cn } from 'cn';
+import styles from './Admin.module.css';
 
 type CatalogueRow = Database['public']['Tables']['catalogues']['Row'];
 type SelectionRow = Database['public']['Tables']['selections']['Row'];
@@ -220,7 +221,6 @@ export function AdminInventoryClient({
     setFeedback(null);
   }
 
-  // ---- Material Stock Handler ----
   async function handleSaveMaterialStock(mat: AdminMaterialWithMerch) {
     clearAlerts();
     const parsedStock = Number(stockDrafts[mat.material_id] ?? mat.stock);
@@ -258,7 +258,6 @@ export function AdminInventoryClient({
     }
   }
 
-  // ---- Catalogue Handlers ----
   async function handleCreateCatalogue(e: React.FormEvent) {
     e.preventDefault();
     clearAlerts();
@@ -370,9 +369,7 @@ export function AdminInventoryClient({
           c.catalogue_id === catalogueId ? { ...c, is_active: nextActive } : c
         )
       );
-      setFeedback(
-        `Catalogue ${nextActive ? 'activated' : 'hidden'} cleanly.`
-      );
+      setFeedback(`Catalogue ${nextActive ? 'activated' : 'hidden'} cleanly.`);
     } catch {
       setErrorMsg('Network error toggling catalogue.');
     } finally {
@@ -380,7 +377,6 @@ export function AdminInventoryClient({
     }
   }
 
-  // ---- Selection Handlers ----
   async function handleCreateSelection(e: React.FormEvent) {
     e.preventDefault();
     clearAlerts();
@@ -495,9 +491,7 @@ export function AdminInventoryClient({
           s.selection_id === selectionId ? { ...s, is_active: nextActive } : s
         )
       );
-      setFeedback(
-        `Selection ${nextActive ? 'activated' : 'hidden'} cleanly.`
-      );
+      setFeedback(`Selection ${nextActive ? 'activated' : 'hidden'} cleanly.`);
     } catch {
       setErrorMsg('Network error toggling selection.');
     } finally {
@@ -505,7 +499,6 @@ export function AdminInventoryClient({
     }
   }
 
-  // ---- Design Handlers ----
   async function handleCreateDesign(e: React.FormEvent) {
     e.preventDefault();
     clearAlerts();
@@ -627,7 +620,6 @@ export function AdminInventoryClient({
     }
   }
 
-  // ---- Merch Type Handler ----
   async function handleSaveMerchType(merch: MerchTypeRow) {
     clearAlerts();
     const draft = merchDrafts[merch.merch_type_id];
@@ -686,9 +678,9 @@ export function AdminInventoryClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className={styles.stack}>
       {/* Sub-navigation Tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div className="btn-row" style={{ gap: 8 }}>
         {(
           [
             ['materials', `Blank Materials (${materials.length})`],
@@ -705,11 +697,9 @@ export function AdminInventoryClient({
               setActiveTab(tabKey);
               clearAlerts();
             }}
-            className={cn(
-              'rounded-full border border-black px-4 py-2 font-heading text-xs font-bold text-black sm:text-sm',
-              activeTab === tabKey
-                ? 'bg-[#FA98A5]'
-                : 'bg-white hover:bg-[#FFF9F3]'
+            className={joinClasses(
+              'pill-tab',
+              activeTab === tabKey ? 'pill-tab-active' : 'btn-white'
             )}
           >
             {label}
@@ -718,45 +708,39 @@ export function AdminInventoryClient({
       </div>
 
       {errorMsg ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-black bg-[#FA98A5]/55 px-4 py-3 text-sm font-semibold text-black"
-        >
+        <div role="alert" className="alert-error">
           {errorMsg}
         </div>
       ) : null}
 
       {feedback ? (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-xl border border-black bg-[#ADD0E4]/65 px-4 py-3 text-sm font-semibold text-black"
-        >
-          <Check className="h-4 w-4 shrink-0" />
+        <div role="status" className="alert-info">
+          <Check size={16} style={{ flexShrink: 0 }} />
           <span>{feedback}</span>
         </div>
       ) : null}
 
-      {/* TAB 1: RAW BLANK MATERIALS (75 ROWS) */}
+      {/* TAB 1: RAW BLANK MATERIALS */}
       {activeTab === 'materials' ? (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-black bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="relative lg:col-span-2">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#3F3F46]" />
+        <div className={styles.stack} style={{ gap: 16 }}>
+          <div className={styles.fiveFilterGrid}>
+            <div className="search-box">
+              <Search className="search-icon" />
               <input
                 type="search"
                 value={matSearch}
                 onChange={(e) => setMatSearch(e.target.value)}
                 placeholder="Search blank name, style, size, color..."
-                className="h-10 w-full rounded-full border border-black bg-[#FFF9F3] pr-8 pl-9 text-sm text-black focus:bg-white focus:outline-2 focus:outline-black"
+                className="search-input"
               />
               {matSearch ? (
                 <button
                   type="button"
                   onClick={() => setMatSearch('')}
                   aria-label="Clear search"
-                  className="absolute top-1/2 right-2.5 -translate-y-1/2"
+                  className="search-clear"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X size={14} />
                 </button>
               ) : null}
             </div>
@@ -765,7 +749,7 @@ export function AdminInventoryClient({
               value={merchFilter}
               onChange={(e) => setMerchFilter(e.target.value)}
               aria-label="Filter by shirt or merch style"
-              className="h-10 rounded-full border border-black bg-[#FFF9F3] px-3 text-xs font-bold text-black"
+              className={styles.pillSelect}
             >
               {merchOptions.map((opt) => (
                 <option key={opt} value={opt}>
@@ -778,7 +762,7 @@ export function AdminInventoryClient({
               value={sizeFilter}
               onChange={(e) => setSizeFilter(e.target.value)}
               aria-label="Filter by size"
-              className="h-10 rounded-full border border-black bg-[#FFF9F3] px-3 text-xs font-bold text-black"
+              className={styles.pillSelect}
             >
               {sizeOptions.map((opt) => (
                 <option key={opt} value={opt}>
@@ -787,12 +771,13 @@ export function AdminInventoryClient({
               ))}
             </select>
 
-            <div className="flex items-center gap-2">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <select
                 value={colorFilter}
                 onChange={(e) => setColorFilter(e.target.value)}
                 aria-label="Filter by color"
-                className="h-10 flex-1 rounded-full border border-black bg-[#FFF9F3] px-3 text-xs font-bold text-black"
+                className={styles.pillSelect}
+                style={{ flex: 1 }}
               >
                 {colorOptions.map((opt) => (
                   <option key={opt} value={opt}>
@@ -804,49 +789,44 @@ export function AdminInventoryClient({
               <button
                 type="button"
                 onClick={() => setLowStockOnly((v) => !v)}
-                className={cn(
-                  'h-10 shrink-0 rounded-full border border-black px-3 font-heading text-xs font-bold text-black',
-                  lowStockOnly ? 'bg-[#FA98A5]' : 'bg-[#FFF9F3]'
+                className={joinClasses(
+                  'pill-tab',
+                  lowStockOnly && 'pill-tab-active'
                 )}
+                style={{ height: 40, flexShrink: 0, padding: '0 12px', fontSize: 12 }}
               >
                 ≤10
               </button>
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-black bg-white">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-black bg-[#FFF9F3] font-heading text-xs font-bold tracking-wider text-black uppercase">
+          <div className="table-card">
+            <div className="table-scroll">
+              <table className="data-table">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3">Blank Material</th>
-                    <th className="px-4 py-3">Style</th>
-                    <th className="px-4 py-3">Size</th>
-                    <th className="px-4 py-3">Color</th>
-                    <th className="px-4 py-3">Stock</th>
-                    <th className="px-4 py-3 text-right">Save</th>
+                    <th>Blank Material</th>
+                    <th>Style</th>
+                    <th>Size</th>
+                    <th>Color</th>
+                    <th>Stock</th>
+                    <th style={{ textAlign: 'right' }}>Save</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/15">
+                <tbody>
                   {filteredMaterials.map((mat) => {
                     const draft =
                       stockDrafts[mat.material_id] ?? String(mat.stock);
                     const dirty = Number(draft) !== mat.stock;
                     return (
-                      <tr key={mat.material_id} className="hover:bg-[#FFF9F3]">
-                        <td className="px-4 py-3 font-medium text-black">
-                          {mat.material_name}
-                        </td>
-                        <td className="px-4 py-3 text-xs font-semibold text-[#3F3F46]">
+                      <tr key={mat.material_id}>
+                        <td style={{ fontWeight: 500 }}>{mat.material_name}</td>
+                        <td style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-text)' }}>
                           {mat.merch_name}
                         </td>
-                        <td className="px-4 py-3 text-xs font-bold text-black">
-                          {mat.size}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-black">
-                          {mat.color}
-                        </td>
-                        <td className="px-4 py-3">
+                        <td style={{ fontSize: 12, fontWeight: 700 }}>{mat.size}</td>
+                        <td style={{ fontSize: 12 }}>{mat.color}</td>
+                        <td>
                           <input
                             type="number"
                             min="0"
@@ -858,20 +838,20 @@ export function AdminInventoryClient({
                               }))
                             }
                             aria-label={`Stock for ${mat.material_name}`}
-                            className={cn(
-                              'h-9 w-24 rounded-xl border border-black px-2.5 text-sm font-bold text-black',
-                              mat.stock <= 10 ? 'bg-[#FA98A5]/45' : 'bg-[#FFF9F3]'
+                            className={joinClasses(
+                              styles.stockInput,
+                              mat.stock <= 10 && styles.stockLow
                             )}
                           />
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td style={{ textAlign: 'right' }}>
                           <button
                             type="button"
                             disabled={
                               !dirty || busyKey === `mat_${mat.material_id}`
                             }
                             onClick={() => handleSaveMaterialStock(mat)}
-                            className="rounded-full border border-black bg-[#ADD0E4] px-3.5 py-1.5 font-heading text-xs font-bold text-black hover:bg-[#FA98A5] disabled:opacity-40"
+                            className="btn btn-blue btn-sm"
                           >
                             {busyKey === `mat_${mat.material_id}`
                               ? 'Saving...'
@@ -888,16 +868,16 @@ export function AdminInventoryClient({
         </div>
       ) : null}
 
-      {/* TAB 2: CATALOGUES (CREATE & EDIT) */}
+      {/* TAB 2: CATALOGUES */}
       {activeTab === 'catalogues' ? (
-        <div className="space-y-5">
-          <div className="flex justify-end">
+        <div className={styles.stack}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <button
               type="button"
               onClick={() => setShowNewCat((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-black bg-[#FA98A5] px-4 py-2 font-heading text-xs font-bold text-black"
+              className="btn btn-pink btn-sm"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus size={14} />
               <span>{showNewCat ? 'Cancel' : 'New Catalogue'}</span>
             </button>
           </div>
@@ -905,17 +885,14 @@ export function AdminInventoryClient({
           {showNewCat ? (
             <form
               onSubmit={handleCreateCatalogue}
-              className="space-y-4 rounded-2xl border border-black bg-white p-5"
+              className="card card-padded form-stack"
             >
-              <h2 className="font-heading text-lg font-bold text-black">
+              <h2 style={{ fontSize: 18, fontWeight: 700 }}>
                 Create New Catalogue
               </h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className={styles.twoCol}>
                 <div>
-                  <label
-                    htmlFor="new-cat-code"
-                    className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                  >
+                  <label htmlFor="new-cat-code" className="form-label">
                     Catalogue Code *
                   </label>
                   <input
@@ -925,14 +902,11 @@ export function AdminInventoryClient({
                     value={newCatCode}
                     onChange={(e) => setNewCatCode(e.target.value)}
                     placeholder="uaap-s89-feu-mbb"
-                    className="h-10 w-full rounded-xl border border-black bg-[#FFF9F3] px-3 text-sm text-black"
+                    className="form-input"
                   />
                 </div>
                 <div>
-                  <label
-                    htmlFor="new-cat-name"
-                    className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                  >
+                  <label htmlFor="new-cat-name" className="form-label">
                     Catalogue Name *
                   </label>
                   <input
@@ -942,15 +916,12 @@ export function AdminInventoryClient({
                     value={newCatName}
                     onChange={(e) => setNewCatName(e.target.value)}
                     placeholder="UAAP S89 FEU Men's Basketball"
-                    className="h-10 w-full rounded-xl border border-black bg-[#FFF9F3] px-3 text-sm text-black"
+                    className="form-input"
                   />
                 </div>
               </div>
               <div>
-                <label
-                  htmlFor="new-cat-desc"
-                  className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                >
+                <label htmlFor="new-cat-desc" className="form-label">
                   Description
                 </label>
                 <textarea
@@ -958,7 +929,7 @@ export function AdminInventoryClient({
                   rows={2}
                   value={newCatDesc}
                   onChange={(e) => setNewCatDesc(e.target.value)}
-                  className="w-full rounded-xl border border-black bg-[#FFF9F3] p-3 text-sm text-black"
+                  className="form-textarea"
                 />
               </div>
               <CloudinaryImageInput
@@ -968,40 +939,39 @@ export function AdminInventoryClient({
                 onChange={setNewCatBanner}
                 folder="printedbymicah/catalogues"
               />
-              <button
-                type="submit"
-                disabled={busyKey === 'create_cat'}
-                className="rounded-full border border-black bg-[#FA98A5] px-5 py-2.5 font-heading text-xs font-bold text-black"
-              >
-                {busyKey === 'create_cat'
-                  ? 'Creating...'
-                  : 'Create Catalogue →'}
-              </button>
+              <div>
+                <button
+                  type="submit"
+                  disabled={busyKey === 'create_cat'}
+                  className="btn btn-pink btn-sm"
+                >
+                  {busyKey === 'create_cat'
+                    ? 'Creating...'
+                    : 'Create Catalogue →'}
+                </button>
+              </div>
             </form>
           ) : null}
 
           {editingCat ? (
             <form
               onSubmit={handleSaveEditCat}
-              className="space-y-4 rounded-2xl border border-black bg-[#FFF9F3] p-5"
+              className="card-cream card-padded form-stack"
             >
-              <div className="flex items-center justify-between">
-                <h2 className="font-heading text-lg font-bold text-black">
+              <div className={styles.rowBetween}>
+                <h2 style={{ fontSize: 18, fontWeight: 700 }}>
                   Edit Catalogue: {editingCat.catalogue_code}
                 </h2>
                 <button
                   type="button"
                   onClick={() => setEditingCat(null)}
-                  className="rounded-full border border-black bg-white p-1.5"
+                  className={styles.closeIconBtn}
                 >
-                  <X className="h-4 w-4" />
+                  <X size={16} />
                 </button>
               </div>
               <div>
-                <label
-                  htmlFor="edit-cat-name"
-                  className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                >
+                <label htmlFor="edit-cat-name" className="form-label">
                   Catalogue Name *
                 </label>
                 <input
@@ -1010,14 +980,11 @@ export function AdminInventoryClient({
                   required
                   value={editCatName}
                   onChange={(e) => setEditCatName(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-black bg-white px-3 text-sm text-black"
+                  className="form-input form-input-white"
                 />
               </div>
               <div>
-                <label
-                  htmlFor="edit-cat-desc"
-                  className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                >
+                <label htmlFor="edit-cat-desc" className="form-label">
                   Description
                 </label>
                 <textarea
@@ -1025,7 +992,7 @@ export function AdminInventoryClient({
                   rows={2}
                   value={editCatDesc}
                   onChange={(e) => setEditCatDesc(e.target.value)}
-                  className="w-full rounded-xl border border-black bg-white p-3 text-sm text-black"
+                  className="form-textarea form-textarea-white"
                 />
               </div>
               <CloudinaryImageInput
@@ -1035,25 +1002,33 @@ export function AdminInventoryClient({
                 onChange={setEditCatBanner}
                 folder="printedbymicah/catalogues"
               />
-              <button
-                type="submit"
-                disabled={busyKey === `cat_${editingCat.catalogue_id}`}
-                className="rounded-full border border-black bg-[#FA98A5] px-5 py-2.5 font-heading text-xs font-bold text-black"
-              >
-                Save Changes
-              </button>
+              <div>
+                <button
+                  type="submit"
+                  disabled={busyKey === `cat_${editingCat.catalogue_id}`}
+                  className="btn btn-pink btn-sm"
+                >
+                  Save Changes
+                </button>
+              </div>
             </form>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className={styles.twoCol}>
             {catalogues.map((cat) => (
               <div
                 key={cat.catalogue_id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-black bg-white p-5"
+                className="card card-padded"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  gap: 16,
+                }}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full border border-black bg-[#ADD0E4] px-2.5 py-0.5 font-heading text-[11px] font-bold text-black uppercase">
+                  <div className={styles.rowBetween}>
+                    <span className="badge badge-blue">
                       {getSchoolShortTag(cat.catalogue_code)}
                     </span>
                     <button
@@ -1062,32 +1037,39 @@ export function AdminInventoryClient({
                       onClick={() =>
                         handleToggleCatalogue(cat.catalogue_id, !cat.is_active)
                       }
-                      className={cn(
-                        'rounded-full border border-black px-3 py-0.5 font-heading text-[11px] font-bold text-black',
-                        cat.is_active ? 'bg-[#ADD0E4]' : 'bg-[#FFF9F3]'
+                      className={joinClasses(
+                        'badge',
+                        cat.is_active ? 'badge-blue' : 'badge-cream'
                       )}
                     >
                       {cat.is_active ? 'Active ✓' : 'Hidden'}
                     </button>
                   </div>
-                  <h3 className="mt-3 font-heading text-lg font-bold text-black">
+                  <h3 style={{ marginTop: 12, fontSize: 18, fontWeight: 700 }}>
                     {cat.catalogue_name}
                   </h3>
-                  <p className="mt-1 text-xs text-[#3F3F46]">
+                  <p className="muted-text" style={{ marginTop: 4, fontSize: 12 }}>
                     {cat.catalogue_description || 'No description'}
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-black/15 pt-3">
-                  <span className="font-mono text-xs text-[#3F3F46]">
+                <div
+                  className={styles.rowBetween}
+                  style={{
+                    paddingTop: 12,
+                    borderTop: '1px solid var(--border-light)',
+                  }}
+                >
+                  <span className="code-text" style={{ fontSize: 12, color: 'var(--gray-text)', fontWeight: 500 }}>
                     {cat.catalogue_code}
                   </span>
                   <button
                     type="button"
                     onClick={() => startEditCat(cat)}
-                    className="inline-flex items-center gap-1 rounded-full border border-black bg-[#FFF9F3] px-3 py-1 font-heading text-xs font-bold text-black hover:bg-[#FA98A5]"
+                    className="btn btn-white btn-sm"
+                    style={{ backgroundColor: 'var(--cream)' }}
                   >
-                    <Pencil className="h-3 w-3" />
+                    <Pencil size={12} />
                     <span>Edit</span>
                   </button>
                 </div>
@@ -1097,16 +1079,16 @@ export function AdminInventoryClient({
         </div>
       ) : null}
 
-      {/* TAB 3: SELECTIONS (CREATE & EDIT WITH CLOUDINARY) */}
+      {/* TAB 3: SELECTIONS */}
       {activeTab === 'selections' ? (
-        <div className="space-y-5">
-          <div className="flex flex-col gap-3 rounded-2xl border border-black bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-2">
+        <div className={styles.stack}>
+          <div className={styles.filterRow}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
               <select
                 value={selCatFilter}
                 onChange={(e) => setSelCatFilter(e.target.value)}
                 aria-label="Filter selections by catalogue"
-                className="h-10 rounded-full border border-black bg-[#FFF9F3] px-4 text-xs font-bold text-black"
+                className={styles.pillSelect}
               >
                 <option value="ALL">All Schools ({selections.length})</option>
                 {catalogues.map((c) => (
@@ -1116,14 +1098,14 @@ export function AdminInventoryClient({
                 ))}
               </select>
 
-              <div className="relative w-full sm:w-64">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#3F3F46]" />
+              <div className="search-box" style={{ width: 256 }}>
+                <Search className="search-icon" />
                 <input
                   type="search"
                   value={selSearch}
                   onChange={(e) => setSelSearch(e.target.value)}
                   placeholder="Search player or code..."
-                  className="h-10 w-full rounded-full border border-black bg-[#FFF9F3] pr-8 pl-9 text-sm text-black"
+                  className="search-input"
                 />
               </div>
             </div>
@@ -1134,9 +1116,9 @@ export function AdminInventoryClient({
                 setShowNewSel((v) => !v);
                 setEditingSel(null);
               }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-black bg-[#FA98A5] px-4 py-2 font-heading text-xs font-bold text-black"
+              className="btn btn-pink btn-sm"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus size={14} />
               <span>{showNewSel ? 'Cancel' : 'New Selection'}</span>
             </button>
           </div>
@@ -1144,24 +1126,21 @@ export function AdminInventoryClient({
           {showNewSel ? (
             <form
               onSubmit={handleCreateSelection}
-              className="space-y-4 rounded-2xl border border-black bg-white p-5"
+              className="card card-padded form-stack"
             >
-              <h2 className="font-heading text-lg font-bold text-black">
+              <h2 style={{ fontSize: 18, fontWeight: 700 }}>
                 Create New Player / Selection Sheet
               </h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className={styles.threeCol}>
                 <div>
-                  <label
-                    htmlFor="new-sel-cat"
-                    className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                  >
+                  <label htmlFor="new-sel-cat" className="form-label">
                     Catalogue *
                   </label>
                   <select
                     id="new-sel-cat"
                     value={newSelCatId}
                     onChange={(e) => setNewSelCatId(Number(e.target.value))}
-                    className="h-10 w-full rounded-xl border border-black bg-[#FFF9F3] px-3 text-sm text-black"
+                    className="form-select"
                   >
                     {catalogues.map((c) => (
                       <option key={c.catalogue_id} value={c.catalogue_id}>
@@ -1171,10 +1150,7 @@ export function AdminInventoryClient({
                   </select>
                 </div>
                 <div>
-                  <label
-                    htmlFor="new-sel-code"
-                    className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                  >
+                  <label htmlFor="new-sel-code" className="form-label">
                     Selection Code *
                   </label>
                   <input
@@ -1184,14 +1160,11 @@ export function AdminInventoryClient({
                     value={newSelCode}
                     onChange={(e) => setNewSelCode(e.target.value)}
                     placeholder="ust89-newplayer"
-                    className="h-10 w-full rounded-xl border border-black bg-[#FFF9F3] px-3 text-sm text-black"
+                    className="form-input"
                   />
                 </div>
                 <div>
-                  <label
-                    htmlFor="new-sel-name"
-                    className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                  >
+                  <label htmlFor="new-sel-name" className="form-label">
                     Selection Name *
                   </label>
                   <input
@@ -1201,15 +1174,12 @@ export function AdminInventoryClient({
                     value={newSelName}
                     onChange={(e) => setNewSelName(e.target.value)}
                     placeholder="Player Name"
-                    className="h-10 w-full rounded-xl border border-black bg-[#FFF9F3] px-3 text-sm text-black"
+                    className="form-input"
                   />
                 </div>
               </div>
               <div>
-                <label
-                  htmlFor="new-sel-desc"
-                  className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                >
+                <label htmlFor="new-sel-desc" className="form-label">
                   Description (e.g. #14 - UST Men&apos;s Basketball)
                 </label>
                 <input
@@ -1217,7 +1187,7 @@ export function AdminInventoryClient({
                   type="text"
                   value={newSelDesc}
                   onChange={(e) => setNewSelDesc(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-black bg-[#FFF9F3] px-3 text-sm text-black"
+                  className="form-input"
                 />
               </div>
               <CloudinaryImageInput
@@ -1227,48 +1197,47 @@ export function AdminInventoryClient({
                 onChange={setNewSelImage}
                 folder="printedbymicah/selections"
               />
-              <button
-                type="submit"
-                disabled={busyKey === 'create_sel'}
-                className="rounded-full border border-black bg-[#FA98A5] px-5 py-2.5 font-heading text-xs font-bold text-black"
-              >
-                {busyKey === 'create_sel'
-                  ? 'Creating...'
-                  : 'Create Selection →'}
-              </button>
+              <div>
+                <button
+                  type="submit"
+                  disabled={busyKey === 'create_sel'}
+                  className="btn btn-pink btn-sm"
+                >
+                  {busyKey === 'create_sel'
+                    ? 'Creating...'
+                    : 'Create Selection →'}
+                </button>
+              </div>
             </form>
           ) : null}
 
           {editingSel ? (
             <form
               onSubmit={handleSaveEditSel}
-              className="space-y-4 rounded-2xl border border-black bg-[#FFF9F3] p-5"
+              className="card-cream card-padded form-stack"
             >
-              <div className="flex items-center justify-between">
-                <h2 className="font-heading text-lg font-bold text-black">
+              <div className={styles.rowBetween}>
+                <h2 style={{ fontSize: 18, fontWeight: 700 }}>
                   Edit Selection: {editingSel.selection_code}
                 </h2>
                 <button
                   type="button"
                   onClick={() => setEditingSel(null)}
-                  className="rounded-full border border-black bg-white p-1.5"
+                  className={styles.closeIconBtn}
                 >
-                  <X className="h-4 w-4" />
+                  <X size={16} />
                 </button>
               </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className={styles.twoCol}>
                 <div>
-                  <label
-                    htmlFor="edit-sel-cat"
-                    className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                  >
+                  <label htmlFor="edit-sel-cat" className="form-label">
                     Catalogue
                   </label>
                   <select
                     id="edit-sel-cat"
                     value={editSelCatId}
                     onChange={(e) => setEditSelCatId(Number(e.target.value))}
-                    className="h-10 w-full rounded-xl border border-black bg-white px-3 text-sm text-black"
+                    className="form-select form-select-white"
                   >
                     {catalogues.map((c) => (
                       <option key={c.catalogue_id} value={c.catalogue_id}>
@@ -1278,10 +1247,7 @@ export function AdminInventoryClient({
                   </select>
                 </div>
                 <div>
-                  <label
-                    htmlFor="edit-sel-name"
-                    className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                  >
+                  <label htmlFor="edit-sel-name" className="form-label">
                     Selection Name *
                   </label>
                   <input
@@ -1290,15 +1256,12 @@ export function AdminInventoryClient({
                     required
                     value={editSelName}
                     onChange={(e) => setEditSelName(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-black bg-white px-3 text-sm text-black"
+                    className="form-input form-input-white"
                   />
                 </div>
               </div>
               <div>
-                <label
-                  htmlFor="edit-sel-desc"
-                  className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                >
+                <label htmlFor="edit-sel-desc" className="form-label">
                   Description
                 </label>
                 <input
@@ -1306,7 +1269,7 @@ export function AdminInventoryClient({
                   type="text"
                   value={editSelDesc}
                   onChange={(e) => setEditSelDesc(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-black bg-white px-3 text-sm text-black"
+                  className="form-input form-input-white"
                 />
               </div>
               <CloudinaryImageInput
@@ -1316,56 +1279,88 @@ export function AdminInventoryClient({
                 onChange={setEditSelImage}
                 folder="printedbymicah/selections"
               />
-              <button
-                type="submit"
-                disabled={busyKey === `sel_${editingSel.selection_id}`}
-                className="rounded-full border border-black bg-[#FA98A5] px-5 py-2.5 font-heading text-xs font-bold text-black"
-              >
-                Save Selection Changes
-              </button>
+              <div>
+                <button
+                  type="submit"
+                  disabled={busyKey === `sel_${editingSel.selection_id}`}
+                  className="btn btn-pink btn-sm"
+                >
+                  Save Selection Changes
+                </button>
+              </div>
             </form>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={joinClasses(styles.twoCol, styles.threeColLg)}>
             {filteredSelections.map((sel) => {
               const cat = catalogueMap.get(sel.catalogue_id);
               return (
                 <div
                   key={sel.selection_id}
-                  className="flex flex-col justify-between gap-3 rounded-2xl border border-black bg-white p-4"
+                  className="card"
+                  style={{
+                    padding: 16,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                  }}
                 >
-                  <div className="flex items-start gap-3">
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
                     <SafeBrandImage
                       src={sel.display_image}
                       alt={sel.selection_name}
                       label={sel.selection_name}
-                      className="h-16 w-16 shrink-0 rounded-xl border border-black"
-                      imgClassName="p-1"
+                      className={styles.selThumb}
+                      imgClassName={styles.thumbPad}
                       sizes="64px"
                     />
-                    <div className="min-w-0 flex-1">
-                      <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-2 py-0.5 font-heading text-[10px] font-bold text-black uppercase">
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <span className="badge badge-blue" style={{ fontSize: 10 }}>
                         {cat ? getSchoolShortTag(cat.catalogue_code) : 'UAAP'}
                       </span>
-                      <h3 className="mt-1 truncate font-heading text-base font-bold text-black">
+                      <h3
+                        style={{
+                          marginTop: 4,
+                          fontSize: 16,
+                          fontWeight: 700,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
                         {sel.selection_name}
                       </h3>
-                      <p className="truncate text-xs text-[#3F3F46]">
+                      <p
+                        style={{
+                          fontSize: 12,
+                          color: 'var(--gray-text)',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
                         {sel.selection_description || sel.selection_code}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-black/15 pt-3">
+                  <div
+                    className={styles.rowBetween}
+                    style={{
+                      paddingTop: 12,
+                      borderTop: '1px solid var(--border-light)',
+                    }}
+                  >
                     <button
                       type="button"
                       disabled={busyKey === `sel_${sel.selection_id}`}
                       onClick={() =>
                         handleToggleSelection(sel.selection_id, !sel.is_active)
                       }
-                      className={cn(
-                        'rounded-full border border-black px-3 py-1 font-heading text-xs font-bold text-black',
-                        sel.is_active ? 'bg-[#ADD0E4]' : 'bg-[#FFF9F3]'
+                      className={joinClasses(
+                        'badge',
+                        sel.is_active ? 'badge-blue' : 'badge-cream'
                       )}
                     >
                       {sel.is_active ? 'Active ✓' : 'Hidden'}
@@ -1374,9 +1369,10 @@ export function AdminInventoryClient({
                     <button
                       type="button"
                       onClick={() => startEditSel(sel)}
-                      className="inline-flex items-center gap-1 rounded-full border border-black bg-[#FFF9F3] px-3 py-1 font-heading text-xs font-bold text-black hover:bg-[#FA98A5]"
+                      className="btn btn-white btn-sm"
+                      style={{ backgroundColor: 'var(--cream)' }}
                     >
-                      <Pencil className="h-3 w-3" />
+                      <Pencil size={12} />
                       <span>Edit</span>
                     </button>
                   </div>
@@ -1387,16 +1383,16 @@ export function AdminInventoryClient({
         </div>
       ) : null}
 
-      {/* TAB 4: DESIGNS (CREATE, EDIT & TOGGLE) */}
+      {/* TAB 4: DESIGNS */}
       {activeTab === 'designs' ? (
-        <div className="space-y-5">
-          <div className="flex flex-col gap-3 rounded-2xl border border-black bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-2">
+        <div className={styles.stack}>
+          <div className={styles.filterRow}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
               <select
                 value={designCatFilter}
                 onChange={(e) => setDesignCatFilter(e.target.value)}
                 aria-label="Filter designs by catalogue"
-                className="h-10 rounded-full border border-black bg-[#FFF9F3] px-4 text-xs font-bold text-black"
+                className={styles.pillSelect}
               >
                 <option value="ALL">All Schools ({designs.length})</option>
                 {catalogues.map((c) => (
@@ -1406,14 +1402,14 @@ export function AdminInventoryClient({
                 ))}
               </select>
 
-              <div className="relative w-full sm:w-64">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#3F3F46]" />
+              <div className="search-box" style={{ width: 256 }}>
+                <Search className="search-icon" />
                 <input
                   type="search"
                   value={designSearch}
                   onChange={(e) => setDesignSearch(e.target.value)}
                   placeholder="Search design code or name..."
-                  className="h-10 w-full rounded-full border border-black bg-[#FFF9F3] pr-8 pl-9 text-sm text-black focus:bg-white focus:outline-2 focus:outline-black"
+                  className="search-input"
                 />
               </div>
             </div>
@@ -1424,9 +1420,9 @@ export function AdminInventoryClient({
                 setShowNewDesign((v) => !v);
                 setEditingDesign(null);
               }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-black bg-[#FA98A5] px-4 py-2 font-heading text-xs font-bold text-black"
+              className="btn btn-pink btn-sm"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus size={14} />
               <span>{showNewDesign ? 'Cancel' : 'New Design'}</span>
             </button>
           </div>
@@ -1434,17 +1430,14 @@ export function AdminInventoryClient({
           {showNewDesign ? (
             <form
               onSubmit={handleCreateDesign}
-              className="space-y-4 rounded-2xl border border-black bg-white p-5"
+              className="card card-padded form-stack"
             >
-              <h2 className="font-heading text-lg font-bold text-black">
+              <h2 style={{ fontSize: 18, fontWeight: 700 }}>
                 Create New Design (Auto-Links All Merch Types)
               </h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className={styles.threeCol}>
                 <div>
-                  <label
-                    htmlFor="new-des-cat"
-                    className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                  >
+                  <label htmlFor="new-des-cat" className="form-label">
                     Catalogue *
                   </label>
                   <select
@@ -1454,7 +1447,7 @@ export function AdminInventoryClient({
                       setNewDesCatId(Number(e.target.value));
                       setNewDesSelId('');
                     }}
-                    className="h-10 w-full rounded-xl border border-black bg-[#FFF9F3] px-3 text-sm text-black"
+                    className="form-select"
                   >
                     {catalogues.map((c) => (
                       <option key={c.catalogue_id} value={c.catalogue_id}>
@@ -1465,17 +1458,14 @@ export function AdminInventoryClient({
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="new-des-sel"
-                    className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                  >
+                  <label htmlFor="new-des-sel" className="form-label">
                     Selection / Player (Optional)
                   </label>
                   <select
                     id="new-des-sel"
                     value={newDesSelId}
                     onChange={(e) => setNewDesSelId(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-black bg-[#FFF9F3] px-3 text-sm text-black"
+                    className="form-select"
                   >
                     <option value="">None (Generic School Graphic)</option>
                     {selectionsForNewDesign.map((s) => (
@@ -1487,17 +1477,14 @@ export function AdminInventoryClient({
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="new-des-slot"
-                    className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                  >
+                  <label htmlFor="new-des-slot" className="form-label">
                     Design Slot (Optional)
                   </label>
                   <select
                     id="new-des-slot"
                     value={newDesSlotId}
                     onChange={(e) => setNewDesSlotId(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-black bg-[#FFF9F3] px-3 text-sm text-black"
+                    className="form-select"
                   >
                     <option value="">None</option>
                     {initialData.designSlots.map((slot) => (
@@ -1509,12 +1496,9 @@ export function AdminInventoryClient({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className={styles.twoCol}>
                 <div>
-                  <label
-                    htmlFor="new-des-code"
-                    className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                  >
+                  <label htmlFor="new-des-code" className="form-label">
                     Design Code *
                   </label>
                   <input
@@ -1524,14 +1508,11 @@ export function AdminInventoryClient({
                     value={newDesCode}
                     onChange={(e) => setNewDesCode(e.target.value)}
                     placeholder="ust-31 or ust89-kc7"
-                    className="h-10 w-full rounded-xl border border-black bg-[#FFF9F3] px-3 text-sm text-black"
+                    className="form-input"
                   />
                 </div>
                 <div>
-                  <label
-                    htmlFor="new-des-name"
-                    className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                  >
+                  <label htmlFor="new-des-name" className="form-label">
                     Design Name *
                   </label>
                   <input
@@ -1541,7 +1522,7 @@ export function AdminInventoryClient({
                     value={newDesName}
                     onChange={(e) => setNewDesName(e.target.value)}
                     placeholder="Kirk Cañete - Alternate Mascot"
-                    className="h-10 w-full rounded-xl border border-black bg-[#FFF9F3] px-3 text-sm text-black"
+                    className="form-input"
                   />
                 </div>
               </div>
@@ -1554,39 +1535,38 @@ export function AdminInventoryClient({
                 folder="printedbymicah/designs"
               />
 
-              <button
-                type="submit"
-                disabled={busyKey === 'create_des'}
-                className="rounded-full border border-black bg-[#FA98A5] px-5 py-2.5 font-heading text-xs font-bold text-black"
-              >
-                {busyKey === 'create_des' ? 'Creating...' : 'Create Design →'}
-              </button>
+              <div>
+                <button
+                  type="submit"
+                  disabled={busyKey === 'create_des'}
+                  className="btn btn-pink btn-sm"
+                >
+                  {busyKey === 'create_des' ? 'Creating...' : 'Create Design →'}
+                </button>
+              </div>
             </form>
           ) : null}
 
           {editingDesign ? (
             <form
               onSubmit={handleSaveEditDesign}
-              className="space-y-4 rounded-2xl border border-black bg-[#FFF9F3] p-5"
+              className="card-cream card-padded form-stack"
             >
-              <div className="flex items-center justify-between">
-                <h2 className="font-heading text-lg font-bold text-black">
+              <div className={styles.rowBetween}>
+                <h2 style={{ fontSize: 18, fontWeight: 700 }}>
                   Edit Design: {editingDesign.design_code}
                 </h2>
                 <button
                   type="button"
                   onClick={() => setEditingDesign(null)}
-                  className="rounded-full border border-black bg-white p-1.5"
+                  className={styles.closeIconBtn}
                 >
-                  <X className="h-4 w-4" />
+                  <X size={16} />
                 </button>
               </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className={styles.threeCol}>
                 <div>
-                  <label
-                    htmlFor="edit-des-name"
-                    className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                  >
+                  <label htmlFor="edit-des-name" className="form-label">
                     Design Name *
                   </label>
                   <input
@@ -1595,21 +1575,18 @@ export function AdminInventoryClient({
                     required
                     value={editDesName}
                     onChange={(e) => setEditDesName(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-black bg-white px-3 text-sm text-black"
+                    className="form-input form-input-white"
                   />
                 </div>
                 <div>
-                  <label
-                    htmlFor="edit-des-sel"
-                    className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                  >
+                  <label htmlFor="edit-des-sel" className="form-label">
                     Selection
                   </label>
                   <select
                     id="edit-des-sel"
                     value={editDesSelId}
                     onChange={(e) => setEditDesSelId(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-black bg-white px-3 text-sm text-black"
+                    className="form-select form-select-white"
                   >
                     <option value="">None (Generic School Graphic)</option>
                     {selectionsForEditDesign.map((s) => (
@@ -1620,17 +1597,14 @@ export function AdminInventoryClient({
                   </select>
                 </div>
                 <div>
-                  <label
-                    htmlFor="edit-des-slot"
-                    className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-                  >
+                  <label htmlFor="edit-des-slot" className="form-label">
                     Slot
                   </label>
                   <select
                     id="edit-des-slot"
                     value={editDesSlotId}
                     onChange={(e) => setEditDesSlotId(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-black bg-white px-3 text-sm text-black"
+                    className="form-select form-select-white"
                   >
                     <option value="">None</option>
                     {initialData.designSlots.map((slot) => (
@@ -1648,56 +1622,57 @@ export function AdminInventoryClient({
                 onChange={setEditDesImage}
                 folder="printedbymicah/designs"
               />
-              <button
-                type="submit"
-                disabled={busyKey === `des_${editingDesign.design_id}`}
-                className="rounded-full border border-black bg-[#FA98A5] px-5 py-2.5 font-heading text-xs font-bold text-black"
-              >
-                Save Design Changes
-              </button>
+              <div>
+                <button
+                  type="submit"
+                  disabled={busyKey === `des_${editingDesign.design_id}`}
+                  className="btn btn-pink btn-sm"
+                >
+                  Save Design Changes
+                </button>
+              </div>
             </form>
           ) : null}
 
-          <div className="overflow-hidden rounded-2xl border border-black bg-white">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-black bg-[#FFF9F3] font-heading text-xs font-bold tracking-wider text-black uppercase">
+          <div className="table-card">
+            <div className="table-scroll">
+              <table className="data-table">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3">Code</th>
-                    <th className="px-4 py-3">Design Name</th>
-                    <th className="px-4 py-3">Selection</th>
-                    <th className="px-4 py-3">School</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th>Code</th>
+                    <th>Design Name</th>
+                    <th>Selection</th>
+                    <th>School</th>
+                    <th style={{ textAlign: 'right' }}>Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/15">
+                <tbody>
                   {filteredDesigns.slice(0, designLimit).map((des) => {
                     const cat = catalogueMap.get(des.catalogue_id);
                     const sel = des.selection_id
                       ? selectionMap.get(des.selection_id)
                       : null;
                     return (
-                      <tr key={des.design_id} className="hover:bg-[#FFF9F3]">
-                        <td className="px-4 py-3 font-mono text-xs font-bold text-black">
+                      <tr key={des.design_id}>
+                        <td className="code-text" style={{ fontSize: 12 }}>
                           {des.design_code}
                         </td>
-                        <td className="px-4 py-3 text-black">
-                          {des.design_name}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-[#3F3F46]">
+                        <td>{des.design_name}</td>
+                        <td style={{ fontSize: 12, color: 'var(--gray-text)' }}>
                           {sel ? sel.selection_name : 'Generic'}
                         </td>
-                        <td className="px-4 py-3 text-xs font-semibold text-[#3F3F46]">
+                        <td style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-text)' }}>
                           {cat ? getSchoolShortTag(cat.catalogue_code) : '—'}
                         </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="inline-flex items-center gap-2">
+                        <td style={{ textAlign: 'right' }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                             <button
                               type="button"
                               onClick={() => startEditDesign(des)}
-                              className="inline-flex items-center gap-1 rounded-full border border-black bg-[#FFF9F3] px-3 py-1 font-heading text-xs font-bold text-black hover:bg-[#FA98A5]"
+                              className="btn btn-white btn-sm"
+                              style={{ backgroundColor: 'var(--cream)' }}
                             >
-                              <Pencil className="h-3 w-3" />
+                              <Pencil size={12} />
                               <span>Edit</span>
                             </button>
                             <button
@@ -1709,9 +1684,9 @@ export function AdminInventoryClient({
                                   !des.is_active
                                 )
                               }
-                              className={cn(
-                                'rounded-full border border-black px-3.5 py-1 font-heading text-xs font-bold text-black disabled:opacity-50',
-                                des.is_active ? 'bg-[#ADD0E4]' : 'bg-[#FFF9F3]'
+                              className={joinClasses(
+                                'btn btn-sm',
+                                des.is_active ? 'btn-blue' : 'btn-white'
                               )}
                             >
                               {des.is_active ? 'Active ✓' : 'Hidden'}
@@ -1727,11 +1702,11 @@ export function AdminInventoryClient({
           </div>
 
           {filteredDesigns.length > designLimit ? (
-            <div className="flex justify-center">
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
               <button
                 type="button"
                 onClick={() => setDesignLimit((n) => n + 60)}
-                className="rounded-full border border-black bg-[#ADD0E4] px-5 py-2 font-heading text-xs font-bold text-black"
+                className="btn btn-blue btn-sm"
               >
                 Show More ({filteredDesigns.length - designLimit} remaining)
               </button>
@@ -1740,24 +1715,28 @@ export function AdminInventoryClient({
         </div>
       ) : null}
 
-      {/* TAB 5: MERCH & PRICING EDITOR */}
+      {/* TAB 5: MERCH & PRICING */}
       {activeTab === 'merch' ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className={styles.twoCol}>
           {merchTypes.map((m) => {
             const draft = merchDrafts[m.merch_type_id];
             if (!draft) return null;
             return (
-              <div
-                key={m.merch_type_id}
-                className="space-y-4 rounded-2xl border border-black bg-white p-5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <span className="rounded-full border border-black bg-[#ADD0E4] px-2.5 py-0.5 font-heading text-[10px] font-bold text-black uppercase">
-                      {m.category} • {m.merch_code}
-                    </span>
-                  </div>
-                  <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-black">
+              <div key={m.merch_type_id} className="card card-padded form-stack">
+                <div className={styles.rowBetween}>
+                  <span className="badge badge-blue" style={{ fontSize: 10 }}>
+                    {m.category} • {m.merch_code}
+                  </span>
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
                     <input
                       type="checkbox"
                       checked={draft.is_active}
@@ -1770,15 +1749,15 @@ export function AdminInventoryClient({
                           },
                         }))
                       }
-                      className="h-4 w-4 accent-[#FA98A5]"
+                      style={{ width: 16, height: 16, accentColor: 'var(--pink)' }}
                     />
                     <span>Active</span>
                   </label>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="sm:col-span-1">
-                    <label className="mb-1 block font-heading text-[11px] font-bold text-black uppercase">
+                <div className={styles.threeCol}>
+                  <div>
+                    <label className="form-label" style={{ fontSize: 11 }}>
                       Merch Name
                     </label>
                     <input
@@ -1793,11 +1772,12 @@ export function AdminInventoryClient({
                           },
                         }))
                       }
-                      className="h-9 w-full rounded-xl border border-black bg-[#FFF9F3] px-2.5 text-sm text-black"
+                      className="form-input"
+                      style={{ height: 36, padding: '0 10px' }}
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block font-heading text-[11px] font-bold text-black uppercase">
+                    <label className="form-label" style={{ fontSize: 11 }}>
                       Base Price (₱)
                     </label>
                     <input
@@ -1814,11 +1794,12 @@ export function AdminInventoryClient({
                           },
                         }))
                       }
-                      className="h-9 w-full rounded-xl border border-black bg-[#FFF9F3] px-2.5 text-sm text-black"
+                      className="form-input"
+                      style={{ height: 36, padding: '0 10px' }}
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block font-heading text-[11px] font-bold text-black uppercase">
+                    <label className="form-label" style={{ fontSize: 11 }}>
                       Back Print Fee (₱)
                     </label>
                     <input
@@ -1836,21 +1817,28 @@ export function AdminInventoryClient({
                           },
                         }))
                       }
-                      className="h-9 w-full rounded-xl border border-black bg-[#FFF9F3] px-2.5 text-sm text-black disabled:opacity-40"
+                      className="form-input"
+                      style={{
+                        height: 36,
+                        padding: '0 10px',
+                        opacity: m.allows_back_design ? 1 : 0.4,
+                      }}
                     />
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={busyKey === `merch_${m.merch_type_id}`}
-                  onClick={() => handleSaveMerchType(m)}
-                  className="rounded-full border border-black bg-[#FA98A5] px-4 py-2 font-heading text-xs font-bold text-black disabled:opacity-50"
-                >
-                  {busyKey === `merch_${m.merch_type_id}`
-                    ? 'Saving...'
-                    : 'Save Merch Pricing'}
-                </button>
+                <div>
+                  <button
+                    type="button"
+                    disabled={busyKey === `merch_${m.merch_type_id}`}
+                    onClick={() => handleSaveMerchType(m)}
+                    className="btn btn-pink btn-sm"
+                  >
+                    {busyKey === `merch_${m.merch_type_id}`
+                      ? 'Saving...'
+                      : 'Save Merch Pricing'}
+                  </button>
+                </div>
               </div>
             );
           })}

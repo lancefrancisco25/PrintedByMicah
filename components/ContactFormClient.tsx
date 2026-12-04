@@ -75,43 +75,32 @@ export function ContactFormClient() {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="space-y-4 rounded-2xl border border-black bg-white p-6 sm:p-8"
+      className="card card-padded form-stack"
     >
       <div>
-        <span className="inline-block rounded-full border border-black bg-[#ADD0E4] px-3 py-0.5 font-heading text-xs font-bold text-black uppercase">
-          Send a Message
-        </span>
-        <h2 className="mt-3 font-heading text-2xl font-bold text-black">
+        <span className="badge badge-blue">Send a Message</span>
+        <h2 style={{ marginTop: 12, fontSize: 24, fontWeight: 700 }}>
           Questions or Custom Requests?
         </h2>
-        <p className="mt-1 text-sm text-[#3F3F46]">
+        <p className="muted-text" style={{ marginTop: 4 }}>
           We reply Monday – Saturday, 10:00 AM – 6:00 PM.
         </p>
       </div>
 
       {errorMsg ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-black bg-[#FA98A5]/50 px-4 py-3 text-sm font-semibold text-black"
-        >
+        <div role="alert" className="alert-error">
           {errorMsg}
         </div>
       ) : null}
 
       {successMsg ? (
-        <div
-          role="status"
-          className="rounded-xl border border-black bg-[#ADD0E4]/65 px-4 py-3 text-sm font-semibold text-black"
-        >
+        <div role="status" className="alert-info">
           {successMsg}
         </div>
       ) : null}
 
       <div>
-        <label
-          htmlFor="contact-name"
-          className="mb-1.5 block font-heading text-xs font-bold tracking-wider text-black uppercase"
-        >
+        <label htmlFor="contact-name" className="form-label">
           Full Name
         </label>
         <input
@@ -122,15 +111,12 @@ export function ContactFormClient() {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Juan Dela Cruz"
-          className="h-11 w-full rounded-xl border border-black bg-[#FFF9F3] px-3.5 text-sm text-black placeholder:text-[#3F3F46]/60 focus:bg-white focus:outline-2 focus:outline-black"
+          className="form-input"
         />
       </div>
 
       <div>
-        <label
-          htmlFor="contact-email"
-          className="mb-1.5 block font-heading text-xs font-bold tracking-wider text-black uppercase"
-        >
+        <label htmlFor="contact-email" className="form-label">
           Email
         </label>
         <input
@@ -141,15 +127,12 @@ export function ContactFormClient() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
-          className="h-11 w-full rounded-xl border border-black bg-[#FFF9F3] px-3.5 text-sm text-black placeholder:text-[#3F3F46]/60 focus:bg-white focus:outline-2 focus:outline-black"
+          className="form-input"
         />
       </div>
 
       <div>
-        <label
-          htmlFor="contact-message"
-          className="mb-1.5 block font-heading text-xs font-bold tracking-wider text-black uppercase"
-        >
+        <label htmlFor="contact-message" className="form-label">
           Message
         </label>
         <textarea
@@ -160,15 +143,11 @@ export function ContactFormClient() {
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Ask about designs, group orders, shipping, or shirt sizing..."
-          className="w-full rounded-xl border border-black bg-[#FFF9F3] p-3.5 text-sm text-black placeholder:text-[#3F3F46]/60 focus:bg-white focus:outline-2 focus:outline-black"
+          className="form-textarea"
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3.5 font-heading text-sm font-bold text-black disabled:opacity-60"
-      >
+      <button type="submit" disabled={submitting} className="btn btn-pink btn-full">
         <span>{submitting ? 'Sending...' : 'Send Message →'}</span>
       </button>
     </form>

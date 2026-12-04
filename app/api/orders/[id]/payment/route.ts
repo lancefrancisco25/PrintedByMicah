@@ -79,7 +79,9 @@ export async function POST(
         payment_status: 'Pending',
         paid_at: new Date().toISOString(),
       })
-      .select('*')
+      .select(
+        'payment_id, order_id, payment_method, amount_paid, reference_number, payment_status, paid_at'
+      )
       .single();
 
     if (insertError) {

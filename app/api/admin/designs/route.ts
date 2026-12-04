@@ -87,7 +87,9 @@ export async function POST(request: Request) {
         display_image: parsed.data.display_image ?? '',
         is_active: parsed.data.is_active,
       })
-      .select('*')
+      .select(
+        'design_id, catalogue_id, selection_id, slot_id, design_code, design_name, display_image, is_active, created_at'
+      )
       .single();
 
     if (error) {
@@ -166,7 +168,9 @@ export async function PATCH(request: Request) {
       .from('designs')
       .update(updates)
       .eq('design_id', design_id)
-      .select('*')
+      .select(
+        'design_id, catalogue_id, selection_id, slot_id, design_code, design_name, display_image, is_active, created_at'
+      )
       .single();
 
     if (error) {

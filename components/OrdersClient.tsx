@@ -16,12 +16,13 @@ import { ProfileSettingsPanel } from '@/components/ProfileSettingsPanel';
 import { formatShortDesignCode } from '@/components/SelectionConfiguratorPanel';
 import type { CustomerRow } from '@/lib/auth';
 import { formatPeso } from '@/lib/queries';
+import { joinClasses } from '@/lib/utils';
 import {
   PAYMENT_METHODS,
   paymentSubmissionSchema,
 } from '@/lib/validation';
 import type { Database, OrderStatus } from '@/types/database';
-import { cn } from 'cn';
+import styles from './Orders.module.css';
 
 type PaymentRow = Database['public']['Tables']['payments']['Row'];
 type ShipmentRow = Database['public']['Tables']['shipments']['Row'];
@@ -92,8 +93,8 @@ function CountdownBadge({ dueAt }: { dueAt: string | null }) {
 
   if (!dueAt) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-3 py-1 font-heading text-xs font-bold text-black">
-        <Clock className="h-3.5 w-3.5" />
+      <span className="badge badge-white">
+        <Clock size={14} />
         <span>24h Payment Window Active</span>
       </span>
     );
@@ -101,8 +102,8 @@ function CountdownBadge({ dueAt }: { dueAt: string | null }) {
 
   if (nowMs === null) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-black bg-[#FA98A5] px-3 py-1 font-heading text-xs font-bold text-black">
-        <Clock className="h-3.5 w-3.5" />
+      <span className="badge badge-pink">
+        <Clock size={14} />
         <span>Due {formatManilaDate(dueAt)}</span>
       </span>
     );
@@ -111,8 +112,8 @@ function CountdownBadge({ dueAt }: { dueAt: string | null }) {
   const diffMs = new Date(dueAt).getTime() - nowMs;
   if (diffMs <= 0) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-black bg-[#FA98A5] px-3 py-1 font-heading text-xs font-bold text-black">
-        <Clock className="h-3.5 w-3.5" />
+      <span className="badge badge-pink">
+        <Clock size={14} />
         <span>Payment Deadline Passed</span>
       </span>
     );
@@ -124,8 +125,8 @@ function CountdownBadge({ dueAt }: { dueAt: string | null }) {
   const secs = String(totalSec % 60).padStart(2, '0');
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-black bg-[#FA98A5] px-3 py-1 font-mono text-xs font-bold text-black">
-      <Clock className="h-3.5 w-3.5" />
+    <span className="badge badge-pink" style={{ fontFamily: 'var(--font-code)' }}>
+      <Clock size={14} />
       <span>
         Pay within {hrs}:{mins}:{secs}
       </span>
@@ -193,47 +194,60 @@ function PaymentSubmissionForm({
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="space-y-4 rounded-2xl border border-black bg-[#FFF9F3] p-5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <form onSubmit={handleSubmit} className={styles.paymentBox}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+        }}
+      >
         <div>
-          <span className="inline-block rounded-full border border-black bg-[#FA98A5] px-3 py-0.5 font-heading text-[11px] font-bold text-black uppercase">
-            Ready to Pay
-          </span>
-          <h3 className="mt-2 font-heading text-lg font-bold text-black">
+          <span className="badge badge-pink">Ready to Pay</span>
+          <h3 style={{ marginTop: 8, fontSize: 18, fontWeight: 700 }}>
             Send Payment &amp; Reference Number
           </h3>
         </div>
         <CountdownBadge dueAt={order.payment_due_at} />
       </div>
 
-      {/* Quoted Breakdown + Payment Accounts */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-black bg-white p-3.5 text-xs">
-          <p className="font-heading font-bold tracking-wider text-black uppercase">
+      <div className={styles.twoCol}>
+        <div className={styles.breakdownCard}>
+          <p className="eyebrow" style={{ color: 'var(--black)' }}>
             Your Total
           </p>
-          <div className="mt-2 space-y-1 text-[#3F3F46]">
-            <div className="flex justify-between">
+          <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4, color: 'var(--gray-text)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Shipping ({order.shipment?.courier})</span>
-              <span className="font-bold text-black">
+              <strong style={{ color: 'var(--black)' }}>
                 {formatPeso(Number(order.shipment?.shipping_fee ?? 0))}
-              </span>
+              </strong>
             </div>
-            <div className="flex justify-between border-t border-black/15 pt-1 font-heading text-sm font-bold text-black">
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                paddingTop: 4,
+                borderTop: '1px solid var(--border-light)',
+                fontFamily: 'var(--font-title)',
+                fontSize: 14,
+                fontWeight: 700,
+                color: 'var(--black)',
+              }}
+            >
               <span>Total to Pay</span>
               <span>{formatPeso(Number(order.total_amount))}</span>
             </div>
           </div>
         </div>
 
-        <div className="rounded-xl border border-black bg-[#ADD0E4]/45 p-3.5 text-xs">
-          <p className="font-heading font-bold tracking-wider text-black uppercase">
+        <div className={styles.channelCard}>
+          <p className="eyebrow" style={{ color: 'var(--black)' }}>
             How to Pay
           </p>
-          <p className="mt-1.5 text-black">
+          <p style={{ marginTop: 6, color: 'var(--black)' }}>
             Send the exact total to <strong>PrintedByMicah Studio</strong> via
             GCash or Bank Transfer, then enter your reference number below so we
             can start printing.
@@ -242,20 +256,14 @@ function PaymentSubmissionForm({
       </div>
 
       {errorMsg ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-black bg-[#FA98A5]/55 px-3.5 py-2.5 text-xs font-semibold text-black"
-        >
+        <div role="alert" className="alert-error">
           {errorMsg}
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className={styles.threeCol}>
         <div>
-          <label
-            htmlFor={`pay-method-${order.order_id}`}
-            className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-          >
+          <label htmlFor={`pay-method-${order.order_id}`} className="form-label">
             Method
           </label>
           <select
@@ -264,7 +272,8 @@ function PaymentSubmissionForm({
             onChange={(e) =>
               setMethod(e.target.value as 'GCash' | 'Bank Transfer')
             }
-            className="h-10 w-full rounded-xl border border-black bg-white px-3 text-sm font-semibold text-black focus:outline-2 focus:outline-black"
+            className="form-select form-select-white"
+            style={{ height: 40, fontWeight: 600 }}
           >
             {PAYMENT_METHODS.map((m) => (
               <option key={m} value={m}>
@@ -275,10 +284,7 @@ function PaymentSubmissionForm({
         </div>
 
         <div>
-          <label
-            htmlFor={`pay-amount-${order.order_id}`}
-            className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-          >
+          <label htmlFor={`pay-amount-${order.order_id}`} className="form-label">
             Amount Paid (₱)
           </label>
           <input
@@ -289,15 +295,13 @@ function PaymentSubmissionForm({
             required
             value={amountPaid}
             onChange={(e) => setAmountPaid(e.target.value)}
-            className="h-10 w-full rounded-xl border border-black bg-white px-3 text-sm text-black focus:outline-2 focus:outline-black"
+            className="form-input form-input-white"
+            style={{ height: 40 }}
           />
         </div>
 
         <div>
-          <label
-            htmlFor={`pay-ref-${order.order_id}`}
-            className="mb-1 block font-heading text-xs font-bold text-black uppercase"
-          >
+          <label htmlFor={`pay-ref-${order.order_id}`} className="form-label">
             Reference Number *
           </label>
           <input
@@ -307,18 +311,17 @@ function PaymentSubmissionForm({
             value={referenceNumber}
             onChange={(e) => setReferenceNumber(e.target.value)}
             placeholder="e.g. GCASH-90123456"
-            className="h-10 w-full rounded-xl border border-black bg-white px-3 text-sm text-black placeholder:text-[#3F3F46]/60 focus:outline-2 focus:outline-black"
+            className="form-input form-input-white"
+            style={{ height: 40 }}
           />
         </div>
       </div>
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="inline-flex items-center justify-center rounded-full border border-black bg-[#FA98A5] px-6 py-2.5 font-heading text-xs font-bold text-black disabled:opacity-60 sm:text-sm"
-      >
-        <span>{submitting ? 'Submitting...' : 'Submit Payment Reference →'}</span>
-      </button>
+      <div>
+        <button type="submit" disabled={submitting} className="btn btn-pink btn-sm">
+          {submitting ? 'Submitting...' : 'Submit Payment Reference →'}
+        </button>
+      </div>
     </form>
   );
 }
@@ -396,41 +399,33 @@ export function OrdersClient({
   }
 
   return (
-    <div className="space-y-8">
-      {/* Header & Profile Toggle */}
-      <div className="flex flex-col justify-between gap-4 border-b border-black pb-6 sm:flex-row sm:items-end">
+    <div className={styles.pageStack}>
+      {/* Page Header */}
+      <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
-          <p className="font-heading text-xs font-bold tracking-widest text-[#3F3F46] uppercase">
-            Signed in as {customer.full_name}
-          </p>
-          <h1 className="mt-1 font-heading text-3xl font-bold tracking-tight text-black sm:text-4xl">
-            My Orders &amp; Tracking
-          </h1>
+          <p className="eyebrow">Signed in as {customer.full_name}</p>
+          <h1 className="page-title">My Orders &amp; Tracking</h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="btn-row" style={{ gap: 10 }}>
           <button
             type="button"
             onClick={() => setShowProfile((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-full border border-black bg-white px-4 py-2 font-heading text-xs font-bold text-black hover:bg-[#ADD0E4]/45"
+            className="btn btn-white btn-sm"
           >
-            <Settings className="h-3.5 w-3.5" />
-            <span>{showProfile ? 'Hide Profile Settings' : 'Profile Settings'}</span>
+            <Settings size={14} />
+            <span>
+              {showProfile ? 'Hide Profile Settings' : 'Profile Settings'}
+            </span>
           </button>
-          <Link
-            href="/catalogues"
-            className="inline-flex items-center gap-1.5 rounded-full border border-black bg-[#FA98A5] px-4 py-2 font-heading text-xs font-bold text-black"
-          >
-            <span>+ Order More</span>
+          <Link href="/catalogues" className="btn btn-pink btn-sm">
+            + Order More
           </Link>
         </div>
       </div>
 
       {notice === 'admin-only' ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-black bg-[#FA98A5]/55 px-4 py-3 text-sm font-semibold text-black"
-        >
+        <div role="alert" className="alert-error">
           That section is only for studio admins.
         </div>
       ) : null}
@@ -438,24 +433,22 @@ export function OrdersClient({
       {placedOrderNumber ? (
         <div
           role="status"
-          className="rounded-2xl border border-black bg-[#ADD0E4]/65 p-5"
+          className="alert-info"
+          style={{ flexDirection: 'column', alignItems: 'flex-start', padding: 20 }}
         >
-          <p className="font-heading text-base font-bold text-black">
+          <p style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 700 }}>
             Order {placedOrderNumber} placed!
           </p>
-          <p className="mt-1 text-sm text-black">
+          <p style={{ fontWeight: 400, fontSize: 14 }}>
             Your items are held for you! Check back (or watch your email) for
-            your shipping quote—once it arrives, you&apos;ll have 24 hours to pay
-            via GCash or Bank Transfer.
+            your shipping quote—once it arrives, you&apos;ll have 24 hours to
+            pay via GCash or Bank Transfer.
           </p>
         </div>
       ) : null}
 
       {cancelError ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-black bg-[#FA98A5]/55 px-4 py-3 text-sm font-semibold text-black"
-        >
+        <div role="alert" className="alert-error">
           {cancelError}
         </div>
       ) : null}
@@ -463,25 +456,23 @@ export function OrdersClient({
       {showProfile ? <ProfileSettingsPanel customer={customer} compact /> : null}
 
       {orders.length === 0 ? (
-        <div className="rounded-2xl border border-black bg-white p-12 text-center">
-          <h2 className="font-heading text-2xl font-bold text-black">
-            No orders yet
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-[#3F3F46]">
+        <div className="card card-center">
+          <h2 style={{ fontSize: 24, fontWeight: 700 }}>No orders yet</h2>
+          <p
+            className="muted-text"
+            style={{ maxWidth: 448, margin: '8px auto 0' }}
+          >
             Browse our UAAP Season 89 catalogues to pick stickers, magnets,
             keyrings, and tops.
           </p>
-          <div className="mt-6">
-            <Link
-              href="/catalogues"
-              className="inline-flex items-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3 font-heading text-sm font-bold text-black"
-            >
+          <div style={{ marginTop: 24 }}>
+            <Link href="/catalogues" className="btn btn-pink">
               Browse Catalogues →
             </Link>
           </div>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className={styles.ordersList}>
           {orders.map((order) => {
             const currentStepIdx = ORDER_STEPS.indexOf(order.order_status);
             const isCancelled = order.order_status === 'Cancelled';
@@ -493,56 +484,53 @@ export function OrdersClient({
               order.order_status === 'Completed';
 
             return (
-              <article
-                key={order.order_id}
-                className="overflow-hidden rounded-2xl border border-black bg-white"
-              >
+              <article key={order.order_id} className={styles.orderCard}>
                 {/* Order Header */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black bg-[#FFF9F3] px-5 py-4">
+                <div className={styles.orderHeader}>
                   <div>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <h2 className="font-heading text-lg font-bold text-black sm:text-xl">
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                      <h2 style={{ fontSize: 20, fontWeight: 700 }}>
                         {order.order_number}
                       </h2>
                       <span
-                        className={cn(
-                          'rounded-full border border-black px-3 py-0.5 font-heading text-xs font-bold text-black',
-                          isCancelled
-                            ? 'bg-[#FA98A5]/60'
-                            : order.order_status === 'Pending Payment'
-                              ? 'bg-[#FA98A5]'
-                              : 'bg-[#ADD0E4]'
+                        className={joinClasses(
+                          'badge',
+                          order.order_status === 'Pending Payment' || isCancelled
+                            ? 'badge-pink'
+                            : 'badge-blue'
                         )}
                       >
                         {order.order_status}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-[#3F3F46]">
+                    <p className="muted-text" style={{ marginTop: 4, fontSize: 12 }}>
                       Placed {formatManilaDate(order.created_at)} • Courier:{' '}
-                      <strong className="text-black">
+                      <strong style={{ color: 'var(--black)' }}>
                         {order.shipment?.courier ?? '—'}
                       </strong>
                     </p>
                   </div>
 
-                  <div className="text-left sm:text-right">
-                    <p className="text-xs text-[#3F3F46]">Total Amount</p>
-                    <p className="font-heading text-xl font-bold text-black">
+                  <div>
+                    <p style={{ fontSize: 12, color: 'var(--gray-text)' }}>
+                      Total Amount
+                    </p>
+                    <p style={{ fontFamily: 'var(--font-title)', fontSize: 20, fontWeight: 700 }}>
                       {formatPeso(Number(order.total_amount))}
                     </p>
                   </div>
                 </div>
 
-                <div className="space-y-6 p-5 sm:p-6">
-                  {/* Visual Status Stepper */}
+                <div className={styles.orderBody}>
+                  {/* Status Stepper */}
                   {isCancelled ? (
-                    <div className="flex items-center gap-2.5 rounded-xl border border-black bg-[#FA98A5]/45 px-4 py-3 text-sm font-bold text-black">
-                      <XCircle className="h-4 w-4 shrink-0" />
+                    <div className="alert-error" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <XCircle size={16} style={{ flexShrink: 0 }} />
                       <span>Order cancelled—no payment needed.</span>
                     </div>
                   ) : (
-                    <div className="overflow-x-auto pb-1">
-                      <ol className="grid min-w-[640px] grid-cols-7 gap-2">
+                    <div className={styles.stepperScroll}>
+                      <ol className={styles.stepperGrid}>
                         {ORDER_STEPS.map((step, idx) => {
                           const completed =
                             currentStepIdx >= 0 && idx < currentStepIdx;
@@ -550,25 +538,16 @@ export function OrdersClient({
                           return (
                             <li
                               key={step}
-                              className={cn(
-                                'flex flex-col items-center rounded-xl border border-black p-2.5 text-center',
-                                current
-                                  ? 'bg-[#FA98A5]'
-                                  : completed
-                                    ? 'bg-[#ADD0E4]/65'
-                                    : 'bg-[#FFF9F3] opacity-65'
+                              className={joinClasses(
+                                styles.stepBox,
+                                current && styles.stepCurrent,
+                                completed && styles.stepCompleted
                               )}
                             >
-                              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-black bg-white font-heading text-[11px] font-bold text-black">
-                                {completed ? (
-                                  <Check className="h-3.5 w-3.5" />
-                                ) : (
-                                  idx + 1
-                                )}
+                              <span className={styles.stepDot}>
+                                {completed ? <Check size={14} /> : idx + 1}
                               </span>
-                              <span className="mt-1.5 font-heading text-[11px] leading-tight font-bold text-black">
-                                {step}
-                              </span>
+                              <span className={styles.stepLabel}>{step}</span>
                             </li>
                           );
                         })}
@@ -586,29 +565,26 @@ export function OrdersClient({
                     />
                   ) : null}
 
-                  {/* Submitted Payments List */}
+                  {/* Submitted Payments */}
                   {order.payments.length > 0 ? (
-                    <div className="rounded-xl border border-black bg-[#FFF9F3] p-4">
-                      <h3 className="font-heading text-xs font-bold tracking-wider text-black uppercase">
+                    <div className="card-cream" style={{ padding: 16 }}>
+                      <h3 className="eyebrow" style={{ color: 'var(--black)' }}>
                         Your Submitted Payments
                       </h3>
-                      <ul className="mt-2.5 space-y-2 text-xs">
+                      <ul style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
                         {order.payments.map((pay) => (
-                          <li
-                            key={pay.payment_id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-black/20 bg-white px-3 py-2"
-                          >
+                          <li key={pay.payment_id} className={styles.paymentRow}>
                             <span>
                               <strong>{pay.payment_method}</strong> • Ref:{' '}
-                              <code className="font-mono font-bold">
+                              <code className="code-text">
                                 {pay.reference_number}
                               </code>
                             </span>
-                            <span className="flex items-center gap-2">
+                            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                               <strong>
                                 {formatPeso(Number(pay.amount_paid))}
                               </strong>
-                              <span className="rounded-full border border-black bg-[#ADD0E4] px-2 py-0.5 text-[10px] font-bold uppercase">
+                              <span className="badge badge-blue" style={{ fontSize: 10 }}>
                                 {pay.payment_status}
                               </span>
                             </span>
@@ -618,33 +594,36 @@ export function OrdersClient({
                     </div>
                   ) : null}
 
-                  {/* Shipped Tracking Details */}
+                  {/* Tracking Box */}
                   {isShippedOrDone && order.shipment ? (
-                    <div className="flex flex-col justify-between gap-4 rounded-2xl border border-black bg-[#ADD0E4]/55 p-4 sm:flex-row sm:items-center">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <Truck className="h-4 w-4 text-black" />
-                          <span className="font-heading text-sm font-bold text-black">
+                    <div className={styles.trackingCard}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <Truck size={16} />
+                          <span style={{ fontFamily: 'var(--font-title)', fontSize: 14, fontWeight: 700 }}>
                             Shipped via {order.shipment.courier}
                           </span>
                         </div>
-                        <p className="text-xs text-black">
+                        <p style={{ fontSize: 12 }}>
                           Shipped on:{' '}
                           <strong>
                             {formatManilaDate(order.shipment.shipped_at)}
                           </strong>
                         </p>
                         {order.shipment.tracking_code ? (
-                          <p className="text-xs text-black">
+                          <p style={{ fontSize: 12 }}>
                             Tracking Code:{' '}
-                            <code className="rounded bg-white px-1.5 py-0.5 font-mono font-bold">
+                            <code
+                              className="code-text"
+                              style={{ backgroundColor: 'var(--white)', padding: '2px 6px', borderRadius: 4 }}
+                            >
                               {order.shipment.tracking_code}
                             </code>
                           </p>
                         ) : null}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="btn-row" style={{ gap: 8 }}>
                         {order.shipment.tracking_code ? (
                           <button
                             type="button"
@@ -654,9 +633,9 @@ export function OrdersClient({
                                 order.shipment!.tracking_code!
                               )
                             }
-                            className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-4 py-2 font-heading text-xs font-bold text-black hover:bg-[#FFF9F3]"
+                            className="btn btn-white btn-sm"
                           >
-                            <Copy className="h-3.5 w-3.5" />
+                            <Copy size={14} />
                             <span>
                               {copiedId === order.order_id ? 'Copied!' : 'Copy'}
                             </span>
@@ -668,34 +647,31 @@ export function OrdersClient({
                             href={order.shipment.tracking_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-full border border-black bg-[#FA98A5] px-4 py-2 font-heading text-xs font-bold text-black"
+                            className="btn btn-pink btn-sm"
                           >
                             <span>Track Order</span>
-                            <ExternalLink className="h-3.5 w-3.5" />
+                            <ExternalLink size={14} />
                           </a>
                         ) : null}
                       </div>
                     </div>
                   ) : null}
 
-                  {/* Order Items & Delivery Info */}
-                  <div className="grid grid-cols-1 gap-4 border-t border-black/15 pt-4 md:grid-cols-12">
-                    <div className="space-y-2 md:col-span-7">
-                      <h3 className="font-heading text-xs font-bold tracking-wider text-black uppercase">
+                  {/* Order Items & Destination */}
+                  <div className={styles.itemsGrid}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <h3 className="eyebrow" style={{ color: 'var(--black)' }}>
                         Items ({order.items.length})
                       </h3>
-                      <ul className="space-y-2 text-sm">
+                      <ul style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                         {order.items.map((item) => (
-                          <li
-                            key={item.order_item_id}
-                            className="flex items-start justify-between gap-3 rounded-xl border border-black/15 bg-[#FFF9F3] px-3.5 py-2.5"
-                          >
+                          <li key={item.order_item_id} className={styles.itemLineCard}>
                             <div>
-                              <p className="font-heading font-bold text-black">
+                              <p style={{ fontFamily: 'var(--font-title)', fontWeight: 700 }}>
                                 {formatShortDesignCode(item.front_design_code)} •{' '}
                                 {item.merch_name} × {item.quantity}
                               </p>
-                              <p className="text-xs text-[#3F3F46]">
+                              <p style={{ fontSize: 12, color: 'var(--gray-text)' }}>
                                 {item.requires_size_color
                                   ? `${item.size} / ${item.color}`
                                   : 'Standard'}
@@ -704,31 +680,29 @@ export function OrdersClient({
                                   : ''}
                               </p>
                             </div>
-                            <span className="font-bold text-black">
-                              {formatPeso(Number(item.subtotal))}
-                            </span>
+                            <strong>{formatPeso(Number(item.subtotal))}</strong>
                           </li>
                         ))}
                       </ul>
                     </div>
 
-                    <div className="space-y-2 md:col-span-5">
-                      <h3 className="font-heading text-xs font-bold tracking-wider text-black uppercase">
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <h3 className="eyebrow" style={{ color: 'var(--black)' }}>
                         Shipping To
                       </h3>
                       {order.shipment ? (
-                        <div className="space-y-1 rounded-xl border border-black/15 bg-[#FFF9F3] p-3.5 text-xs text-[#3F3F46]">
-                          <p className="font-bold text-black">
+                        <div className={styles.destCard}>
+                          <p style={{ fontWeight: 700, color: 'var(--black)' }}>
                             {order.shipment.recipient_name} •{' '}
                             {order.shipment.recipient_phone}
                           </p>
                           <p>{order.shipment.shipping_address}</p>
                           {order.shipment.map_pin_or_notes ? (
-                            <p className="text-black">
+                            <p style={{ color: 'var(--black)' }}>
                               Notes: {order.shipment.map_pin_or_notes}
                             </p>
                           ) : null}
-                          <p className="pt-1 font-semibold text-black">
+                          <p style={{ paddingTop: 4, fontWeight: 600, color: 'var(--black)' }}>
                             Shipping Fee:{' '}
                             {Number(order.shipment.shipping_fee) > 0
                               ? formatPeso(Number(order.shipment.shipping_fee))
@@ -741,19 +715,19 @@ export function OrdersClient({
                     </div>
                   </div>
 
-                  {/* Self-Cancel Action (ONLY while Awaiting Shipping Fee or Pending Payment) */}
+                  {/* Self-Cancel Action */}
                   {canCancel ? (
-                    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-black/15 pt-4">
+                    <div className={styles.cancelRow}>
                       {confirmCancelId === order.order_id ? (
                         <>
-                          <span className="text-xs font-semibold text-[#3F3F46]">
+                          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-text)' }}>
                             Sure you want to cancel this order?
                           </span>
                           <button
                             type="button"
                             disabled={cancellingId === order.order_id}
                             onClick={() => handleCancelOrder(order.order_id)}
-                            className="rounded-full border border-black bg-[#FA98A5] px-4 py-1.5 font-heading text-xs font-bold text-black"
+                            className="btn btn-pink btn-sm"
                           >
                             {cancellingId === order.order_id
                               ? 'Cancelling...'
@@ -762,7 +736,7 @@ export function OrdersClient({
                           <button
                             type="button"
                             onClick={() => setConfirmCancelId(null)}
-                            className="rounded-full border border-black bg-white px-4 py-1.5 font-heading text-xs font-bold text-black"
+                            className="btn btn-white btn-sm"
                           >
                             Keep Order
                           </button>
@@ -771,7 +745,7 @@ export function OrdersClient({
                         <button
                           type="button"
                           onClick={() => setConfirmCancelId(order.order_id)}
-                          className="rounded-full border border-black bg-white px-4 py-1.5 font-heading text-xs font-bold text-black hover:bg-[#FA98A5]/45"
+                          className="btn btn-white btn-sm"
                         >
                           Cancel Order
                         </button>

@@ -1,0 +1,24 @@
+.bar {
+  width: 100%;
+  background-color: var(--blue);
+  border-bottom: 1px solid var(--black);
+  padding: 8px 12px;
+  text-align: center;
+  color: var(--black);
+}
+
+.text {
+  max-width: 1280px;
+  margin: 0 auto;
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 640px) {
+  .text {
+    font-size: 12px;
+  }
+}

@@ -77,7 +77,7 @@ export async function PATCH(
     const admin = createAdminClient();
     const { data: order } = await admin
       .from('orders')
-      .select('*')
+      .select('order_id, customer_id, order_number, order_status, discount_amount, total_amount')
       .eq('order_id', orderId)
       .maybeSingle();
 
@@ -182,7 +182,7 @@ export async function PATCH(
           payment_due_at: paymentDueAt,
         })
         .eq('order_id', orderId)
-        .select('*')
+        .select('order_id, order_number, order_status, total_amount, payment_due_at')
         .single();
 
       if (orderErr) {
@@ -205,7 +205,7 @@ export async function PATCH(
     if (payload.action === 'verify_payment') {
       const { data: payment } = await admin
         .from('payments')
-        .select('*')
+        .select('payment_id, order_id, reference_number, payment_status')
         .eq('payment_id', payload.payment_id)
         .eq('order_id', orderId)
         .maybeSingle();
@@ -227,7 +227,9 @@ export async function PATCH(
           paid_at: paidAt,
         })
         .eq('payment_id', payload.payment_id)
-        .select('*')
+        .select(
+          'payment_id, order_id, payment_method, amount_paid, reference_number, payment_status, paid_at'
+        )
         .single();
 
       if (payErr) {
@@ -325,7 +327,7 @@ export async function PATCH(
         .from('orders')
         .update({ order_status: payload.next_status })
         .eq('order_id', orderId)
-        .select('*')
+        .select('order_id, order_number, order_status, updated_at')
         .single();
 
       if (orderErr) {

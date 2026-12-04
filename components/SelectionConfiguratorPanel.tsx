@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, Minus, Plus, X } from 'lucide-react';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
@@ -12,24 +12,23 @@ import {
   type MerchTypeRow,
   type VariationRow,
 } from '@/lib/queries';
-import { cn } from 'cn';
+import { joinClasses } from '@/lib/utils';
+import styles from './SelectionPanel.module.css';
 
 export interface SelectionGroup {
   id: string;
+  selectionId: number | null;
   selectionCode: string;
   selectionName: string;
   selectionDescription: string | null;
   displayImage: string | null;
   catalogue: CatalogueRow;
-  designs: DesignRow[];
   isGeneric: boolean;
 }
 
 interface SelectionConfiguratorPanelProps {
   selection: SelectionGroup;
   merchTypes: MerchTypeRow[];
-  materials: MaterialRow[];
-  variations: VariationRow[];
   initialDesignCode?: string | null;
   onClose: () => void;
 }
@@ -41,24 +40,16 @@ export function formatShortDesignCode(designCode: string): string {
 export function SelectionConfiguratorPanel({
   selection,
   merchTypes,
-  materials,
-  variations,
   initialDesignCode,
   onClose,
 }: SelectionConfiguratorPanelProps) {
-  const defaultDesign = useMemo(() => {
-    if (initialDesignCode) {
-      const match = selection.designs.find(
-        (d) => d.design_code.toLowerCase() === initialDesignCode.toLowerCase()
-      );
-      if (match) return match;
-    }
-    return selection.designs[0] ?? null;
-  }, [selection.designs, initialDesignCode]);
+  const [designs, setDesigns] = useState<DesignRow[]>([]);
+  const [materials, setMaterials] = useState<MaterialRow[]>([]);
+  const [variations, setVariations] = useState<VariationRow[]>([]);
+  const [loadingOptions, setLoadingOptions] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [selectedDesignId, setSelectedDesignId] = useState<number | null>(
-    defaultDesign?.design_id ?? null
-  );
+  const [selectedDesignId, setSelectedDesignId] = useState<number | null>(null);
   const [selectedMerchTypeId, setSelectedMerchTypeId] = useState<number | null>(
     merchTypes[0]?.merch_type_id ?? null
   );
@@ -79,32 +70,102 @@ export function SelectionConfiguratorPanel({
     subtotal: number;
   } | null>(null);
 
+  useEffect(() => {
+    let ignore = false;
+
+    async function fetchOptions() {
+      setLoadingOptions(true);
+      setLoadError(null);
+
+      try {
+        const params = new URLSearchParams({
+          catalogueId: String(selection.catalogue.catalogue_id),
+        });
+        if (selection.isGeneric || selection.selectionId === null) {
+          params.set('generic', 'true');
+        } else {
+          params.set('selectionId', String(selection.selectionId));
+        }
+
+        const res = await fetch(`/api/selection-options?${params.toString()}`, {
+          cache: 'no-store',
+        });
+        const json = (await res.json()) as {
+          ok?: boolean;
+          error?: string;
+          designs?: DesignRow[];
+          materials?: MaterialRow[];
+          variations?: VariationRow[];
+        };
+
+        if (ignore) return;
+
+        if (!res.ok || !json.ok) {
+          setLoadError(json.error ?? 'Could not load designs right now.');
+          return;
+        }
+
+        const loadedDesigns = json.designs ?? [];
+        setDesigns(loadedDesigns);
+        setMaterials(json.materials ?? []);
+        setVariations(json.variations ?? []);
+
+        const preferred = initialDesignCode
+          ? loadedDesigns.find(
+              (d) => d.design_code.toLowerCase() === initialDesignCode.toLowerCase()
+            )
+          : undefined;
+        setSelectedDesignId(preferred?.design_id ?? loadedDesigns[0]?.design_id ?? null);
+      } catch {
+        if (!ignore) {
+          setLoadError('Network error loading designs & stock.');
+        }
+      } finally {
+        if (!ignore) {
+          setLoadingOptions(false);
+        }
+      }
+    }
+
+    fetchOptions();
+    return () => {
+      ignore = true;
+    };
+  }, [
+    selection.catalogue.catalogue_id,
+    selection.selectionId,
+    selection.isGeneric,
+    initialDesignCode,
+  ]);
+
   const selectedDesign = useMemo(
     () =>
-      selection.designs.find((d) => d.design_id === selectedDesignId) ??
-      selection.designs[0] ??
+      designs.find((d) => d.design_id === selectedDesignId) ??
+      designs[0] ??
       null,
-    [selection.designs, selectedDesignId]
+    [designs, selectedDesignId]
   );
 
-  // Available merch types respecting active variations for the selected design
+  // Active by default unless an override row explicitly disables the merch type
   const availableMerchOptions = useMemo(() => {
     if (!selectedDesign) return [];
-    const designVars = variations.filter(
-      (v) => v.design_id === selectedDesign.design_id && v.is_active
+    const overrideMap = new Map(
+      variations
+        .filter((v) => v.design_id === selectedDesign.design_id)
+        .map((v) => [v.merch_type_id, v])
     );
-    const varMap = new Map(designVars.map((v) => [v.merch_type_id, v]));
 
     return merchTypes
-      .filter((m) =>
-        designVars.length > 0 ? varMap.has(m.merch_type_id) : m.is_active
-      )
+      .filter((m) => {
+        const override = overrideMap.get(m.merch_type_id);
+        return override ? override.is_active : true;
+      })
       .map((m) => {
-        const variation = varMap.get(m.merch_type_id);
+        const override = overrideMap.get(m.merch_type_id);
         const effectiveBasePrice =
-          variation?.price_override !== null &&
-          variation?.price_override !== undefined
-            ? Number(variation.price_override)
+          override?.price_override !== null &&
+          override?.price_override !== undefined
+            ? Number(override.price_override)
             : Number(m.base_price);
         return {
           merch: m,
@@ -125,11 +186,10 @@ export function SelectionConfiguratorPanel({
 
   const activeMerch = activeMerchOption?.merch ?? null;
 
-  // Materials belonging to the selected merch type
   const merchMaterials = useMemo(() => {
     if (!activeMerch) return [];
     return materials.filter(
-      (mat) => mat.merch_type_id === activeMerch.merch_type_id && mat.is_active
+      (mat) => mat.merch_type_id === activeMerch.merch_type_id
     );
   }, [materials, activeMerch]);
 
@@ -179,10 +239,8 @@ export function SelectionConfiguratorPanel({
 
   const backDesign = useMemo(() => {
     if (!activeMerch?.allows_back_design || backDesignId === null) return null;
-    return (
-      selection.designs.find((d) => d.design_id === backDesignId) ?? null
-    );
-  }, [activeMerch, backDesignId, selection.designs]);
+    return designs.find((d) => d.design_id === backDesignId) ?? null;
+  }, [activeMerch, backDesignId, designs]);
 
   const unitPrice =
     (activeMerchOption?.effectiveBasePrice ?? 0) +
@@ -271,42 +329,37 @@ export function SelectionConfiguratorPanel({
     <>
       <section
         aria-label={`Order options for ${selection.selectionName}`}
-        className="overflow-hidden rounded-2xl border border-black bg-white"
+        className={styles.panel}
       >
-        {/* Panel Top Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black bg-[#ADD0E4] px-5 py-3.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-black bg-white px-3 py-0.5 font-heading text-xs font-bold text-black uppercase">
-              {selection.catalogue.catalogue_name}
-            </span>
-          </div>
-
+        {/* Top Bar */}
+        <div className={styles.topBar}>
+          <span className="badge badge-white">
+            {selection.catalogue.catalogue_name}
+          </span>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close selection panel"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black bg-white text-black transition-colors hover:bg-[#FA98A5]"
+            className={styles.closeBtn}
           >
-            <X className="h-4 w-4" strokeWidth={2.25} />
+            <X size={16} strokeWidth={2.25} />
           </button>
         </div>
 
-        {/* Responsive Split Layout: Mobile Top=Image/Bottom=Controls, Desktop Left=Controls/Right=Image */}
-        <div className="grid grid-cols-1 lg:grid-cols-12">
-          {/* RIGHT (Desktop) / TOP (Mobile): Enlarged Selection Reference Sheet */}
-          <div className="order-1 border-b border-black bg-[#FFF9F3] p-5 sm:p-6 lg:order-2 lg:col-span-6 lg:border-b-0 lg:border-l">
-            <div className="pb-3">
-              <p className="font-heading text-xs font-bold tracking-wider text-[#3F3F46] uppercase">
-                Design Sheet
-              </p>
-              <p className="text-xs text-[#3F3F46]">
+        {/* Two-Column Split: Controls Left / Design Sheet Right */}
+        <div className={styles.splitGrid}>
+          {/* Design Sheet Preview */}
+          <div className={styles.imageCol}>
+            <div className={styles.sheetHeader}>
+              <p className="eyebrow">Design Sheet</p>
+              <p className={styles.sheetHint}>
                 Spot your favorite code here, then pick it{' '}
-                <span className="hidden lg:inline">on the left</span>
-                <span className="lg:hidden">below</span>.
+                <span className={styles.hintDesktop}>on the left</span>
+                <span className={styles.hintMobile}>below</span>.
               </p>
             </div>
 
-            <div className="relative w-full overflow-hidden rounded-2xl border border-black bg-white">
+            <div className={styles.sheetFrameWrap}>
               <SafeBrandImage
                 src={selection.displayImage}
                 alt={`${selection.selectionName} design sheet`}
@@ -320,78 +373,77 @@ export function SelectionConfiguratorPanel({
                     ? 'Pick a design code below'
                     : selection.selectionDescription ?? undefined
                 }
-                className="aspect-square w-full"
-                imgClassName="p-3"
+                className={styles.sheetSquare}
+                imgClassName={styles.sheetImg}
                 priority
                 sizes="(max-width: 1024px) 94vw, 45vw"
               />
             </div>
           </div>
 
-          {/* LEFT (Desktop) / BOTTOM (Mobile): Compact Ordering Controls */}
-          <div className="order-2 space-y-6 p-5 sm:p-7 lg:order-1 lg:col-span-6">
-            {/* 1. Header & Essential Info */}
-            <div className="border-b border-black/15 pb-4">
-              <h2 className="font-heading text-2xl font-bold tracking-tight text-black sm:text-3xl">
+          {/* Ordering Controls */}
+          <div className={styles.controlsCol}>
+            <div className={styles.infoHeader}>
+              <h2 className={styles.selectionTitle}>
                 {selection.selectionName}
               </h2>
               {selection.selectionDescription ? (
-                <p className="mt-1 text-sm font-medium text-[#3F3F46]">
+                <p className={styles.selectionSub}>
                   {selection.selectionDescription}
                 </p>
               ) : null}
             </div>
 
-            {/* 2. Design Code Picker (Text-Only Pills) */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-heading text-xs font-bold tracking-wider text-black uppercase">
-                  1. Pick Your Design
-                </span>
+            {loadingOptions ? (
+              <div className="loading-box" style={{ padding: 28 }}>
+                Loading designs &amp; live stock...
               </div>
+            ) : loadError ? (
+              <div className="alert-error">{loadError}</div>
+            ) : (
+              <>
+                {/* 1. Design Code Pills */}
+                <div className={styles.blockGroup}>
+                  <span className={styles.stepLabel}>1. Pick Your Design</span>
 
-              <div className="flex flex-wrap gap-2">
-                {selection.designs.map((design) => {
-                  const isActive =
-                    selectedDesign?.design_id === design.design_id;
-                  return (
-                    <button
-                      key={design.design_id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedDesignId(design.design_id);
-                        setCartError(null);
-                      }}
-                      className={cn(
-                        'rounded-full border border-black px-3.5 py-1.5 font-heading text-xs font-bold text-black transition-colors',
-                        isActive
-                          ? 'bg-[#FA98A5]'
-                          : 'bg-[#FFF9F3] hover:bg-[#ADD0E4]/45'
-                      )}
-                    >
-                      {formatShortDesignCode(design.design_code)}
-                    </button>
-                  );
-                })}
-              </div>
+                  <div className={styles.pillWrap}>
+                    {designs.map((design) => {
+                      const isActive =
+                        selectedDesign?.design_id === design.design_id;
+                      return (
+                        <button
+                          key={design.design_id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedDesignId(design.design_id);
+                            setCartError(null);
+                          }}
+                          className={joinClasses(
+                            styles.codePill,
+                            isActive && styles.codePillActive
+                          )}
+                        >
+                          {formatShortDesignCode(design.design_code)}
+                        </button>
+                      );
+                    })}
+                  </div>
 
-              {selectedDesign ? (
-                <p className="rounded-xl border border-black/20 bg-[#FFF9F3] px-3.5 py-2 text-xs font-medium text-[#3F3F46]">
-                  <span className="font-bold text-black">
-                    {formatShortDesignCode(selectedDesign.design_code)}:
-                  </span>{' '}
-                  {selectedDesign.design_name}
-                </p>
-              ) : null}
-            </div>
+                  {selectedDesign ? (
+                    <p className={styles.designHelper}>
+                      <strong style={{ color: 'var(--black)' }}>
+                        {formatShortDesignCode(selectedDesign.design_code)}:
+                      </strong>{' '}
+                      {selectedDesign.design_name}
+                    </p>
+                  ) : null}
+                </div>
 
-            {/* 3. Merch Type & Blank Material Selector (1 Shared SVG Icon per Merch Type) */}
-            <div className="space-y-3">
-              <span className="block font-heading text-xs font-bold tracking-wider text-black uppercase">
-                2. Pick Merch Style
-              </span>
+            {/* 2. Merch Style Picker */}
+            <div className={styles.blockGroup}>
+              <span className={styles.stepLabel}>2. Pick Merch Style</span>
 
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              <div className={styles.merchGrid}>
                 {availableMerchOptions.map(({ merch, effectiveBasePrice }) => {
                   const isActive =
                     activeMerch?.merch_type_id === merch.merch_type_id;
@@ -400,25 +452,23 @@ export function SelectionConfiguratorPanel({
                       key={merch.merch_type_id}
                       type="button"
                       onClick={() => handleMerchSelect(merch.merch_type_id)}
-                      className={cn(
-                        'flex flex-col items-start rounded-xl border border-black p-2.5 text-left transition-colors',
-                        isActive
-                          ? 'bg-[#FA98A5]'
-                          : 'bg-white hover:bg-[#FFF9F3]'
+                      className={joinClasses(
+                        styles.merchCard,
+                        isActive && styles.merchCardActive
                       )}
                     >
                       <SafeBrandImage
                         src={`/images/merch-types/${merch.merch_code}.svg`}
                         alt={merch.merch_name}
                         label={merch.merch_name}
-                        className="mb-2 aspect-[4/3] w-full rounded-lg border border-black/15"
-                        imgClassName="p-1.5"
+                        className={styles.merchThumb}
+                        imgClassName={styles.merchIconImg}
                         sizes="(max-width: 640px) 42vw, 150px"
                       />
-                      <span className="line-clamp-1 font-heading text-xs font-bold text-black">
+                      <span className={styles.merchName}>
                         {merch.merch_name}
                       </span>
-                      <span className="mt-0.5 text-xs font-semibold text-black">
+                      <span className={styles.merchPrice}>
                         {formatPeso(effectiveBasePrice)}
                       </span>
                     </button>
@@ -426,21 +476,19 @@ export function SelectionConfiguratorPanel({
                 })}
               </div>
 
-              {/* Conditional Size & Color Selectors for Apparel */}
+              {/* Apparel Size & Color Options */}
               {activeMerch?.requires_size_color ? (
-                <div className="space-y-3 rounded-xl border border-black bg-[#FFF9F3] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-heading text-xs font-bold tracking-wider text-black uppercase">
-                      Size &amp; Color
-                    </span>
-                    <span className="text-xs font-semibold text-[#3F3F46]">
+                <div className={styles.subBox}>
+                  <div className={styles.rowBetween}>
+                    <span className={styles.stepLabel}>Size &amp; Color</span>
+                    <span style={{ fontSize: 12, fontWeight: 600 }}>
                       {selectedMaterial ? (
                         selectedMaterial.stock > 0 ? (
-                          <span className="text-black">
-                            {selectedMaterial.stock} ready to print
-                          </span>
+                          <span>{selectedMaterial.stock} ready to print</span>
                         ) : (
-                          <span className="text-[#DC2626]">Out of stock</span>
+                          <span style={{ color: 'var(--red-text)' }}>
+                            Out of stock
+                          </span>
                         )
                       ) : (
                         'Unavailable'
@@ -448,12 +496,9 @@ export function SelectionConfiguratorPanel({
                     </span>
                   </div>
 
-                  {/* Size Pills */}
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-bold text-[#3F3F46] uppercase">
-                      Size
-                    </p>
-                    <div className="flex flex-wrap gap-2">
+                  <div>
+                    <p className={styles.miniLabel}>Size</p>
+                    <div className={styles.pillWrap}>
                       {availableSizes.map((size) => {
                         const hasAnyStock = merchMaterials.some(
                           (m) => m.size === size && m.stock > 0
@@ -465,13 +510,10 @@ export function SelectionConfiguratorPanel({
                             type="button"
                             disabled={!hasAnyStock}
                             onClick={() => setSelectedSize(size)}
-                            className={cn(
-                              'min-w-11 rounded-full border border-black px-3 py-1 font-heading text-xs font-bold text-black transition-colors',
-                              isActive
-                                ? 'bg-[#ADD0E4]'
-                                : 'bg-white hover:bg-[#ADD0E4]/35',
-                              !hasAnyStock &&
-                                'cursor-not-allowed opacity-40 line-through'
+                            className={joinClasses(
+                              styles.optionPill,
+                              isActive && styles.optionPillBlue,
+                              !hasAnyStock && styles.optionPillDisabled
                             )}
                           >
                             {size}
@@ -481,12 +523,9 @@ export function SelectionConfiguratorPanel({
                     </div>
                   </div>
 
-                  {/* Color Pills */}
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-bold text-[#3F3F46] uppercase">
-                      Color
-                    </p>
-                    <div className="flex flex-wrap gap-2">
+                  <div>
+                    <p className={styles.miniLabel}>Color</p>
+                    <div className={styles.pillWrap}>
                       {availableColorsForSize.map((mat) => {
                         const isActive =
                           selectedMaterial?.material_id === mat.material_id;
@@ -497,13 +536,10 @@ export function SelectionConfiguratorPanel({
                             type="button"
                             disabled={outOfStock}
                             onClick={() => setSelectedColor(mat.color)}
-                            className={cn(
-                              'rounded-full border border-black px-3 py-1 font-heading text-xs font-bold text-black transition-colors',
-                              isActive
-                                ? 'bg-[#FA98A5]'
-                                : 'bg-white hover:bg-[#FFF9F3]',
-                              outOfStock &&
-                                'cursor-not-allowed opacity-40 line-through'
+                            className={joinClasses(
+                              styles.optionPill,
+                              isActive && styles.optionPillPink,
+                              outOfStock && styles.optionPillDisabled
                             )}
                           >
                             {mat.color}
@@ -517,41 +553,39 @@ export function SelectionConfiguratorPanel({
                   </div>
                 </div>
               ) : selectedMaterial ? (
-                <p className="text-xs font-medium text-[#3F3F46]">
+                <p className="muted-text" style={{ fontSize: 12 }}>
                   Ready to print:{' '}
-                  <span className="font-bold text-black">
+                  <strong style={{ color: 'var(--black)' }}>
                     {selectedMaterial.stock > 0
                       ? `${selectedMaterial.stock} in stock`
                       : 'Out of stock'}
-                  </span>
+                  </strong>
                 </p>
               ) : null}
 
-              {/* Conditional Back Design Code Selector (Keyrings & Apparel only) */}
+              {/* Optional Back Design Picker */}
               {activeMerch?.allows_back_design ? (
-                <div className="space-y-2 rounded-xl border border-black bg-[#FFF9F3] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-heading text-xs font-bold tracking-wider text-black uppercase">
+                <div className={styles.subBox}>
+                  <div className={styles.rowBetween}>
+                    <span className={styles.stepLabel}>
                       Add a Back Design (Optional)
                     </span>
-                    <span className="rounded-full border border-black bg-[#ADD0E4] px-2.5 py-0.5 text-[11px] font-bold text-black">
+                    <span className="badge badge-blue">
                       +{formatPeso(Number(activeMerch.back_design_fee))}
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className={styles.pillWrap}>
                     <button
                       type="button"
                       onClick={() => setBackDesignId(null)}
-                      className={cn(
-                        'rounded-full border border-black px-3 py-1 font-heading text-xs font-bold text-black',
-                        backDesign === null
-                          ? 'bg-[#FA98A5]'
-                          : 'bg-white hover:bg-[#ADD0E4]/35'
+                      className={joinClasses(
+                        styles.optionPill,
+                        backDesign === null && styles.optionPillPink
                       )}
                     >
                       None (+₱0)
                     </button>
-                    {selection.designs.map((design) => {
+                    {designs.map((design) => {
                       const isActive =
                         backDesign?.design_id === design.design_id;
                       return (
@@ -559,11 +593,9 @@ export function SelectionConfiguratorPanel({
                           key={`back-${design.design_id}`}
                           type="button"
                           onClick={() => setBackDesignId(design.design_id)}
-                          className={cn(
-                            'rounded-full border border-black px-3 py-1 font-heading text-xs font-bold text-black',
-                            isActive
-                              ? 'bg-[#FA98A5]'
-                              : 'bg-white hover:bg-[#ADD0E4]/35'
+                          className={joinClasses(
+                            styles.optionPill,
+                            isActive && styles.optionPillPink
                           )}
                         >
                           {formatShortDesignCode(design.design_code)}
@@ -575,29 +607,27 @@ export function SelectionConfiguratorPanel({
               ) : null}
             </div>
 
-            {/* 4. Quantity ("Amount") & Live Price Summary */}
-            <div className="space-y-4 rounded-xl border border-black bg-[#FFF9F3] p-4">
-              <div className="flex flex-wrap items-center justify-between gap-4">
+            {/* 3. Quantity & Subtotal */}
+            <div className={styles.subBox}>
+              <div className={styles.rowBetween}>
                 <div>
-                  <span className="block font-heading text-xs font-bold tracking-wider text-black uppercase">
-                    Quantity
-                  </span>
-                  <span className="text-xs text-[#3F3F46]">
+                  <span className={styles.stepLabel}>Quantity</span>
+                  <span style={{ fontSize: 12, color: 'var(--gray-text)' }}>
                     {maxStock} available
                   </span>
                 </div>
 
-                <div className="inline-flex items-center overflow-hidden rounded-full border border-black bg-white">
+                <div className={styles.stepper}>
                   <button
                     type="button"
                     aria-label="Decrease quantity"
                     disabled={clampedQuantity <= 1 || maxStock <= 0}
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="flex h-9 w-10 items-center justify-center text-black transition-colors hover:bg-[#ADD0E4]/45 disabled:opacity-40"
+                    className={styles.stepperBtn}
                   >
-                    <Minus className="h-3.5 w-3.5" strokeWidth={2.5} />
+                    <Minus size={14} strokeWidth={2.5} />
                   </button>
-                  <span className="min-w-10 border-x border-black px-3 text-center font-heading text-sm font-bold text-black">
+                  <span className={styles.stepperCount}>
                     {maxStock > 0 ? clampedQuantity : 0}
                   </span>
                   <button
@@ -607,36 +637,36 @@ export function SelectionConfiguratorPanel({
                     onClick={() =>
                       setQuantity((q) => Math.min(maxStock, q + 1))
                     }
-                    className="flex h-9 w-10 items-center justify-center text-black transition-colors hover:bg-[#ADD0E4]/45 disabled:opacity-40"
+                    className={styles.stepperBtn}
                   >
-                    <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
+                    <Plus size={14} strokeWidth={2.5} />
                   </button>
                 </div>
               </div>
 
-              <div className="space-y-1.5 border-t border-black/15 pt-3 text-xs sm:text-sm">
-                <div className="flex justify-between text-[#3F3F46]">
-                  <span>
+              <div className={styles.summaryList}>
+                <div className={styles.rowBetween}>
+                  <span style={{ color: 'var(--gray-text)' }}>
                     Base ({activeMerch?.merch_name ?? 'Merch'})
                     {activeMerch?.requires_size_color
                       ? ` • ${effectiveSize} / ${effectiveColor}`
                       : ''}
                   </span>
-                  <span className="font-semibold text-black">
+                  <span style={{ fontWeight: 600 }}>
                     {formatPeso(unitPrice)}
                   </span>
                 </div>
                 {backDesignFee > 0 && backDesign ? (
-                  <div className="flex justify-between text-[#3F3F46]">
-                    <span>
+                  <div className={styles.rowBetween}>
+                    <span style={{ color: 'var(--gray-text)' }}>
                       Back Print ({formatShortDesignCode(backDesign.design_code)})
                     </span>
-                    <span className="font-semibold text-black">
+                    <span style={{ fontWeight: 600 }}>
                       +{formatPeso(backDesignFee)}
                     </span>
                   </div>
                 ) : null}
-                <div className="flex justify-between border-t border-black/15 pt-2 font-heading text-base font-bold text-black">
+                <div className={styles.subtotalRow}>
                   <span>
                     Subtotal ({formatPeso(itemTotal)} × {clampedQuantity})
                   </span>
@@ -645,76 +675,73 @@ export function SelectionConfiguratorPanel({
               </div>
             </div>
 
-            {/* 5. Add to Cart Button */}
-            <div className="space-y-3">
+            {/* 4. Add to Cart CTA */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <button
                 type="button"
                 disabled={!canAddToCart || addingToCart}
                 onClick={handleAddToCart}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-black bg-[#FA98A5] px-6 py-3.5 font-heading text-sm font-bold text-black transition-colors hover:bg-[#FA98A5]/80 disabled:cursor-not-allowed disabled:opacity-50 sm:text-base"
+                className="btn btn-pink btn-full"
               >
-                <span>
-                  {maxStock <= 0
-                    ? 'Out of Stock'
-                    : addingToCart
-                      ? 'Adding to Cart...'
-                      : `Add to Cart — ${formatPeso(subtotal)} →`}
-                </span>
+                {maxStock <= 0
+                  ? 'Out of Stock'
+                  : addingToCart
+                    ? 'Adding to Cart...'
+                    : `Add to Cart — ${formatPeso(subtotal)} →`}
               </button>
 
               {cartError ? (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-black bg-[#FA98A5]/50 px-4 py-3 text-xs font-semibold text-black"
-                >
+                <div role="alert" className="alert-error">
                   {cartError}
                 </div>
               ) : null}
             </div>
+              </>
+            )}
           </div>
         </div>
       </section>
 
-      {/* Fixed Screen Popup for Add-to-Cart Confirmation or Sign-In Prompt */}
+      {/* Fixed Screen Toast Popup */}
       {addedPopup || needsAuth ? (
         <div
           role={needsAuth ? 'alert' : 'status'}
           aria-live="polite"
-          className="fixed right-4 bottom-4 z-50 w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-black bg-[#FFF9F3] p-4"
+          className={styles.toast}
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-black bg-[#ADD0E4]">
-                <Check className="h-3.5 w-3.5 text-black" strokeWidth={2.5} />
+          <div className={styles.toastBody}>
+            <div className={styles.toastLeft}>
+              <span className={styles.toastIcon}>
+                <Check size={14} strokeWidth={2.5} />
               </span>
 
               {needsAuth ? (
-                <div className="space-y-1.5">
-                  <p className="font-heading text-sm font-bold text-black">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <p style={{ fontFamily: 'var(--font-title)', fontSize: 14, fontWeight: 700 }}>
                     Sign in with Google to add items to your cart
                   </p>
-                  <p className="text-xs text-[#3F3F46]">
+                  <p style={{ fontSize: 12, color: 'var(--gray-text)' }}>
                     Your cart is saved to your customer account for cashless
                     delivery checkout.
                   </p>
-                  <div className="pt-1">
+                  <div style={{ paddingTop: 4 }}>
                     <Link
                       href={`/login?next=${encodeURIComponent(
                         `/catalogues/${selection.catalogue.catalogue_code}?selection=${selection.selectionCode}&design=${selectedDesign?.design_code ?? ''}`
                       )}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-black bg-[#FA98A5] px-4 py-1.5 font-heading text-xs font-bold text-black"
+                      className="btn btn-pink btn-sm"
                     >
-                      <span>Sign In with Google →</span>
+                      Sign In with Google →
                     </Link>
                   </div>
                 </div>
               ) : addedPopup ? (
-                <div className="space-y-1.5">
-                  <p className="font-heading text-sm font-bold text-black">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <p style={{ fontFamily: 'var(--font-title)', fontSize: 14, fontWeight: 700 }}>
                     Added to Cart!
                   </p>
-                  <p className="text-xs text-[#3F3F46]">
-                    <strong className="text-black">
+                  <p style={{ fontSize: 12, color: 'var(--gray-text)' }}>
+                    <strong style={{ color: 'var(--black)' }}>
                       {addedPopup.designCode}
                     </strong>{' '}
                     • {addedPopup.merchName} ({addedPopup.variantLabel})
@@ -722,21 +749,15 @@ export function SelectionConfiguratorPanel({
                       ? ` + Back ${addedPopup.backCode}`
                       : ''}{' '}
                     × {addedPopup.quantity} ={' '}
-                    <strong className="text-black">
+                    <strong style={{ color: 'var(--black)' }}>
                       {formatPeso(addedPopup.subtotal)}
                     </strong>
                   </p>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <Link
-                      href="/cart"
-                      className="rounded-full border border-black bg-[#FA98A5] px-3.5 py-1 font-heading text-xs font-bold text-black"
-                    >
+                  <div className="btn-row" style={{ gap: 8, paddingTop: 4 }}>
+                    <Link href="/cart" className="btn btn-pink btn-sm">
                       View Cart →
                     </Link>
-                    <Link
-                      href="/checkout"
-                      className="rounded-full border border-black bg-white px-3.5 py-1 font-heading text-xs font-bold text-black hover:bg-[#ADD0E4]/40"
-                    >
+                    <Link href="/checkout" className="btn btn-white btn-sm">
                       Checkout →
                     </Link>
                   </div>
@@ -751,9 +772,9 @@ export function SelectionConfiguratorPanel({
                 setNeedsAuth(false);
               }}
               aria-label="Dismiss popup"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-black bg-white text-black hover:bg-[#FA98A5]"
+              className={styles.toastClose}
             >
-              <X className="h-3.5 w-3.5" />
+              <X size={14} />
             </button>
           </div>
         </div>

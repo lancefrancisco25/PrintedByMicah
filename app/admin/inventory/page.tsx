@@ -8,7 +8,8 @@ import { requireAdminUser } from '@/lib/auth';
 
 export const metadata: Metadata = {
   title: 'Admin Inventory & Catalogues',
-  description: 'Manage raw blank material stock and toggle active catalogues or designs.',
+  description:
+    'Manage raw blank material stock and toggle active catalogues or designs.',
 };
 
 async function AdminInventoryContent() {
@@ -30,12 +31,10 @@ async function AdminInventoryContent() {
 
 export default function AdminInventoryPage() {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+    <section className="container page-section">
       <Suspense
         fallback={
-          <div className="rounded-2xl border border-black bg-white p-12 text-center font-heading text-base font-bold text-black">
-            Loading inventory &amp; catalogues...
-          </div>
+          <div className="loading-box">Loading inventory &amp; catalogues...</div>
         }
       >
         <AdminInventoryContent />
