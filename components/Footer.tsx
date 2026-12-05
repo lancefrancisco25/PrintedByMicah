@@ -88,7 +88,35 @@ export function Footer() {
               </div>
               <div>
                 <dt className={styles.infoLabel}>Socials</dt>
-                <dd>X / FB / IG: @printedbymicah</dd>
+                <dd>
+                  <a
+                    href="https://x.com/printedbymicah"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.emailLink}
+                  >
+                    X
+                  </a>
+                  {' / '}
+                  <a
+                    href="https://www.facebook.com/printedbymicah"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.emailLink}
+                  >
+                    FB
+                  </a>
+                  {' / '}
+                  <a
+                    href="https://www.instagram.com/printedbymicah"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.emailLink}
+                  >
+                    IG
+                  </a>
+                  {': @printedbymicah'}
+                </dd>
               </div>
               <div>
                 <dt className={styles.infoLabel}>Dispatch Area</dt>
