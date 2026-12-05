@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
 import Link from 'next/link';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
 import { getHomePageData } from '@/lib/store-queries';
@@ -215,7 +214,7 @@ async function HomeContent() {
                           label={sel.selection_name}
                           className={styles.squareImg}
                           sizes="(max-width: 640px) 36vw, 220px"
-                          priority={idx < 2}
+                          priority={idx === 0}
                         />
                         <div className={styles.heroSheetFooter}>
                           <span className={styles.sheetName}>
@@ -441,15 +440,5 @@ async function HomeContent() {
 }
 
 export default function HomePage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="container page-section">
-          <div className="loading-box">Loading PrintedByMicah storefront...</div>
-        </div>
-      }
-    >
-      <HomeContent />
-    </Suspense>
-  );
+  return <HomeContent />;
 }

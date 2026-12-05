@@ -117,20 +117,18 @@ export function Navbar() {
             <Image
               src="/images/logo/logo-pictorial.png"
               alt="PrintedByMicah flowerpot mascot"
-              width={1785}
-              height={1734}
+              width={256}
+              height={249}
               sizes="40px"
               className={styles.logoIcon}
-              priority
             />
             <Image
               src="/images/logo/logo-letter.png"
               alt="PrintedByMicah wordmark"
-              width={1772}
-              height={817}
+              width={320}
+              height={148}
               sizes="88px"
               className={styles.logoText}
-              priority
             />
           </Link>
 
