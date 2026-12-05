@@ -380,6 +380,33 @@ export interface Database {
           },
         ];
       };
+      payment_qr_codes: {
+        Row: {
+          qr_id: number;
+          label: string;
+          payment_method: PaymentMethod;
+          qr_image_url: string;
+          is_active: boolean;
+          created_at: string;
+        };
+        Insert: {
+          qr_id?: number;
+          label: string;
+          payment_method: PaymentMethod;
+          qr_image_url: string;
+          is_active?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          qr_id?: number;
+          label?: string;
+          payment_method?: PaymentMethod;
+          qr_image_url?: string;
+          is_active?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       orders: {
         Row: {
           order_id: number;
@@ -494,6 +521,7 @@ export interface Database {
           payment_method: PaymentMethod;
           amount_paid: number;
           reference_number: string;
+          receipt_image_url: string | null;
           payment_status: PaymentStatus;
           paid_at: string | null;
         };
@@ -503,6 +531,7 @@ export interface Database {
           payment_method?: PaymentMethod;
           amount_paid: number;
           reference_number: string;
+          receipt_image_url?: string | null;
           payment_status?: PaymentStatus;
           paid_at?: string | null;
         };
@@ -512,6 +541,7 @@ export interface Database {
           payment_method?: PaymentMethod;
           amount_paid?: number;
           reference_number?: string;
+          receipt_image_url?: string | null;
           payment_status?: PaymentStatus;
           paid_at?: string | null;
         };

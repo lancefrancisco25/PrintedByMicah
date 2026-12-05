@@ -30,16 +30,35 @@
 }
 
 .kpiCard {
-  border: 1px solid var(--black);
+  border: 1px solid #cbd5e1;
   border-radius: 16px;
   padding: 20px;
+  text-align: left;
+}
+
+.kpiAmber {
+  background-color: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+.kpiRose {
+  background-color: #ffe4e6;
+  border-color: #fb7185;
+  color: #9f1239;
+}
+
+.kpiPurple {
+  background-color: #f3e8ff;
+  border-color: #c084fc;
+  color: #6b21a8;
 }
 
 .kpiCream { background-color: var(--cream); }
 .kpiPink { background-color: rgba(250, 152, 165, 0.65); }
 .kpiBlue { background-color: rgba(173, 208, 228, 0.65); }
-.kpiWhite { background-color: var(--white); display: block; transition: background-color 0.15s ease; }
-.kpiWhite:hover { background-color: var(--cream); }
+.kpiWhite { background-color: var(--white); display: block; border-color: #cbd5e1; }
+.kpiWhite:hover { background-color: #f8fafc; }
 
 .kpiNum {
   margin-top: 8px;

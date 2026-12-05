@@ -96,4 +96,13 @@ export const paymentSubmissionSchema = z.object({
     .trim()
     .min(4, 'Reference number must be at least 4 characters.')
     .max(100, 'Reference number must be 100 characters or less.'),
+  receipt_image_url: z
+    .string()
+    .trim()
+    .min(1, 'Please upload your payment receipt screenshot.')
+    .max(500)
+    .refine(
+      (v) => v.startsWith('https://') || v.startsWith('http://'),
+      'Receipt image URL must be a valid link.'
+    ),
 });

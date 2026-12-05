@@ -108,6 +108,11 @@ export async function PATCH(
         totalAmount?: number;
         shippingFee?: number;
         paymentDueAt?: string | null;
+        paymentQrCodes?: Array<{
+          label: string;
+          payment_method: string;
+          qr_image_url: string;
+        }>;
         referenceNumber?: string | null;
         trackingCode?: string | null;
         trackingUrl?: string | null;
@@ -123,6 +128,7 @@ export async function PATCH(
         shippingFee: extra?.shippingFee,
         courier: shipmentRow?.courier ?? null,
         paymentDueAt: extra?.paymentDueAt,
+        paymentQrCodes: extra?.paymentQrCodes,
         referenceNumber: extra?.referenceNumber,
         trackingCode: extra?.trackingCode,
         trackingUrl: extra?.trackingUrl,
@@ -174,16 +180,24 @@ export async function PATCH(
         );
       }
 
-      const { data: updatedOrder, error: orderErr } = await admin
-        .from('orders')
-        .update({
-          total_amount: newTotal,
-          order_status: 'Pending Payment',
-          payment_due_at: paymentDueAt,
-        })
-        .eq('order_id', orderId)
-        .select('order_id, order_number, order_status, total_amount, payment_due_at')
-        .single();
+      const [{ data: updatedOrder, error: orderErr }, { data: activeQrRows }] =
+        await Promise.all([
+          admin
+            .from('orders')
+            .update({
+              total_amount: newTotal,
+              order_status: 'Pending Payment',
+              payment_due_at: paymentDueAt,
+            })
+            .eq('order_id', orderId)
+            .select('order_id, order_number, order_status, total_amount, payment_due_at')
+            .single(),
+          admin
+            .from('payment_qr_codes')
+            .select('label, payment_method, qr_image_url')
+            .eq('is_active', true)
+            .order('qr_id', { ascending: false }),
+        ]);
 
       if (orderErr) {
         return NextResponse.json(
@@ -196,6 +210,7 @@ export async function PATCH(
         totalAmount: newTotal,
         shippingFee: payload.shipping_fee,
         paymentDueAt,
+        paymentQrCodes: activeQrRows ?? [],
       });
 
       return NextResponse.json({ ok: true, order: updatedOrder, emailSent });
@@ -257,17 +272,18 @@ export async function PATCH(
       return NextResponse.json({ ok: true, payment: updatedPayment, emailSent });
     }
 
-    // STEP 4: Advance Production & Dispatch
+    // STEP 4: Advance Production & Dispatch (plus Completed <-> Shipped)
     if (payload.action === 'advance_status') {
-      const allowedTransitions: Record<string, string> = {
-        Queued: 'In Production',
-        'In Production': 'Ready',
-        Ready: 'Shipped',
-        Shipped: 'Completed',
+      const allowedTransitions: Record<string, string[]> = {
+        Queued: ['In Production'],
+        'In Production': ['Ready'],
+        Ready: ['Shipped'],
+        Shipped: ['Completed'],
+        Completed: ['Shipped'],
       };
 
-      const expectedNext = allowedTransitions[order.order_status];
-      if (!expectedNext || expectedNext !== payload.next_status) {
+      const allowedNext = allowedTransitions[order.order_status] ?? [];
+      if (!allowedNext.includes(payload.next_status)) {
         return NextResponse.json(
           {
             ok: false,
@@ -277,7 +293,7 @@ export async function PATCH(
         );
       }
 
-      if (payload.next_status === 'Shipped') {
+      if (payload.next_status === 'Shipped' && order.order_status !== 'Completed') {
         if (!payload.tracking_code && !payload.tracking_url) {
           return NextResponse.json(
             {
@@ -347,13 +363,15 @@ export async function PATCH(
         Completed: 'completed',
       };
 
-      const emailSent = await notifyCustomer(
-        statusEventMap[payload.next_status],
-        {
-          trackingCode: payload.tracking_code ?? null,
-          trackingUrl: payload.tracking_url ?? null,
-        }
-      );
+      const shouldSendEmail =
+        !(order.order_status === 'Completed' && payload.next_status === 'Shipped');
+
+      const emailSent = shouldSendEmail
+        ? await notifyCustomer(statusEventMap[payload.next_status], {
+            trackingCode: payload.tracking_code ?? null,
+            trackingUrl: payload.tracking_url ?? null,
+          })
+        : false;
 
       return NextResponse.json({ ok: true, order: updatedOrder, emailSent });
     }

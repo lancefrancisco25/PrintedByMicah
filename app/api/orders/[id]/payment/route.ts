@@ -30,6 +30,7 @@ export async function POST(
       payment_method: body?.payment_method,
       amount_paid: Number(body?.amount_paid),
       reference_number: body?.reference_number,
+      receipt_image_url: body?.receipt_image_url,
     });
 
     if (!parsed.success) {
@@ -76,11 +77,12 @@ export async function POST(
         payment_method: parsed.data.payment_method,
         amount_paid: parsed.data.amount_paid,
         reference_number: parsed.data.reference_number,
+        receipt_image_url: parsed.data.receipt_image_url,
         payment_status: 'Pending',
         paid_at: new Date().toISOString(),
       })
       .select(
-        'payment_id, order_id, payment_method, amount_paid, reference_number, payment_status, paid_at'
+        'payment_id, order_id, payment_method, amount_paid, reference_number, receipt_image_url, payment_status, paid_at'
       )
       .single();
 

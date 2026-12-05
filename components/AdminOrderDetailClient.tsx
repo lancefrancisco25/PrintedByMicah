@@ -4,10 +4,15 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, ExternalLink, Truck, XCircle } from 'lucide-react';
+import {
+  OrderStatusChip,
+  OrderStatusTimeline,
+  PaymentStatusChip,
+} from '@/components/OrderStatusTracker';
+import { SafeBrandImage } from '@/components/SafeBrandImage';
 import { formatShortDesignCode } from '@/components/SelectionConfiguratorPanel';
 import type { AdminOrderDetail } from '@/lib/admin-queries';
 import { formatPeso } from '@/lib/queries';
-import { joinClasses } from '@/lib/utils';
 import styles from './Admin.module.css';
 
 function formatManila(iso: string | null): string {
@@ -157,8 +162,12 @@ export function AdminOrderDetailClient({
   async function handleAdvanceStatus(
     nextStatus: 'In Production' | 'Ready' | 'Shipped' | 'Completed'
   ) {
+    const isReopeningShipped =
+      order.order_status === 'Completed' && nextStatus === 'Shipped';
+
     if (
       nextStatus === 'Shipped' &&
+      !isReopeningShipped &&
       !trackingCode.trim() &&
       !trackingUrl.trim()
     ) {
@@ -173,14 +182,16 @@ export function AdminOrderDetailClient({
       {
         action: 'advance_status',
         next_status: nextStatus,
-        ...(nextStatus === 'Shipped'
+        ...(nextStatus === 'Shipped' && !isReopeningShipped
           ? {
               tracking_code: trackingCode.trim() || null,
               tracking_url: trackingUrl.trim() || null,
             }
           : {}),
       },
-      `Order advanced to ${nextStatus}.`
+      isReopeningShipped
+        ? 'Order reverted to Shipped.'
+        : `Order advanced to ${nextStatus}.`
     );
     if (!ok) return;
 
@@ -188,7 +199,7 @@ export function AdminOrderDetailClient({
       ...prev,
       order_status: nextStatus,
       shipment:
-        nextStatus === 'Shipped' && prev.shipment
+        nextStatus === 'Shipped' && !isReopeningShipped && prev.shipment
           ? {
               ...prev.shipment,
               tracking_code: trackingCode.trim() || null,
@@ -215,14 +226,7 @@ export function AdminOrderDetailClient({
         <Link href="/admin" className="btn btn-white btn-sm">
           ← Back to Order Queue
         </Link>
-        <span
-          className={joinClasses(
-            'badge',
-            order.order_status === 'Pending Payment' ? 'badge-pink' : 'badge-blue'
-          )}
-        >
-          {order.order_status}
-        </span>
+        <OrderStatusChip status={order.order_status} />
       </div>
 
       {errorMsg ? (
@@ -241,14 +245,17 @@ export function AdminOrderDetailClient({
       <div className={styles.detailGrid}>
         {/* Left: Workflow Steps */}
         <div className={styles.stack}>
-          {/* Summary */}
-          <div className="card card-padded">
+          {/* Summary & Status Timeline */}
+          <div className="card card-padded form-stack">
             <div className={styles.rowBetween} style={{ alignItems: 'flex-start' }}>
               <div>
-                <h2 style={{ fontSize: 24, fontWeight: 700 }}>
-                  {order.order_number}
-                </h2>
-                <p style={{ marginTop: 4, fontSize: 12, color: 'var(--gray-text)' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                  <h2 style={{ fontSize: 24, fontWeight: 700 }}>
+                    {order.order_number}
+                  </h2>
+                  <OrderStatusChip status={order.order_status} />
+                </div>
+                <p style={{ marginTop: 4, fontSize: 13, color: '#475569' }}>
                   Placed {formatManila(order.created_at)}
                   {order.payment_due_at
                     ? ` • Payment Due ${formatManila(order.payment_due_at)}`
@@ -256,7 +263,7 @@ export function AdminOrderDetailClient({
                 </p>
               </div>
               <div>
-                <p style={{ fontSize: 12, color: 'var(--gray-text)' }}>
+                <p style={{ fontSize: 12, fontWeight: 600, color: '#64748b' }}>
                   Order Total
                 </p>
                 <p style={{ fontFamily: 'var(--font-title)', fontSize: 24, fontWeight: 700 }}>
@@ -264,6 +271,11 @@ export function AdminOrderDetailClient({
                 </p>
               </div>
             </div>
+
+            <OrderStatusTimeline
+              status={order.order_status}
+              audience="admin"
+            />
           </div>
 
           {/* Step 2: Quote Shipping */}
@@ -278,6 +290,56 @@ export function AdminOrderDetailClient({
               <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-text)' }}>
                 Items: {formatPeso(itemsSubtotal)}
               </span>
+            </div>
+
+            <div className="card-cream" style={{ padding: 12, fontSize: 12 }}>
+              <div className={styles.rowBetween} style={{ marginBottom: order.activeQrCodes.length > 0 ? 8 : 0 }}>
+                <span style={{ fontWeight: 700 }}>
+                  Store Payment QR Codes ({order.activeQrCodes.length} active)
+                </span>
+                <Link href="/admin#payment-qrs" className="text-link">
+                  Manage QR codes →
+                </Link>
+              </div>
+              {order.activeQrCodes.length === 0 ? (
+                <p className="muted-text" style={{ marginTop: 4 }}>
+                  No active payment QR codes yet. Upload your GCash / Bank QR in{' '}
+                  <Link href="/admin#payment-qrs" style={{ textDecoration: 'underline', fontWeight: 600 }}>
+                    Store Payment QR Codes
+                  </Link>{' '}
+                  so customers see it automatically.
+                </p>
+              ) : (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                  {order.activeQrCodes.map((qr) => (
+                    <div
+                      key={qr.qr_id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        padding: '6px 10px',
+                        borderRadius: 10,
+                        border: '1px solid var(--border-light)',
+                        background: 'var(--white)',
+                      }}
+                    >
+                      <SafeBrandImage
+                        src={qr.qr_image_url}
+                        alt={qr.label}
+                        label={qr.payment_method}
+                        className={styles.selThumb}
+                        imgClassName={styles.thumbPad}
+                        sizes="48px"
+                      />
+                      <div>
+                        <p style={{ fontWeight: 700 }}>{qr.label}</p>
+                        <p className="muted-text">{qr.payment_method}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className={styles.inlineFormRow}>
@@ -336,10 +398,46 @@ export function AdminOrderDetailClient({
                           {pay.reference_number}
                         </code>
                       </p>
-                      <p style={{ color: 'var(--gray-text)' }}>
-                        Status: <strong>{pay.payment_status}</strong>
-                        {pay.paid_at ? ` • Verified ${formatManila(pay.paid_at)}` : ''}
+                      <p style={{ color: 'var(--gray-text)', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 2 }}>
+                        <span>Status:</span>
+                        <PaymentStatusChip status={pay.payment_status} />
+                        {pay.paid_at ? <span>• Verified {formatManila(pay.paid_at)}</span> : null}
                       </p>
+                      {pay.receipt_image_url ? (
+                        <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <a
+                            href={pay.receipt_image_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              display: 'inline-block',
+                              border: '1px solid var(--black)',
+                              borderRadius: 8,
+                              overflow: 'hidden',
+                              backgroundColor: 'var(--white)',
+                            }}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={pay.receipt_image_url}
+                              alt={`Receipt for ${pay.reference_number}`}
+                              style={{ width: 64, height: 64, objectFit: 'cover', display: 'block' }}
+                            />
+                          </a>
+                          <a
+                            href={pay.receipt_image_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ fontWeight: 700, textDecoration: 'underline', color: 'var(--black)' }}
+                          >
+                            View Full Receipt ↗
+                          </a>
+                        </div>
+                      ) : (
+                        <p className="muted-text" style={{ marginTop: 4 }}>
+                          No receipt image attached.
+                        </p>
+                      )}
                     </div>
 
                     {pay.payment_status === 'Pending' ? (
@@ -507,7 +605,17 @@ export function AdminOrderDetailClient({
             ) : null}
 
             {order.order_status === 'Completed' ? (
-              <p style={{ fontSize: 14, fontWeight: 600 }}>Order completed.</p>
+              <div className={styles.rowBetween}>
+                <p style={{ fontSize: 14, fontWeight: 600 }}>Order completed.</p>
+                <button
+                  type="button"
+                  disabled={busyAction !== null}
+                  onClick={() => handleAdvanceStatus('Shipped')}
+                  className="btn btn-white btn-sm"
+                >
+                  Revert to Shipped
+                </button>
+              </div>
             ) : null}
 
             {order.order_status === 'Cancelled' ? (

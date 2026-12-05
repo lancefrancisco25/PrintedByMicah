@@ -20,6 +20,11 @@ export interface CustomerOrderEmailInput {
   shippingFee?: number;
   courier?: string | null;
   paymentDueAt?: string | null;
+  paymentQrCodes?: Array<{
+    label: string;
+    payment_method: string;
+    qr_image_url: string;
+  }>;
   referenceNumber?: string | null;
   trackingCode?: string | null;
   trackingUrl?: string | null;
@@ -180,6 +185,12 @@ export async function sendCustomerOrderEmail(
   const fromName = process.env.GMAIL_FROM_NAME?.trim() || 'PrintedByMicah';
   const ordersUrl = getOrdersUrl();
   const safeTrackingUrl = getSafeTrackingUrl(input.trackingUrl);
+  const safeQrs = (input.paymentQrCodes ?? [])
+    .map((qr) => ({
+      ...qr,
+      safeUrl: getSafeTrackingUrl(qr.qr_image_url),
+    }))
+    .filter((qr): qr is { label: string; payment_method: string; qr_image_url: string; safeUrl: string } => Boolean(qr.safeUrl));
   const dueStr = formatManilaDate(input.paymentDueAt);
 
   const subject = copy.subject(input.orderNumber);
@@ -217,6 +228,21 @@ export async function sendCustomerOrderEmail(
     ? `<a href="${escapeHtml(safeTrackingUrl)}" style="display:inline-block;margin-right:10px;margin-top:14px;padding:10px 20px;border-radius:9999px;border:1px solid #000000;background:#ADD0E4;color:#000000;font-weight:700;font-size:13px;text-decoration:none;">Track Parcel →</a>`
     : '';
 
+  const qrBlockHtml =
+    safeQrs.length > 0 && input.event === 'shipping_quoted'
+      ? `<div style="margin-top:16px;padding:14px;border:1px solid #000000;border-radius:12px;background:#FFF9F3;text-align:center;">
+          <p style="margin:0 0 10px;font-size:12px;font-weight:700;text-transform:uppercase;color:#000000;">Scan to Pay (GCash / Bank Transfer)</p>
+          ${safeQrs
+            .map(
+              (qr) => `<div style="display:inline-block;margin:6px 10px;vertical-align:top;">
+                <img src="${escapeHtml(qr.safeUrl)}" alt="${escapeHtml(qr.label)}" style="display:block;margin:0 auto;max-width:180px;max-height:180px;border-radius:8px;border:1px solid #000000;background:#FFFFFF;" />
+                <p style="margin:6px 0 0;font-size:12px;font-weight:700;color:#000000;">${escapeHtml(qr.label)} (${escapeHtml(qr.payment_method)})</p>
+              </div>`
+            )
+            .join('')}
+        </div>`
+      : '';
+
   const html = `
     <div style="background:#FFF9F3;padding:24px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#000000;">
       <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #000000;border-radius:16px;overflow:hidden;">
@@ -238,6 +264,7 @@ export async function sendCustomerOrderEmail(
           <table style="width:100%;border-collapse:collapse;background:#FFF9F3;border:1px solid #000000;border-radius:12px;">
             ${rowsHtml}
           </table>
+          ${qrBlockHtml}
           <div style="margin-top:8px;">
             ${trackingButtonHtml}
             <a href="${escapeHtml(ordersUrl)}" style="display:inline-block;margin-top:14px;padding:10px 20px;border-radius:9999px;border:1px solid #000000;background:#FA98A5;color:#000000;font-weight:700;font-size:13px;text-decoration:none;">
@@ -260,6 +287,9 @@ export async function sendCustomerOrderEmail(
     plainBody,
     '',
     ...detailRows.map(([k, v]) => `${k}: ${v}`),
+    ...(safeQrs.length > 0 && input.event === 'shipping_quoted'
+      ? safeQrs.map((qr) => `${qr.label} (${qr.payment_method}) QR: ${qr.safeUrl}`)
+      : []),
     ...(safeTrackingUrl ? [`Tracking Link: ${safeTrackingUrl}`] : []),
     `View My Orders: ${ordersUrl}`,
     '',

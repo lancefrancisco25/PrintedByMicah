@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import type { Database, OrderStatus } from '@/types/database';
 
 type PaymentRow = Database['public']['Tables']['payments']['Row'];
+type PaymentQrCodeRow = Database['public']['Tables']['payment_qr_codes']['Row'];
 type ShipmentRow = Database['public']['Tables']['shipments']['Row'];
 type CustomerRow = Database['public']['Tables']['customers']['Row'];
 type MaterialRow = Database['public']['Tables']['materials']['Row'];
@@ -39,6 +40,7 @@ export interface AdminOrderQueueData {
     lowStockBlanks: number;
   };
   orders: AdminOrderSummary[];
+  paymentQrCodes: PaymentQrCodeRow[];
 }
 
 export interface AdminOrderDetail {
@@ -54,6 +56,7 @@ export interface AdminOrderDetail {
   shipment: ShipmentRow | null;
   payments: PaymentRow[];
   items: HydratedOrderItem[];
+  activeQrCodes: PaymentQrCodeRow[];
 }
 
 export interface AdminMaterialWithMerch extends MaterialRow {
@@ -81,6 +84,7 @@ export async function loadAdminOrderQueueData(): Promise<AdminOrderQueueData> {
     { data: payments },
     { data: orderItems },
     { data: lowStockRows },
+    { data: qrRows },
   ] = await Promise.all([
     admin
       .from('orders')
@@ -97,6 +101,11 @@ export async function loadAdminOrderQueueData(): Promise<AdminOrderQueueData> {
       .select('material_id')
       .eq('is_active', true)
       .lte('stock', 10),
+    admin
+      .from('payment_qr_codes')
+      .select('qr_id, label, payment_method, qr_image_url, is_active, created_at')
+      .order('is_active', { ascending: false })
+      .order('qr_id', { ascending: false }),
   ]);
 
   const customerMap = new Map(
@@ -173,6 +182,7 @@ export async function loadAdminOrderQueueData(): Promise<AdminOrderQueueData> {
       lowStockBlanks: (lowStockRows ?? []).length,
     },
     orders: summaries,
+    paymentQrCodes: qrRows ?? [],
   };
 }
 
@@ -196,6 +206,7 @@ export async function loadAdminOrderDetail(
     { data: shipment },
     { data: payments },
     { data: orderItems },
+    { data: activeQrRows },
   ] = await Promise.all([
     admin
       .from('customers')
@@ -214,7 +225,7 @@ export async function loadAdminOrderDetail(
     admin
       .from('payments')
       .select(
-        'payment_id, order_id, payment_method, amount_paid, reference_number, payment_status, paid_at'
+        'payment_id, order_id, payment_method, amount_paid, reference_number, receipt_image_url, payment_status, paid_at'
       )
       .eq('order_id', orderId)
       .order('payment_id', { ascending: false }),
@@ -225,6 +236,11 @@ export async function loadAdminOrderDetail(
       )
       .eq('order_id', orderId)
       .order('order_item_id', { ascending: true }),
+    admin
+      .from('payment_qr_codes')
+      .select('qr_id, label, payment_method, qr_image_url, is_active, created_at')
+      .eq('is_active', true)
+      .order('qr_id', { ascending: false }),
   ]);
 
   const materialIds = [
@@ -309,6 +325,7 @@ export async function loadAdminOrderDetail(
     shipment: shipment ?? null,
     payments: payments ?? [],
     items,
+    activeQrCodes: activeQrRows ?? [],
   };
 }
 

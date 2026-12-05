@@ -1,22 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  Check,
   Clock,
   Copy,
   ExternalLink,
   Settings,
   Truck,
-  XCircle,
+  Upload,
 } from 'lucide-react';
+import {
+  OrderStatusChip,
+  OrderStatusTimeline,
+  PaymentStatusChip,
+} from '@/components/OrderStatusTracker';
 import { ProfileSettingsPanel } from '@/components/ProfileSettingsPanel';
 import { formatShortDesignCode } from '@/components/SelectionConfiguratorPanel';
 import type { CustomerRow } from '@/lib/auth';
 import { formatPeso } from '@/lib/queries';
-import { joinClasses } from '@/lib/utils';
 import {
   PAYMENT_METHODS,
   paymentSubmissionSchema,
@@ -55,15 +58,12 @@ export interface HydratedOrder {
   payments: PaymentRow[];
 }
 
-const ORDER_STEPS: OrderStatus[] = [
-  'Awaiting Shipping Fee',
-  'Pending Payment',
-  'Queued',
-  'In Production',
-  'Ready',
-  'Shipped',
-  'Completed',
-];
+export interface PublicPaymentQrCode {
+  qr_id: number;
+  label: string;
+  payment_method: 'GCash' | 'Bank Transfer';
+  qr_image_url: string;
+}
 
 function formatManilaDate(iso: string | null): string {
   if (!iso) return '—';
@@ -136,18 +136,57 @@ function CountdownBadge({ dueAt }: { dueAt: string | null }) {
 
 function PaymentSubmissionForm({
   order,
+  paymentQrCodes,
   onSubmitted,
 }: {
   order: HydratedOrder;
+  paymentQrCodes: PublicPaymentQrCode[];
   onSubmitted: (payment: PaymentRow) => void;
 }) {
+  const receiptInputRef = useRef<HTMLInputElement>(null);
   const [method, setMethod] = useState<'GCash' | 'Bank Transfer'>('GCash');
   const [amountPaid, setAmountPaid] = useState(
     String(Number(order.total_amount).toFixed(2))
   );
   const [referenceNumber, setReferenceNumber] = useState('');
+  const [receiptUrl, setReceiptUrl] = useState('');
+  const [uploadingReceipt, setUploadingReceipt] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  async function handleReceiptChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setErrorMsg(null);
+    setUploadingReceipt(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await fetch(`/api/orders/${order.order_id}/receipt`, {
+        method: 'POST',
+        body: formData,
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        url?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !json.ok || !json.url) {
+        setErrorMsg(json.error ?? 'Could not upload receipt screenshot.');
+        return;
+      }
+
+      setReceiptUrl(json.url);
+    } catch {
+      setErrorMsg('Network error uploading receipt screenshot.');
+    } finally {
+      setUploadingReceipt(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -157,6 +196,7 @@ function PaymentSubmissionForm({
       payment_method: method,
       amount_paid: Number(amountPaid),
       reference_number: referenceNumber,
+      receipt_image_url: receiptUrl,
     });
 
     if (!parsed.success) {
@@ -185,6 +225,7 @@ function PaymentSubmissionForm({
       }
 
       setReferenceNumber('');
+      setReceiptUrl('');
       onSubmitted(json.payment);
     } catch {
       setErrorMsg('Network error submitting payment.');
@@ -252,6 +293,50 @@ function PaymentSubmissionForm({
             GCash or Bank Transfer, then enter your reference number below so we
             can start printing.
           </p>
+          {paymentQrCodes.length > 0 ? (
+            <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+              {paymentQrCodes.map((qr) => (
+                <div
+                  key={qr.qr_id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    padding: 8,
+                    borderRadius: 12,
+                    border: '1px solid var(--black)',
+                    backgroundColor: 'var(--white)',
+                  }}
+                >
+                  <a
+                    href={qr.qr_image_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ display: 'block', flexShrink: 0 }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={qr.qr_image_url}
+                      alt={qr.label}
+                      style={{ width: 96, height: 96, objectFit: 'contain', display: 'block', borderRadius: 6 }}
+                    />
+                  </a>
+                  <div style={{ fontSize: 12 }}>
+                    <p style={{ fontWeight: 700, color: 'var(--black)' }}>{qr.label}</p>
+                    <p className="muted-text">{qr.payment_method}</p>
+                    <a
+                      href={qr.qr_image_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ fontWeight: 600, textDecoration: 'underline', color: 'var(--black)' }}
+                    >
+                      Open QR ↗
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -318,8 +403,74 @@ function PaymentSubmissionForm({
       </div>
 
       <div>
-        <button type="submit" disabled={submitting} className="btn btn-pink btn-sm">
-          {submitting ? 'Submitting...' : 'Submit Payment Reference →'}
+        <label htmlFor={`pay-receipt-${order.order_id}`} className="form-label">
+          Payment Receipt Screenshot *
+        </label>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <input
+            ref={receiptInputRef}
+            id={`pay-receipt-${order.order_id}`}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={handleReceiptChange}
+            style={{ display: 'none' }}
+          />
+          <button
+            type="button"
+            disabled={uploadingReceipt || submitting}
+            onClick={() => receiptInputRef.current?.click()}
+            className="btn btn-blue btn-sm"
+            style={{ height: 40 }}
+          >
+            <Upload size={14} />
+            <span>
+              {uploadingReceipt
+                ? 'Uploading Receipt...'
+                : receiptUrl
+                  ? 'Replace Receipt'
+                  : 'Upload Receipt Screenshot'}
+            </span>
+          </button>
+          {receiptUrl ? (
+            <a
+              href={receiptUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '4px 10px 4px 4px',
+                borderRadius: 10,
+                border: '1px solid var(--black)',
+                backgroundColor: 'var(--white)',
+                fontSize: 12,
+                fontWeight: 600,
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={receiptUrl}
+                alt="Uploaded receipt preview"
+                style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 6, display: 'block' }}
+              />
+              <span>Receipt uploaded ✓</span>
+            </a>
+          ) : (
+            <span className="muted-text" style={{ fontSize: 12 }}>
+              PNG, JPG, or WebP (max 10 MB)
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div>
+        <button
+          type="submit"
+          disabled={submitting || uploadingReceipt}
+          className="btn btn-pink btn-sm"
+        >
+          {submitting ? 'Submitting...' : 'Submit Payment & Receipt →'}
         </button>
       </div>
     </form>
@@ -329,11 +480,13 @@ function PaymentSubmissionForm({
 export function OrdersClient({
   customer,
   initialOrders,
+  paymentQrCodes,
   placedOrderNumber,
   notice,
 }: {
   customer: CustomerRow;
   initialOrders: HydratedOrder[];
+  paymentQrCodes: PublicPaymentQrCode[];
   placedOrderNumber: string | null;
   notice: string | null;
 }) {
@@ -343,6 +496,8 @@ export function OrdersClient({
   const [confirmCancelId, setConfirmCancelId] = useState<number | null>(null);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [confirmCompleteId, setConfirmCompleteId] = useState<number | null>(null);
+  const [completingId, setCompletingId] = useState<number | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
   async function handleCopyTracking(orderId: number, code: string) {
@@ -384,6 +539,38 @@ export function OrdersClient({
       setCancelError('Network error cancelling order.');
     } finally {
       setCancellingId(null);
+    }
+  }
+
+  async function handleCompleteOrder(orderId: number) {
+    setCancelError(null);
+    setCompletingId(orderId);
+
+    try {
+      const res = await fetch(`/api/orders/${orderId}/complete`, {
+        method: 'POST',
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+      };
+
+      if (!res.ok || !json.ok) {
+        setCancelError(json.error ?? 'Could not mark order as completed.');
+        return;
+      }
+
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.order_id === orderId ? { ...o, order_status: 'Completed' } : o
+        )
+      );
+      setConfirmCompleteId(null);
+      router.refresh();
+    } catch {
+      setCancelError('Network error completing order.');
+    } finally {
+      setCompletingId(null);
     }
   }
 
@@ -474,8 +661,6 @@ export function OrdersClient({
       ) : (
         <div className={styles.ordersList}>
           {orders.map((order) => {
-            const currentStepIdx = ORDER_STEPS.indexOf(order.order_status);
-            const isCancelled = order.order_status === 'Cancelled';
             const canCancel =
               order.order_status === 'Awaiting Shipping Fee' ||
               order.order_status === 'Pending Payment';
@@ -487,78 +672,39 @@ export function OrdersClient({
               <article key={order.order_id} className={styles.orderCard}>
                 {/* Order Header */}
                 <div className={styles.orderHeader}>
-                  <div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-                      <h2 style={{ fontSize: 20, fontWeight: 700 }}>
-                        {order.order_number}
-                      </h2>
-                      <span
-                        className={joinClasses(
-                          'badge',
-                          order.order_status === 'Pending Payment' || isCancelled
-                            ? 'badge-pink'
-                            : 'badge-blue'
-                        )}
-                      >
-                        {order.order_status}
-                      </span>
+                  <div className={styles.orderHeaderLeft}>
+                    <div className={styles.orderTitleRow}>
+                      <h2 className={styles.orderNum}>{order.order_number}</h2>
+                      <OrderStatusChip status={order.order_status} />
                     </div>
-                    <p className="muted-text" style={{ marginTop: 4, fontSize: 12 }}>
+                    <p className={styles.orderMeta}>
                       Placed {formatManilaDate(order.created_at)} • Courier:{' '}
-                      <strong style={{ color: 'var(--black)' }}>
+                      <strong style={{ color: '#0f172a' }}>
                         {order.shipment?.courier ?? '—'}
                       </strong>
                     </p>
                   </div>
 
-                  <div>
-                    <p style={{ fontSize: 12, color: 'var(--gray-text)' }}>
-                      Total Amount
-                    </p>
-                    <p style={{ fontFamily: 'var(--font-title)', fontSize: 20, fontWeight: 700 }}>
+                  <div className={styles.orderTotalBox}>
+                    <p className={styles.orderTotalLabel}>Total Amount</p>
+                    <p className={styles.orderTotalValue}>
                       {formatPeso(Number(order.total_amount))}
                     </p>
                   </div>
                 </div>
 
                 <div className={styles.orderBody}>
-                  {/* Status Stepper */}
-                  {isCancelled ? (
-                    <div className="alert-error" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <XCircle size={16} style={{ flexShrink: 0 }} />
-                      <span>Order cancelled—no payment needed.</span>
-                    </div>
-                  ) : (
-                    <div className={styles.stepperScroll}>
-                      <ol className={styles.stepperGrid}>
-                        {ORDER_STEPS.map((step, idx) => {
-                          const completed =
-                            currentStepIdx >= 0 && idx < currentStepIdx;
-                          const current = idx === currentStepIdx;
-                          return (
-                            <li
-                              key={step}
-                              className={joinClasses(
-                                styles.stepBox,
-                                current && styles.stepCurrent,
-                                completed && styles.stepCompleted
-                              )}
-                            >
-                              <span className={styles.stepDot}>
-                                {completed ? <Check size={14} /> : idx + 1}
-                              </span>
-                              <span className={styles.stepLabel}>{step}</span>
-                            </li>
-                          );
-                        })}
-                      </ol>
-                    </div>
-                  )}
+                  {/* Status Banner + Connected Timeline */}
+                  <OrderStatusTimeline
+                    status={order.order_status}
+                    audience="customer"
+                  />
 
                   {/* Pending Payment Form */}
                   {order.order_status === 'Pending Payment' ? (
                     <PaymentSubmissionForm
                       order={order}
+                      paymentQrCodes={paymentQrCodes}
                       onSubmitted={(payment) =>
                         handlePaymentSubmitted(order.order_id, payment)
                       }
@@ -584,9 +730,17 @@ export function OrdersClient({
                               <strong>
                                 {formatPeso(Number(pay.amount_paid))}
                               </strong>
-                              <span className="badge badge-blue" style={{ fontSize: 10 }}>
-                                {pay.payment_status}
-                              </span>
+                              <PaymentStatusChip status={pay.payment_status} />
+                              {pay.receipt_image_url ? (
+                                <a
+                                  href={pay.receipt_image_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  style={{ fontSize: 11, fontWeight: 700, textDecoration: 'underline' }}
+                                >
+                                  Receipt ↗
+                                </a>
+                              ) : null}
                             </span>
                           </li>
                         ))}
@@ -714,6 +868,44 @@ export function OrdersClient({
                       ) : null}
                     </div>
                   </div>
+
+                  {/* Customer Confirm Received / Mark Completed */}
+                  {order.order_status === 'Shipped' ? (
+                    <div className={styles.cancelRow}>
+                      {confirmCompleteId === order.order_id ? (
+                        <>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-text)' }}>
+                            Have you received your parcel?
+                          </span>
+                          <button
+                            type="button"
+                            disabled={completingId === order.order_id}
+                            onClick={() => handleCompleteOrder(order.order_id)}
+                            className="btn btn-pink btn-sm"
+                          >
+                            {completingId === order.order_id
+                              ? 'Saving...'
+                              : 'Yes, Mark Completed ✓'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmCompleteId(null)}
+                            className="btn btn-white btn-sm"
+                          >
+                            Not yet
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmCompleteId(order.order_id)}
+                          className="btn btn-blue btn-sm"
+                        >
+                          Order Received • Mark Completed ✓
+                        </button>
+                      )}
+                    </div>
+                  ) : null}
 
                   {/* Self-Cancel Action */}
                   {canCancel ? (

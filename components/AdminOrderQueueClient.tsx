@@ -3,6 +3,11 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Search, X } from 'lucide-react';
+import { AdminPaymentQrManager } from '@/components/AdminPaymentQrManager';
+import {
+  OrderStatusChip,
+  StatusFilterPill,
+} from '@/components/OrderStatusTracker';
 import type { AdminOrderQueueData } from '@/lib/admin-queries';
 import { formatPeso } from '@/lib/queries';
 import { joinClasses } from '@/lib/utils';
@@ -62,33 +67,56 @@ export function AdminOrderQueueClient({
     <div className={styles.stackLg}>
       {/* Summary KPI Cards */}
       <div className={styles.kpiGrid}>
-        <div className={joinClasses(styles.kpiCard, styles.kpiCream)}>
-          <p className="eyebrow">Awaiting Shipping Fee</p>
-          <p className={styles.kpiNum}>{data.kpis.awaitingShippingFee}</p>
-          <p className="muted-text" style={{ marginTop: 4, fontSize: 12 }}>
-            Needs courier quote
+        <button
+          type="button"
+          onClick={() => setStatusFilter('Awaiting Shipping Fee')}
+          className={joinClasses(styles.kpiCard, styles.kpiAmber)}
+          style={{ cursor: 'pointer' }}
+        >
+          <p className="eyebrow" style={{ color: 'inherit' }}>
+            Awaiting Shipping Fee
           </p>
-        </div>
+          <p className={styles.kpiNum} style={{ color: 'inherit' }}>
+            {data.kpis.awaitingShippingFee}
+          </p>
+          <p style={{ marginTop: 4, fontSize: 12, fontWeight: 600 }}>
+            Needs courier quote →
+          </p>
+        </button>
 
-        <div className={joinClasses(styles.kpiCard, styles.kpiPink)}>
-          <p className="eyebrow" style={{ color: 'var(--black)' }}>
+        <button
+          type="button"
+          onClick={() => setStatusFilter('Pending Payment')}
+          className={joinClasses(styles.kpiCard, styles.kpiRose)}
+          style={{ cursor: 'pointer' }}
+        >
+          <p className="eyebrow" style={{ color: 'inherit' }}>
             Pending Payment Verification
           </p>
-          <p className={styles.kpiNum}>
+          <p className={styles.kpiNum} style={{ color: 'inherit' }}>
             {data.kpis.pendingPaymentVerification}
           </p>
-          <p style={{ marginTop: 4, fontSize: 12 }}>
-            {data.kpis.pendingPaymentTotal} total awaiting payment
+          <p style={{ marginTop: 4, fontSize: 12, fontWeight: 600 }}>
+            {data.kpis.pendingPaymentTotal} total awaiting payment →
           </p>
-        </div>
+        </button>
 
-        <div className={joinClasses(styles.kpiCard, styles.kpiBlue)}>
-          <p className="eyebrow" style={{ color: 'var(--black)' }}>
+        <button
+          type="button"
+          onClick={() => setStatusFilter('In Production')}
+          className={joinClasses(styles.kpiCard, styles.kpiPurple)}
+          style={{ cursor: 'pointer' }}
+        >
+          <p className="eyebrow" style={{ color: 'inherit' }}>
             In Production
           </p>
-          <p className={styles.kpiNum}>{data.kpis.inProduction}</p>
-          <p style={{ marginTop: 4, fontSize: 12 }}>Active print queue</p>
-        </div>
+          <p className={styles.kpiNum} style={{ color: 'inherit' }}>
+            {data.kpis.inProduction}
+          </p>
+          <p style={{ marginTop: 4, fontSize: 12, fontWeight: 600 }}>
+            Active print queue →
+          </p>
+        </button>
 
         <Link
           href="/admin/inventory"
@@ -103,42 +131,27 @@ export function AdminOrderQueueClient({
       </div>
 
       {/* Filter Pills + Search */}
-      <div className="card card-padded form-stack" style={{ padding: 16 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+      <div className="card card-padded form-stack" style={{ padding: 16, borderColor: '#cbd5e1' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {STATUS_FILTERS.map((st) => {
             const count =
               st === 'All'
                 ? data.orders.length
                 : data.orders.filter((o) => o.order_status === st).length;
-            const active = statusFilter === st;
             return (
-              <button
+              <StatusFilterPill
                 key={st}
-                type="button"
+                label={st}
+                count={count}
+                active={statusFilter === st}
+                status={st === 'All' ? undefined : st}
                 onClick={() => setStatusFilter(st)}
-                className={joinClasses(
-                  'pill-tab',
-                  active && 'pill-tab-active'
-                )}
-                style={{ padding: '5px 12px', fontSize: 12 }}
-              >
-                <span>{st}</span>
-                <span
-                  style={{
-                    backgroundColor: 'rgba(255,255,255,0.8)',
-                    borderRadius: 9999,
-                    padding: '1px 6px',
-                    fontSize: 10,
-                  }}
-                >
-                  {count}
-                </span>
-              </button>
+              />
             );
           })}
         </div>
 
-        <div className="search-box" style={{ maxWidth: 384 }}>
+        <div className="search-box" style={{ maxWidth: 440, width: '100%' }}>
           <Search className="search-icon" />
           <input
             type="search"
@@ -183,7 +196,7 @@ export function AdminOrderQueueClient({
                   <th>Items</th>
                   <th>Total</th>
                   <th>Status</th>
-                  <th style={{ textAlign: 'right' }}>Action</th>
+                  <th style={{ textAlign: 'right' }}>Order</th>
                 </tr>
               </thead>
               <tbody>
@@ -217,17 +230,7 @@ export function AdminOrderQueueClient({
                     </td>
                     <td>
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
-                        <span
-                          className={joinClasses(
-                            'badge',
-                            order.order_status === 'Pending Payment' ||
-                              order.order_status === 'Cancelled'
-                              ? 'badge-pink'
-                              : 'badge-blue'
-                          )}
-                        >
-                          {order.order_status}
-                        </span>
+                        <OrderStatusChip status={order.order_status} small />
                         {order.pending_payment_verifications > 0 ? (
                           <span className="badge badge-pink" style={{ fontSize: 10 }}>
                             Verify Ref ({order.pending_payment_verifications})
@@ -250,6 +253,8 @@ export function AdminOrderQueueClient({
           </div>
         </div>
       )}
+
+      <AdminPaymentQrManager initialQrCodes={data.paymentQrCodes} />
     </div>
   );
 }

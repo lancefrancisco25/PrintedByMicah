@@ -6,6 +6,7 @@ import {
   OrdersClient,
   type HydratedOrder,
   type HydratedOrderItem,
+  type PublicPaymentQrCode,
 } from '@/components/OrdersClient';
 import { getAuthenticatedCustomer } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
@@ -51,7 +52,7 @@ async function loadCustomerOrders(
       supabase
         .from('payments')
         .select(
-          'payment_id, order_id, payment_method, amount_paid, reference_number, payment_status, paid_at'
+          'payment_id, order_id, payment_method, amount_paid, reference_number, receipt_image_url, payment_status, paid_at'
         )
         .in('order_id', orderIds),
     ]);
@@ -152,6 +153,16 @@ async function loadCustomerOrders(
   }));
 }
 
+async function loadActivePaymentQrs(): Promise<PublicPaymentQrCode[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('payment_qr_codes')
+    .select('qr_id, label, payment_method, qr_image_url')
+    .eq('is_active', true)
+    .order('qr_id', { ascending: false });
+  return data ?? [];
+}
+
 async function OrdersContent({
   searchParams,
 }: {
@@ -167,12 +178,16 @@ async function OrdersContent({
     return redirect('/login?next=/orders');
   }
 
-  const orders = await loadCustomerOrders(customer.customer_id);
+  const [orders, paymentQrCodes] = await Promise.all([
+    loadCustomerOrders(customer.customer_id),
+    loadActivePaymentQrs(),
+  ]);
 
   return (
     <OrdersClient
       customer={customer}
       initialOrders={orders}
+      paymentQrCodes={paymentQrCodes}
       placedOrderNumber={resolvedSearch.placed ?? null}
       notice={resolvedSearch.notice ?? null}
     />

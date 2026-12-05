@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, Minus, Plus, X } from 'lucide-react';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
@@ -36,6 +36,46 @@ interface SelectionConfiguratorPanelProps {
 export function formatShortDesignCode(designCode: string): string {
   return designCode.replace(/^[a-z]+89-/i, '').toUpperCase();
 }
+
+const SheetPreview = memo(function SheetPreview({
+  selection,
+}: {
+  selection: SelectionGroup;
+}) {
+  return (
+    <div className={styles.imageCol}>
+      <div className={styles.sheetHeader}>
+        <p className="eyebrow">Design Sheet</p>
+        <p className={styles.sheetHint}>
+          Spot your favorite code here, then pick it{' '}
+          <span className={styles.hintDesktop}>on the left</span>
+          <span className={styles.hintMobile}>below</span>.
+        </p>
+      </div>
+
+      <div className={styles.sheetFrameWrap}>
+        <SafeBrandImage
+          src={selection.displayImage}
+          alt={`${selection.selectionName} design sheet`}
+          label={
+            selection.isGeneric
+              ? 'School Spirit Sheet'
+              : selection.selectionName
+          }
+          sublabel={
+            selection.isGeneric
+              ? 'Pick a design code below'
+              : selection.selectionDescription ?? undefined
+          }
+          className={styles.sheetSquare}
+          imgClassName={styles.sheetImg}
+          priority
+          sizes="(max-width: 1024px) 94vw, 45vw"
+        />
+      </div>
+    </div>
+  );
+});
 
 export function SelectionConfiguratorPanel({
   selection,
@@ -138,30 +178,59 @@ export function SelectionConfiguratorPanel({
     initialDesignCode,
   ]);
 
+  const designById = useMemo(
+    () => new Map(designs.map((d) => [d.design_id, d])),
+    [designs]
+  );
+
+  const merchById = useMemo(
+    () => new Map(merchTypes.map((m) => [m.merch_type_id, m])),
+    [merchTypes]
+  );
+
+  const variationsByDesign = useMemo(() => {
+    const map = new Map<number, Map<number, VariationRow>>();
+    for (const v of variations) {
+      let inner = map.get(v.design_id);
+      if (!inner) {
+        inner = new Map();
+        map.set(v.design_id, inner);
+      }
+      inner.set(v.merch_type_id, v);
+    }
+    return map;
+  }, [variations]);
+
+  const materialsByMerch = useMemo(() => {
+    const map = new Map<number, MaterialRow[]>();
+    for (const mat of materials) {
+      const list = map.get(mat.merch_type_id) ?? [];
+      list.push(mat);
+      map.set(mat.merch_type_id, list);
+    }
+    return map;
+  }, [materials]);
+
   const selectedDesign = useMemo(
     () =>
-      designs.find((d) => d.design_id === selectedDesignId) ??
+      (selectedDesignId !== null ? designById.get(selectedDesignId) : undefined) ??
       designs[0] ??
       null,
-    [designs, selectedDesignId]
+    [designById, designs, selectedDesignId]
   );
 
   // Active by default unless an override row explicitly disables the merch type
   const availableMerchOptions = useMemo(() => {
     if (!selectedDesign) return [];
-    const overrideMap = new Map(
-      variations
-        .filter((v) => v.design_id === selectedDesign.design_id)
-        .map((v) => [v.merch_type_id, v])
-    );
+    const overrideMap = variationsByDesign.get(selectedDesign.design_id);
 
     return merchTypes
       .filter((m) => {
-        const override = overrideMap.get(m.merch_type_id);
+        const override = overrideMap?.get(m.merch_type_id);
         return override ? override.is_active : true;
       })
       .map((m) => {
-        const override = overrideMap.get(m.merch_type_id);
+        const override = overrideMap?.get(m.merch_type_id);
         const effectiveBasePrice =
           override?.price_override !== null &&
           override?.price_override !== undefined
@@ -172,7 +241,7 @@ export function SelectionConfiguratorPanel({
           effectiveBasePrice,
         };
       });
-  }, [selectedDesign, variations, merchTypes]);
+  }, [selectedDesign, variationsByDesign, merchTypes]);
 
   const activeMerchOption = useMemo(() => {
     return (
@@ -188,10 +257,8 @@ export function SelectionConfiguratorPanel({
 
   const merchMaterials = useMemo(() => {
     if (!activeMerch) return [];
-    return materials.filter(
-      (mat) => mat.merch_type_id === activeMerch.merch_type_id
-    );
-  }, [materials, activeMerch]);
+    return materialsByMerch.get(activeMerch.merch_type_id) ?? [];
+  }, [materialsByMerch, activeMerch]);
 
   const availableSizes = useMemo(() => {
     const seen = new Set<string>();
@@ -239,8 +306,8 @@ export function SelectionConfiguratorPanel({
 
   const backDesign = useMemo(() => {
     if (!activeMerch?.allows_back_design || backDesignId === null) return null;
-    return designs.find((d) => d.design_id === backDesignId) ?? null;
-  }, [activeMerch, backDesignId, designs]);
+    return designById.get(backDesignId) ?? null;
+  }, [activeMerch, backDesignId, designById]);
 
   const unitPrice =
     (activeMerchOption?.effectiveBasePrice ?? 0) +
@@ -258,7 +325,7 @@ export function SelectionConfiguratorPanel({
 
   function handleMerchSelect(merchId: number) {
     setSelectedMerchTypeId(merchId);
-    const nextMerch = merchTypes.find((m) => m.merch_type_id === merchId);
+    const nextMerch = merchById.get(merchId);
     if (nextMerch && !nextMerch.allows_back_design) {
       setBackDesignId(null);
     }
@@ -349,37 +416,7 @@ export function SelectionConfiguratorPanel({
         {/* Two-Column Split: Controls Left / Design Sheet Right */}
         <div className={styles.splitGrid}>
           {/* Design Sheet Preview */}
-          <div className={styles.imageCol}>
-            <div className={styles.sheetHeader}>
-              <p className="eyebrow">Design Sheet</p>
-              <p className={styles.sheetHint}>
-                Spot your favorite code here, then pick it{' '}
-                <span className={styles.hintDesktop}>on the left</span>
-                <span className={styles.hintMobile}>below</span>.
-              </p>
-            </div>
-
-            <div className={styles.sheetFrameWrap}>
-              <SafeBrandImage
-                src={selection.displayImage}
-                alt={`${selection.selectionName} design sheet`}
-                label={
-                  selection.isGeneric
-                    ? 'School Spirit Sheet'
-                    : selection.selectionName
-                }
-                sublabel={
-                  selection.isGeneric
-                    ? 'Pick a design code below'
-                    : selection.selectionDescription ?? undefined
-                }
-                className={styles.sheetSquare}
-                imgClassName={styles.sheetImg}
-                priority
-                sizes="(max-width: 1024px) 94vw, 45vw"
-              />
-            </div>
-          </div>
+          <SheetPreview selection={selection} />
 
           {/* Ordering Controls */}
           <div className={styles.controlsCol}>
@@ -414,6 +451,7 @@ export function SelectionConfiguratorPanel({
                         <button
                           key={design.design_id}
                           type="button"
+                          aria-pressed={isActive}
                           onClick={() => {
                             setSelectedDesignId(design.design_id);
                             setCartError(null);
@@ -451,20 +489,23 @@ export function SelectionConfiguratorPanel({
                     <button
                       key={merch.merch_type_id}
                       type="button"
+                      aria-pressed={isActive}
                       onClick={() => handleMerchSelect(merch.merch_type_id)}
                       className={joinClasses(
                         styles.merchCard,
                         isActive && styles.merchCardActive
                       )}
                     >
-                      <SafeBrandImage
-                        src={`/images/merch-types/${merch.merch_code}.svg`}
-                        alt={merch.merch_name}
-                        label={merch.merch_name}
-                        className={styles.merchThumb}
-                        imgClassName={styles.merchIconImg}
-                        sizes="(max-width: 640px) 42vw, 150px"
-                      />
+                      <div className={joinClasses(styles.merchThumb, 'bg-craft-grid')}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={`/images/merch-types/${merch.merch_code}.svg`}
+                          alt={merch.merch_name}
+                          className={styles.merchIconImg}
+                          loading="eager"
+                          decoding="async"
+                        />
+                      </div>
                       <span className={styles.merchName}>
                         {merch.merch_name}
                       </span>
@@ -577,6 +618,7 @@ export function SelectionConfiguratorPanel({
                   <div className={styles.pillWrap}>
                     <button
                       type="button"
+                      aria-pressed={backDesign === null}
                       onClick={() => setBackDesignId(null)}
                       className={joinClasses(
                         styles.optionPill,
@@ -585,6 +627,20 @@ export function SelectionConfiguratorPanel({
                     >
                       None (+₱0)
                     </button>
+                    {selectedDesign ? (
+                      <button
+                        type="button"
+                        aria-pressed={backDesign?.design_id === selectedDesign.design_id}
+                        onClick={() => setBackDesignId(selectedDesign.design_id)}
+                        className={joinClasses(
+                          styles.optionPill,
+                          backDesign?.design_id === selectedDesign.design_id &&
+                            styles.optionPillBlue
+                        )}
+                      >
+                        Same as Front ({formatShortDesignCode(selectedDesign.design_code)})
+                      </button>
+                    ) : null}
                     {designs.map((design) => {
                       const isActive =
                         backDesign?.design_id === design.design_id;
@@ -592,7 +648,10 @@ export function SelectionConfiguratorPanel({
                         <button
                           key={`back-${design.design_id}`}
                           type="button"
-                          onClick={() => setBackDesignId(design.design_id)}
+                          aria-pressed={isActive}
+                          onClick={() =>
+                            setBackDesignId(isActive ? null : design.design_id)
+                          }
                           className={joinClasses(
                             styles.optionPill,
                             isActive && styles.optionPillPink
@@ -603,6 +662,14 @@ export function SelectionConfiguratorPanel({
                       );
                     })}
                   </div>
+                  {backDesign ? (
+                    <p className={styles.designHelper}>
+                      <strong style={{ color: 'var(--black)' }}>
+                        Back ({formatShortDesignCode(backDesign.design_code)}):
+                      </strong>{' '}
+                      {backDesign.design_name}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
             </div>

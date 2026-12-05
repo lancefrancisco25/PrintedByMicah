@@ -1,7 +1,7 @@
 .pageStack {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 28px;
 }
 
 .ordersList {
@@ -12,9 +12,10 @@
 
 .orderCard {
   overflow: hidden;
-  border: 1px solid var(--black);
+  border: 1px solid #cbd5e1;
   border-radius: 16px;
-  background-color: var(--white);
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
 }
 
 .orderHeader {
@@ -22,80 +23,68 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  border-bottom: 1px solid var(--black);
-  background-color: var(--cream);
-  padding: 16px 20px;
+  gap: 16px;
+  border-bottom: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+  padding: 18px 22px;
+}
+
+.orderHeaderLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.orderTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.orderNum {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #0f172a;
+}
+
+.orderMeta {
+  font-size: 13px;
+  color: #475569;
+}
+
+.orderTotalBox {
+  text-align: left;
+}
+
+.orderTotalLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.orderTotalValue {
+  font-family: var(--font-title);
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
 }
 
 .orderBody {
   padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
-}
-
-.stepperScroll {
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.stepperGrid {
-  display: grid;
-  min-width: 640px;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 8px;
-}
-
-.stepBox {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  border: 1px solid var(--black);
-  border-radius: 12px;
-  padding: 10px;
-  text-align: center;
-  background-color: var(--cream);
-  opacity: 0.65;
-}
-
-.stepCompleted {
-  background-color: rgba(173, 208, 228, 0.65);
-  opacity: 1;
-}
-
-.stepCurrent {
-  background-color: var(--pink);
-  opacity: 1;
-}
-
-.stepDot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--black);
-  border-radius: 9999px;
-  background-color: var(--white);
-  font-family: var(--font-title);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.stepLabel {
-  margin-top: 6px;
-  font-family: var(--font-title);
-  font-size: 11px;
-  line-height: 1.25;
-  font-weight: 700;
+  gap: 20px;
 }
 
 /* Pending Payment Form */
 .paymentBox {
-  border: 1px solid var(--black);
+  border: 1.5px solid #fb7185;
   border-radius: 16px;
-  background-color: var(--cream);
+  background-color: #fff1f2;
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -115,19 +104,19 @@
 }
 
 .breakdownCard {
-  border: 1px solid var(--black);
+  border: 1px solid #cbd5e1;
   border-radius: 12px;
-  background-color: var(--white);
+  background-color: #ffffff;
   padding: 14px;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .channelCard {
-  border: 1px solid var(--black);
+  border: 1px solid #cbd5e1;
   border-radius: 12px;
-  background-color: rgba(173, 208, 228, 0.45);
+  background-color: #ffffff;
   padding: 14px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -137,11 +126,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border: 1px solid rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
-  background-color: var(--white);
-  padding: 8px 12px;
-  font-size: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background-color: #ffffff;
+  padding: 10px 14px;
+  font-size: 13px;
 }
 
 .trackingCard {
@@ -149,9 +138,9 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 16px;
-  border: 1px solid var(--black);
-  border-radius: 16px;
-  background-color: rgba(173, 208, 228, 0.55);
+  border: 1px solid #93c5fd;
+  border-radius: 14px;
+  background-color: #eff6ff;
   padding: 16px;
 }
 
@@ -160,7 +149,7 @@
   grid-template-columns: 1fr;
   gap: 16px;
   padding-top: 16px;
-  border-top: 1px solid var(--border-light);
+  border-top: 1px solid #e2e8f0;
 }
 
 .itemLineCard {
@@ -168,21 +157,21 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  border: 1px solid var(--border-light);
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
-  background-color: var(--cream);
-  padding: 10px 14px;
+  background-color: #f8fafc;
+  padding: 12px 14px;
   font-size: 14px;
 }
 
 .destCard {
-  border: 1px solid var(--border-light);
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
-  background-color: var(--cream);
+  background-color: #f8fafc;
   padding: 14px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--gray-text);
+  font-size: 13px;
+  line-height: 1.55;
+  color: #475569;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -195,12 +184,16 @@
   justify-content: flex-end;
   gap: 8px;
   padding-top: 16px;
-  border-top: 1px solid var(--border-light);
+  border-top: 1px solid #e2e8f0;
 }
 
 @media (min-width: 640px) {
   .orderBody {
     padding: 24px;
+  }
+
+  .orderTotalBox {
+    text-align: right;
   }
 
   .twoCol {
