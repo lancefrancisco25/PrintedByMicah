@@ -3,20 +3,34 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Boxes, ClipboardList } from 'lucide-react';
-import { joinClasses } from '@/lib/utils';
 import styles from './Admin.module.css';
 
+// Top navigation bar shared across Admin Order Queue and Inventory pages
 export function AdminShellNav({ adminEmail }: { adminEmail: string }) {
   const pathname = usePathname();
-  const isOrders = pathname === '/admin' || pathname.startsWith('/admin/orders');
+  const isOrders =
+    pathname === '/admin' || pathname.startsWith('/admin/orders');
   const isInventory = pathname.startsWith('/admin/inventory');
 
   return (
     <div className={styles.shellHeader}>
       <div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
           <span className="badge badge-pink">Studio Admin</span>
-          <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--gray-text)' }}>
+          <span
+            style={{
+              fontSize: 12,
+              fontWeight: 500,
+              color: 'var(--gray-text)',
+            }}
+          >
             {adminEmail}
           </span>
         </div>
@@ -28,20 +42,18 @@ export function AdminShellNav({ adminEmail }: { adminEmail: string }) {
       <nav aria-label="Admin sections" className="btn-row" style={{ gap: 8 }}>
         <Link
           href="/admin"
-          className={joinClasses(
-            'pill-tab',
-            isOrders ? 'pill-tab-active' : 'btn-white'
-          )}
+          className={
+            isOrders ? 'pill-tab pill-tab-active' : 'pill-tab btn-white'
+          }
         >
           <ClipboardList size={16} />
           <span>Order Queue</span>
         </Link>
         <Link
           href="/admin/inventory"
-          className={joinClasses(
-            'pill-tab',
-            isInventory ? 'pill-tab-active' : 'btn-white'
-          )}
+          className={
+            isInventory ? 'pill-tab pill-tab-active' : 'pill-tab btn-white'
+          }
         >
           <Boxes size={16} />
           <span>Inventory &amp; Catalogues</span>

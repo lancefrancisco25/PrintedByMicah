@@ -20,9 +20,20 @@ export async function uploadImageToCloudinary(
   rawFolder: string,
   options?: { allowSvg?: boolean }
 ): Promise<CloudinaryUploadResult> {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
-  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
-  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+  let cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  let apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  let apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+
+  if ((!cloudName || !apiKey || !apiSecret) && process.env.CLOUDINARY_URL) {
+    try {
+      const parsed = new URL(process.env.CLOUDINARY_URL.trim());
+      cloudName = cloudName || parsed.hostname;
+      apiKey = apiKey || decodeURIComponent(parsed.username);
+      apiSecret = apiSecret || decodeURIComponent(parsed.password);
+    } catch {
+      // Ignore malformed CLOUDINARY_URL
+    }
+  }
 
   if (!cloudName || !apiKey || !apiSecret) {
     return {
@@ -30,6 +41,15 @@ export async function uploadImageToCloudinary(
       status: 501,
       error:
         'Cloudinary is not configured on the server. Add CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET to .env.local.',
+    };
+  }
+
+  if (cloudName.toLowerCase() === 'root') {
+    return {
+      ok: false,
+      status: 500,
+      error:
+        'CLOUDINARY_CLOUD_NAME is set to "Root" (the API key name) instead of your Cloudinary Cloud Name. Update CLOUDINARY_CLOUD_NAME in Vercel / .env.local.',
     };
   }
 

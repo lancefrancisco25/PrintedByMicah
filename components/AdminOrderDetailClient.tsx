@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, ExternalLink, Truck, XCircle } from 'lucide-react';
+import { ExternalLink, Truck, XCircle } from 'lucide-react';
 import {
   OrderStatusChip,
   OrderStatusTimeline,
@@ -12,6 +12,7 @@ import {
 import { SafeBrandImage } from '@/components/SafeBrandImage';
 import { formatShortDesignCode } from '@/components/SelectionConfiguratorPanel';
 import type { AdminOrderDetail } from '@/lib/admin-queries';
+import { fetchWithAuth } from '@/lib/client-fetch';
 import { formatPeso } from '@/lib/queries';
 import styles from './Admin.module.css';
 
@@ -34,6 +35,8 @@ export function AdminOrderDetailClient({
   initialOrder: AdminOrderDetail;
 }) {
   const router = useRouter();
+
+  // Stores order details, shipping/tracking form inputs, and save feedback
   const [order, setOrder] = useState<AdminOrderDetail>(initialOrder);
   const [shippingFeeInput, setShippingFeeInput] = useState(
     String(Number(initialOrder.shipment?.shipping_fee ?? 0))
@@ -45,9 +48,7 @@ export function AdminOrderDetailClient({
     initialOrder.shipment?.tracking_url ?? ''
   );
   const [busyAction, setBusyAction] = useState<string | null>(null);
-  const [confirmCancel, setConfirmCancel] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [savedMessage, setSavedMessage] = useState('');
 
   const itemsSubtotal = order.items.reduce(
     (sum, item) => sum + Number(item.subtotal),
@@ -61,17 +62,17 @@ export function AdminOrderDetailClient({
     order.order_status === 'Pending Payment' ||
     order.order_status === 'Queued';
 
+  // Helper to send order status/quote/payment updates to PATCH /api/admin/orders/[id]
   async function patchOrder(
     actionKey: string,
     payload: Record<string, unknown>,
     successLabel: string
   ): Promise<boolean> {
-    setErrorMsg(null);
-    setSuccessMsg(null);
+    setSavedMessage('');
     setBusyAction(actionKey);
 
     try {
-      const res = await fetch(`/api/admin/orders/${order.order_id}`, {
+      const res = await fetchWithAuth(`/api/admin/orders/${order.order_id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -83,38 +84,39 @@ export function AdminOrderDetailClient({
       };
 
       if (!res.ok || !json.ok) {
-        setErrorMsg(json.error ?? 'Action failed.');
+        alert(json.error || 'Action failed.');
         return false;
       }
 
-      setSuccessMsg(
+      setSavedMessage(
         json.emailSent
           ? `${successLabel} Customer email update sent.`
           : successLabel
       );
-      setConfirmCancel(false);
       router.refresh();
       return true;
-    } catch {
-      setErrorMsg('Network error updating order.');
+    } catch (err) {
+      console.error('Admin order update error:', err);
+      alert('Network error updating order.');
       return false;
     } finally {
       setBusyAction(null);
     }
   }
 
+  // Step 2: Saves courier shipping fee quote and moves order to Pending Payment
   async function handleQuoteShipping(e: React.FormEvent) {
     e.preventDefault();
     const fee = Number(shippingFeeInput);
     if (Number.isNaN(fee) || fee < 0) {
-      setErrorMsg('Shipping fee must be ₱0 or greater.');
+      alert('Shipping fee must be ₱0 or greater.');
       return;
     }
 
     const ok = await patchOrder(
       'quote_shipping',
       { action: 'quote_shipping', shipping_fee: fee },
-      `Shipping fee quoted (${formatPeso(fee)}). Order moved to Pending Payment with 24h deadline.`
+      `Shipping fee quoted (${formatPeso(fee)}).`
     );
     if (!ok) return;
 
@@ -128,6 +130,7 @@ export function AdminOrderDetailClient({
     }));
   }
 
+  // Step 3: Marks a submitted payment reference as Paid or Failed
   async function handleVerifyPayment(
     paymentId: number,
     decision: 'Paid' | 'Failed'
@@ -159,6 +162,7 @@ export function AdminOrderDetailClient({
     }));
   }
 
+  // Step 4: Advances fulfillment status (In Production, Ready, Shipped, Completed)
   async function handleAdvanceStatus(
     nextStatus: 'In Production' | 'Ready' | 'Shipped' | 'Completed'
   ) {
@@ -171,7 +175,7 @@ export function AdminOrderDetailClient({
       !trackingCode.trim() &&
       !trackingUrl.trim()
     ) {
-      setErrorMsg(
+      alert(
         'Enter at least a Tracking Code or Tracking URL before marking Shipped.'
       );
       return;
@@ -210,7 +214,16 @@ export function AdminOrderDetailClient({
     }));
   }
 
+  // Cancels order and restores deducted blank stock
   async function handleCancelOrder() {
+    if (
+      !window.confirm(
+        'Cancel this order and restore all reserved blank material stock?'
+      )
+    ) {
+      return;
+    }
+
     const ok = await patchOrder(
       'cancel_order',
       { action: 'cancel_order' },
@@ -229,27 +242,26 @@ export function AdminOrderDetailClient({
         <OrderStatusChip status={order.order_status} />
       </div>
 
-      {errorMsg ? (
-        <div role="alert" className="alert-error">
-          {errorMsg}
-        </div>
-      ) : null}
-
-      {successMsg ? (
-        <div role="status" className="alert-info">
-          <Check size={16} style={{ flexShrink: 0 }} />
-          <span>{successMsg}</span>
-        </div>
-      ) : null}
+      {savedMessage ? <p className="saved-note">{savedMessage}</p> : null}
 
       <div className={styles.detailGrid}>
         {/* Left: Workflow Steps */}
         <div className={styles.stack}>
           {/* Summary & Status Timeline */}
           <div className="card card-padded form-stack">
-            <div className={styles.rowBetween} style={{ alignItems: 'flex-start' }}>
+            <div
+              className={styles.rowBetween}
+              style={{ alignItems: 'flex-start' }}
+            >
               <div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    gap: 10,
+                  }}
+                >
                   <h2 style={{ fontSize: 24, fontWeight: 700 }}>
                     {order.order_number}
                   </h2>
@@ -266,7 +278,13 @@ export function AdminOrderDetailClient({
                 <p style={{ fontSize: 12, fontWeight: 600, color: '#64748b' }}>
                   Order Total
                 </p>
-                <p style={{ fontFamily: 'var(--font-title)', fontSize: 24, fontWeight: 700 }}>
+                <p
+                  style={{
+                    fontFamily: 'var(--font-title)',
+                    fontSize: 24,
+                    fontWeight: 700,
+                  }}
+                >
                   {formatPeso(order.total_amount)}
                 </p>
               </div>
@@ -279,21 +297,37 @@ export function AdminOrderDetailClient({
           </div>
 
           {/* Step 2: Quote Shipping */}
-          <form onSubmit={handleQuoteShipping} className="card card-padded form-stack">
+          <form
+            onSubmit={handleQuoteShipping}
+            className="card card-padded form-stack"
+          >
             <div className={styles.rowBetween}>
               <div>
-                <span className="badge badge-blue">Step 2 • Quote Shipping</span>
+                <span className="badge badge-blue">
+                  Step 2 • Quote Shipping
+                </span>
                 <h3 style={{ marginTop: 8, fontSize: 18, fontWeight: 700 }}>
                   Courier: {order.shipment?.courier ?? '—'}
                 </h3>
               </div>
-              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-text)' }}>
+              <span
+                style={{
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: 'var(--gray-text)',
+                }}
+              >
                 Items: {formatPeso(itemsSubtotal)}
               </span>
             </div>
 
             <div className="card-cream" style={{ padding: 12, fontSize: 12 }}>
-              <div className={styles.rowBetween} style={{ marginBottom: order.activeQrCodes.length > 0 ? 8 : 0 }}>
+              <div
+                className={styles.rowBetween}
+                style={{
+                  marginBottom: order.activeQrCodes.length > 0 ? 8 : 0,
+                }}
+              >
                 <span style={{ fontWeight: 700 }}>
                   Store Payment QR Codes ({order.activeQrCodes.length} active)
                 </span>
@@ -304,7 +338,10 @@ export function AdminOrderDetailClient({
               {order.activeQrCodes.length === 0 ? (
                 <p className="muted-text" style={{ marginTop: 4 }}>
                   No active payment QR codes yet. Upload your GCash / Bank QR in{' '}
-                  <Link href="/admin#payment-qrs" style={{ textDecoration: 'underline', fontWeight: 600 }}>
+                  <Link
+                    href="/admin#payment-qrs"
+                    style={{ textDecoration: 'underline', fontWeight: 600 }}
+                  >
                     Store Payment QR Codes
                   </Link>{' '}
                   so customers see it automatically.
@@ -352,6 +389,7 @@ export function AdminOrderDetailClient({
                   type="number"
                   step="0.01"
                   min="0"
+                  required
                   disabled={!canQuoteShipping || busyAction !== null}
                   value={shippingFeeInput}
                   onChange={(e) => setShippingFeeInput(e.target.value)}
@@ -381,30 +419,76 @@ export function AdminOrderDetailClient({
             </div>
 
             {order.payments.length === 0 ? (
-              <p className="card-cream" style={{ padding: 16, fontSize: 12, color: 'var(--gray-text)' }}>
+              <p
+                className="card-cream"
+                style={{
+                  padding: 16,
+                  fontSize: 12,
+                  color: 'var(--gray-text)',
+                }}
+              >
                 No payment reference submitted by the customer yet.
               </p>
             ) : (
               <ul style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {order.payments.map((pay) => (
                   <li key={pay.payment_id} className={styles.paymentListCard}>
-                    <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                      <p style={{ fontFamily: 'var(--font-title)', fontSize: 14, fontWeight: 700 }}>
-                        {pay.payment_method} • {formatPeso(Number(pay.amount_paid))}
+                    <div
+                      style={{
+                        fontSize: 12,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 2,
+                      }}
+                    >
+                      <p
+                        style={{
+                          fontFamily: 'var(--font-title)',
+                          fontSize: 14,
+                          fontWeight: 700,
+                        }}
+                      >
+                        {pay.payment_method} •{' '}
+                        {formatPeso(Number(pay.amount_paid))}
                       </p>
                       <p>
                         Ref:{' '}
-                        <code className="code-text" style={{ backgroundColor: 'var(--white)', padding: '2px 6px', borderRadius: 4 }}>
+                        <code
+                          className="code-text"
+                          style={{
+                            backgroundColor: 'var(--white)',
+                            padding: '2px 6px',
+                            borderRadius: 4,
+                          }}
+                        >
                           {pay.reference_number}
                         </code>
                       </p>
-                      <p style={{ color: 'var(--gray-text)', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 2 }}>
+                      <p
+                        style={{
+                          color: 'var(--gray-text)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          flexWrap: 'wrap',
+                          marginTop: 2,
+                        }}
+                      >
                         <span>Status:</span>
                         <PaymentStatusChip status={pay.payment_status} />
-                        {pay.paid_at ? <span>• Verified {formatManila(pay.paid_at)}</span> : null}
+                        {pay.paid_at ? (
+                          <span>• Verified {formatManila(pay.paid_at)}</span>
+                        ) : null}
                       </p>
                       {pay.receipt_image_url ? (
-                        <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div
+                          style={{
+                            marginTop: 6,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 8,
+                          }}
+                        >
                           <a
                             href={pay.receipt_image_url}
                             target="_blank"
@@ -421,14 +505,23 @@ export function AdminOrderDetailClient({
                             <img
                               src={pay.receipt_image_url}
                               alt={`Receipt for ${pay.reference_number}`}
-                              style={{ width: 64, height: 64, objectFit: 'cover', display: 'block' }}
+                              style={{
+                                width: 64,
+                                height: 64,
+                                objectFit: 'cover',
+                                display: 'block',
+                              }}
                             />
                           </a>
                           <a
                             href={pay.receipt_image_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            style={{ fontWeight: 700, textDecoration: 'underline', color: 'var(--black)' }}
+                            style={{
+                              fontWeight: 700,
+                              textDecoration: 'underline',
+                              color: 'var(--black)',
+                            }}
                           >
                             View Full Receipt ↗
                           </a>
@@ -573,7 +666,14 @@ export function AdminOrderDetailClient({
                   {order.shipment?.tracking_code ? (
                     <p style={{ marginTop: 4 }}>
                       Tracking Code:{' '}
-                      <code className="code-text" style={{ backgroundColor: 'var(--white)', padding: '2px 6px', borderRadius: 4 }}>
+                      <code
+                        className="code-text"
+                        style={{
+                          backgroundColor: 'var(--white)',
+                          padding: '2px 6px',
+                          borderRadius: 4,
+                        }}
+                      >
                         {order.shipment.tracking_code}
                       </code>
                     </p>
@@ -584,7 +684,13 @@ export function AdminOrderDetailClient({
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-link"
-                      style={{ marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12 }}
+                      style={{
+                        marginTop: 8,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        fontSize: 12,
+                      }}
                     >
                       <span>Open Courier Tracking</span>
                       <ExternalLink size={12} />
@@ -606,7 +712,9 @@ export function AdminOrderDetailClient({
 
             {order.order_status === 'Completed' ? (
               <div className={styles.rowBetween}>
-                <p style={{ fontSize: 14, fontWeight: 600 }}>Order completed.</p>
+                <p style={{ fontSize: 14, fontWeight: 600 }}>
+                  Order completed.
+                </p>
                 <button
                   type="button"
                   disabled={busyAction !== null}
@@ -619,14 +727,22 @@ export function AdminOrderDetailClient({
             ) : null}
 
             {order.order_status === 'Cancelled' ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 700 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  fontSize: 14,
+                  fontWeight: 700,
+                }}
+              >
                 <XCircle size={16} />
                 <span>Order cancelled and blank stock restored.</span>
               </div>
             ) : null}
 
-            {(order.order_status === 'Awaiting Shipping Fee' ||
-              order.order_status === 'Pending Payment') ? (
+            {order.order_status === 'Awaiting Shipping Fee' ||
+            order.order_status === 'Pending Payment' ? (
               <p className="muted-text" style={{ fontSize: 12 }}>
                 Production actions unlock after payment is verified (status:{' '}
                 <strong>Queued</strong>).
@@ -639,7 +755,13 @@ export function AdminOrderDetailClient({
             <div className="card-cream card-padded">
               <div className={styles.rowBetween}>
                 <div>
-                  <p style={{ fontFamily: 'var(--font-title)', fontSize: 14, fontWeight: 700 }}>
+                  <p
+                    style={{
+                      fontFamily: 'var(--font-title)',
+                      fontSize: 14,
+                      fontWeight: 700,
+                    }}
+                  >
                     Cancel &amp; Restock Blanks
                   </p>
                   <p className="muted-text" style={{ fontSize: 12 }}>
@@ -648,35 +770,16 @@ export function AdminOrderDetailClient({
                   </p>
                 </div>
 
-                {confirmCancel ? (
-                  <div className="btn-row" style={{ gap: 8 }}>
-                    <button
-                      type="button"
-                      disabled={busyAction !== null}
-                      onClick={handleCancelOrder}
-                      className="btn btn-pink btn-sm"
-                    >
-                      {busyAction === 'cancel_order'
-                        ? 'Cancelling...'
-                        : 'Confirm Cancel'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmCancel(false)}
-                      className="btn btn-white btn-sm"
-                    >
-                      Keep
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmCancel(true)}
-                    className="btn btn-white btn-sm"
-                  >
-                    Cancel Order
-                  </button>
-                )}
+                <button
+                  type="button"
+                  disabled={busyAction !== null}
+                  onClick={handleCancelOrder}
+                  className="btn btn-white btn-sm"
+                >
+                  {busyAction === 'cancel_order'
+                    ? 'Cancelling...'
+                    : 'Cancel Order'}
+                </button>
               </div>
             </div>
           ) : null}
@@ -689,7 +792,15 @@ export function AdminOrderDetailClient({
               Customer &amp; Delivery
             </h3>
             {order.shipment ? (
-              <div style={{ fontSize: 14, color: 'var(--gray-text)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div
+                style={{
+                  fontSize: 14,
+                  color: 'var(--gray-text)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                }}
+              >
                 <p style={{ fontWeight: 700, color: 'var(--black)' }}>
                   {order.shipment.recipient_name} •{' '}
                   {order.shipment.recipient_phone}
@@ -699,7 +810,10 @@ export function AdminOrderDetailClient({
                   {order.shipment.shipping_address}
                 </p>
                 {order.shipment.map_pin_or_notes ? (
-                  <p className="card-cream" style={{ padding: 10, fontSize: 12, color: 'var(--black)' }}>
+                  <p
+                    className="card-cream"
+                    style={{ padding: 10, fontSize: 12, color: 'var(--black)' }}
+                  >
                     <strong>Notes:</strong> {order.shipment.map_pin_or_notes}
                   </p>
                 ) : null}
@@ -726,7 +840,12 @@ export function AdminOrderDetailClient({
                   }}
                 >
                   <div>
-                    <p style={{ fontFamily: 'var(--font-title)', fontWeight: 700 }}>
+                    <p
+                      style={{
+                        fontFamily: 'var(--font-title)',
+                        fontWeight: 700,
+                      }}
+                    >
                       {formatShortDesignCode(item.front_design_code)} •{' '}
                       {item.merch_name} × {item.quantity}
                     </p>
@@ -743,14 +862,28 @@ export function AdminOrderDetailClient({
                 </li>
               ))}
             </ul>
-            <div style={{ paddingTop: 4, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
-              <div className={styles.rowBetween} style={{ color: 'var(--gray-text)' }}>
+            <div
+              style={{
+                paddingTop: 4,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 4,
+                fontSize: 12,
+              }}
+            >
+              <div
+                className={styles.rowBetween}
+                style={{ color: 'var(--gray-text)' }}
+              >
                 <span>Items Subtotal</span>
                 <strong style={{ color: 'var(--black)' }}>
                   {formatPeso(itemsSubtotal)}
                 </strong>
               </div>
-              <div className={styles.rowBetween} style={{ color: 'var(--gray-text)' }}>
+              <div
+                className={styles.rowBetween}
+                style={{ color: 'var(--gray-text)' }}
+              >
                 <span>Shipping Fee</span>
                 <strong style={{ color: 'var(--black)' }}>
                   {formatPeso(Number(order.shipment?.shipping_fee ?? 0))}

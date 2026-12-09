@@ -1,5 +1,4 @@
 import { Check, XCircle } from 'lucide-react';
-import { joinClasses } from '@/lib/utils';
 import type { OrderStatus, PaymentStatus } from '@/types/database';
 import styles from './OrderStatusTracker.module.css';
 
@@ -67,46 +66,48 @@ const CUSTOMER_COPY: Record<
   },
 };
 
-const ADMIN_COPY: Record<OrderStatus, { headline: string; description: string }> =
-  {
-    'Awaiting Shipping Fee': {
-      headline: 'Needs shipping quote',
-      description:
-        'Check the delivery address on the right and send the courier fee in Step 2.',
-    },
-    'Pending Payment': {
-      headline: 'Waiting for customer payment',
-      description:
-        'Customer has 24h to transfer & upload their receipt. Verify submitted references in Step 3.',
-    },
-    Queued: {
-      headline: 'Payment verified — ready to print',
-      description: 'Click Start Production in Step 4 when you begin this batch.',
-    },
-    'In Production': {
-      headline: 'Currently in production',
-      description: 'Click Finish Packing in Step 4 once all items are packed.',
-    },
-    Ready: {
-      headline: 'Packed & waiting for dispatch',
-      description:
-        'Enter tracking code or link in Step 4 to mark this order Shipped.',
-    },
-    Shipped: {
-      headline: 'Dispatched with courier',
-      description:
-        'Waiting for delivery confirmation (you or the customer can mark Completed).',
-    },
-    Completed: {
-      headline: 'Order completed',
-      description:
-        'Delivery confirmed. You can revert to Shipped in Step 4 if needed.',
-    },
-    Cancelled: {
-      headline: 'Order cancelled',
-      description: 'Order cancelled and reserved blank stock has been restored.',
-    },
-  };
+const ADMIN_COPY: Record<
+  OrderStatus,
+  { headline: string; description: string }
+> = {
+  'Awaiting Shipping Fee': {
+    headline: 'Needs shipping quote',
+    description:
+      'Check the delivery address on the right and send the courier fee in Step 2.',
+  },
+  'Pending Payment': {
+    headline: 'Waiting for customer payment',
+    description:
+      'Customer has 24h to transfer & upload their receipt. Verify submitted references in Step 3.',
+  },
+  Queued: {
+    headline: 'Payment verified — ready to print',
+    description: 'Click Start Production in Step 4 when you begin this batch.',
+  },
+  'In Production': {
+    headline: 'Currently in production',
+    description: 'Click Finish Packing in Step 4 once all items are packed.',
+  },
+  Ready: {
+    headline: 'Packed & waiting for dispatch',
+    description:
+      'Enter tracking code or link in Step 4 to mark this order Shipped.',
+  },
+  Shipped: {
+    headline: 'Dispatched with courier',
+    description:
+      'Waiting for delivery confirmation (you or the customer can mark Completed).',
+  },
+  Completed: {
+    headline: 'Order completed',
+    description:
+      'Delivery confirmed. You can revert to Shipped in Step 4 if needed.',
+  },
+  Cancelled: {
+    headline: 'Order cancelled',
+    description: 'Order cancelled and reserved blank stock has been restored.',
+  },
+};
 
 const PAYMENT_TONE: Record<PaymentStatus, string> = {
   Pending: styles.toneAmber,
@@ -115,6 +116,7 @@ const PAYMENT_TONE: Record<PaymentStatus, string> = {
   Refunded: styles.toneIndigo,
 };
 
+// Filter button pill used in the Admin Order Queue
 export function StatusFilterPill({
   label,
   count,
@@ -134,49 +136,19 @@ export function StatusFilterPill({
     <button
       type="button"
       onClick={onClick}
-      className={joinClasses(styles.filterPill, active && activeTone)}
+      className={
+        active ? `${styles.filterPill} ${activeTone}` : styles.filterPill
+      }
     >
       {status ? (
-        <span
-          className={joinClasses(styles.statusDot, !active && STATUS_TONE[status])}
-          style={
-            !active
-              ? {
-                  backgroundColor: 'transparent',
-                  border: 'none',
-                  padding: 0,
-                  width: 8,
-                  height: 8,
-                }
-              : undefined
-          }
-          aria-hidden="true"
-        >
-          {!active ? (
-            <span
-              className={STATUS_TONE[status]}
-              style={{
-                display: 'block',
-                width: 8,
-                height: 8,
-                borderRadius: 9999,
-                borderWidth: 1.5,
-                borderStyle: 'solid',
-              }}
-            />
-          ) : null}
-        </span>
+        <span className={styles.statusDot} aria-hidden="true" />
       ) : null}
       <span>{label}</span>
       <span
-        className={joinClasses(
-          styles.filterCount,
-          active && status && styles.filterCountActive
-        )}
-        style={
-          active && !status
-            ? { backgroundColor: 'rgba(255,255,255,0.2)', color: '#ffffff' }
-            : undefined
+        className={
+          active && status
+            ? `${styles.filterCount} ${styles.filterCountActive}`
+            : styles.filterCount
         }
       >
         {count}
@@ -185,6 +157,7 @@ export function StatusFilterPill({
   );
 }
 
+// Colored status pill for an order (e.g. Pending Payment, Shipped)
 export function OrderStatusChip({
   status,
   small = false,
@@ -194,11 +167,7 @@ export function OrderStatusChip({
 }) {
   return (
     <span
-      className={joinClasses(
-        styles.statusChip,
-        small && styles.statusChipSm,
-        STATUS_TONE[status]
-      )}
+      className={`${styles.statusChip} ${small ? styles.statusChipSm : ''} ${STATUS_TONE[status]}`.trim()}
     >
       <span className={styles.statusDot} aria-hidden="true" />
       <span>{status}</span>
@@ -206,20 +175,18 @@ export function OrderStatusChip({
   );
 }
 
+// Colored status pill for a payment row (Pending, Paid, Failed)
 export function PaymentStatusChip({ status }: { status: PaymentStatus }) {
   return (
     <span
-      className={joinClasses(
-        styles.statusChip,
-        styles.statusChipSm,
-        PAYMENT_TONE[status]
-      )}
+      className={`${styles.statusChip} ${styles.statusChipSm} ${PAYMENT_TONE[status]}`}
     >
       {status}
     </span>
   );
 }
 
+// Step-by-step progress bar for an order
 export function OrderStatusTimeline({
   status,
   audience = 'customer',
@@ -228,16 +195,14 @@ export function OrderStatusTimeline({
   audience?: 'customer' | 'admin';
 }) {
   const currentStepIdx = ORDER_STEPS.findIndex((s) => s.status === status);
-  const copy = audience === 'admin' ? ADMIN_COPY[status] : CUSTOMER_COPY[status];
+  const copy =
+    audience === 'admin' ? ADMIN_COPY[status] : CUSTOMER_COPY[status];
   const toneClass = STATUS_TONE[status];
-  const isCancelled = status === 'Cancelled';
-  const isCompleted = status === 'Completed';
-  const isRoseHighlight = status === 'Pending Payment';
 
-  if (isCancelled) {
+  if (status === 'Cancelled') {
     return (
       <div
-        className={joinClasses(styles.statusBanner, toneClass)}
+        className={`${styles.statusBanner} ${toneClass}`}
         style={{ alignItems: 'center' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -251,9 +216,12 @@ export function OrderStatusTimeline({
     );
   }
 
+  const isCompleted = status === 'Completed';
+  const isRoseHighlight = status === 'Pending Payment';
+
   return (
     <div className={styles.statusPanel}>
-      <div className={joinClasses(styles.statusBanner, toneClass)}>
+      <div className={`${styles.statusBanner} ${toneClass}`}>
         <div>
           <p className={styles.statusBannerTitle}>{copy.headline}</p>
           <p className={styles.statusBannerSub}>{copy.description}</p>
@@ -273,45 +241,40 @@ export function OrderStatusTimeline({
           const current = !isCompleted && idx === currentStepIdx;
           const trackDone = currentStepIdx >= 0 && idx < currentStepIdx;
 
+          let nodeClass = styles.timelineNode;
+          if (completed) nodeClass += ` ${styles.nodeDone}`;
+          if (current) {
+            nodeClass += ` ${isRoseHighlight ? styles.nodeCurrentRose : styles.nodeCurrent}`;
+          }
+
+          let labelClass = styles.timelineLabel;
+          if (completed) labelClass += ` ${styles.labelDone}`;
+          if (current) labelClass += ` ${styles.labelCurrent}`;
+
           return (
             <li key={step.status} className={styles.timelineStep}>
               <span
                 aria-hidden="true"
-                className={joinClasses(
-                  styles.timelineTrackVert,
-                  trackDone && styles.timelineTrackDone
-                )}
+                className={
+                  trackDone
+                    ? `${styles.timelineTrackVert} ${styles.timelineTrackDone}`
+                    : styles.timelineTrackVert
+                }
               />
               <span
                 aria-hidden="true"
-                className={joinClasses(
-                  styles.timelineTrackHoriz,
-                  trackDone && styles.timelineTrackDone
-                )}
+                className={
+                  trackDone
+                    ? `${styles.timelineTrackHoriz} ${styles.timelineTrackDone}`
+                    : styles.timelineTrackHoriz
+                }
               />
 
-              <span
-                className={joinClasses(
-                  styles.timelineNode,
-                  completed && styles.nodeDone,
-                  current &&
-                    (isRoseHighlight
-                      ? styles.nodeCurrentRose
-                      : styles.nodeCurrent)
-                )}
-              >
+              <span className={nodeClass}>
                 {completed ? <Check size={16} strokeWidth={2.75} /> : idx + 1}
               </span>
 
-              <span
-                className={joinClasses(
-                  styles.timelineLabel,
-                  completed && styles.labelDone,
-                  current && styles.labelCurrent
-                )}
-              >
-                {step.shortLabel}
-              </span>
+              <span className={labelClass}>{step.shortLabel}</span>
             </li>
           );
         })}

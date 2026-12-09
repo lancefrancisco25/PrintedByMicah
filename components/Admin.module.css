@@ -58,7 +58,6 @@
 .kpiPink { background-color: rgba(250, 152, 165, 0.65); }
 .kpiBlue { background-color: rgba(173, 208, 228, 0.65); }
 .kpiWhite { background-color: var(--white); display: block; border-color: #cbd5e1; }
-.kpiWhite:hover { background-color: #f8fafc; }
 
 .kpiNum {
   margin-top: 8px;

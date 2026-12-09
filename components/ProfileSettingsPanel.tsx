@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 import type { CustomerRow } from '@/lib/auth';
+import { fetchWithAuth } from '@/lib/client-fetch';
 import { profileUpdateSchema } from '@/lib/validation';
-import { joinClasses } from '@/lib/utils';
 import styles from './Account.module.css';
 
 interface ProfileSettingsPanelProps {
@@ -20,19 +20,20 @@ export function ProfileSettingsPanel({
   compact = false,
 }: ProfileSettingsPanelProps) {
   const router = useRouter();
+
+  // Form states for saved customer delivery info
   const [fullName, setFullName] = useState(customer.full_name);
   const [phoneNumber, setPhoneNumber] = useState(customer.phone_number ?? '');
   const [defaultAddress, setDefaultAddress] = useState(
     customer.default_address ?? ''
   );
   const [saving, setSaving] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [savedMessage, setSavedMessage] = useState('');
 
+  // Validates and saves profile changes via PATCH /api/profile
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setErrorMsg(null);
-    setSuccessMsg(null);
+    setSavedMessage('');
 
     const parsed = profileUpdateSchema.safeParse({
       full_name: fullName,
@@ -41,15 +42,15 @@ export function ProfileSettingsPanel({
     });
 
     if (!parsed.success) {
-      setErrorMsg(
-        parsed.error.issues[0]?.message ?? 'Please check your profile inputs.'
+      alert(
+        parsed.error.issues[0]?.message || 'Please check your profile inputs.'
       );
       return;
     }
 
     setSaving(true);
     try {
-      const res = await fetch('/api/profile', {
+      const res = await fetchWithAuth('/api/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -65,19 +66,20 @@ export function ProfileSettingsPanel({
       };
 
       if (!res.ok || !json.ok || !json.customer) {
-        setErrorMsg(json.error ?? 'Failed to save profile settings.');
+        alert(json.error || 'Failed to save profile settings.');
         return;
       }
 
       setPhoneNumber(json.customer.phone_number ?? '');
       setDefaultAddress(json.customer.default_address ?? '');
-      setSuccessMsg(
+      setSavedMessage(
         'Saved! Your delivery details will pre-fill at checkout.'
       );
       onSaved?.(json.customer);
       router.refresh();
-    } catch {
-      setErrorMsg('Network error while saving profile settings.');
+    } catch (err) {
+      console.error('Save profile error:', err);
+      alert('Network error while saving profile settings.');
     } finally {
       setSaving(false);
     }
@@ -86,10 +88,7 @@ export function ProfileSettingsPanel({
   return (
     <form
       onSubmit={handleSubmit}
-      className={joinClasses(
-        compact ? 'card-cream' : 'card',
-        'card-padded form-stack'
-      )}
+      className={`${compact ? 'card-cream' : 'card'} card-padded form-stack`}
     >
       <div>
         <span className="badge badge-blue">Profile Settings</span>
@@ -102,28 +101,18 @@ export function ProfileSettingsPanel({
         </p>
       </div>
 
-      {errorMsg ? (
-        <div role="alert" className="alert-error">
-          {errorMsg}
-        </div>
-      ) : null}
-
-      {successMsg ? (
-        <div role="status" className="alert-info">
-          <Check size={16} style={{ flexShrink: 0 }} />
-          <span>{successMsg}</span>
-        </div>
-      ) : null}
+      {savedMessage ? <p className="saved-note">{savedMessage}</p> : null}
 
       <div className={styles.twoCol}>
         <div>
           <label htmlFor="profile-full-name" className="form-label">
-            Full Name
+            Full Name *
           </label>
           <input
             id="profile-full-name"
             type="text"
             required
+            minLength={2}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             className="form-input form-input-white"

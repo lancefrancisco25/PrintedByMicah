@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Search, X } from 'lucide-react';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
@@ -15,7 +15,6 @@ import {
   type MerchTypeRow,
   type SelectionRow,
 } from '@/lib/queries';
-import { joinClasses } from '@/lib/utils';
 import styles from './Catalogues.module.css';
 
 interface CataloguesExplorerClientProps {
@@ -33,80 +32,35 @@ export function CataloguesExplorerClient({
   genericCatalogueIds,
   initialSchool = 'ALL',
 }: CataloguesExplorerClientProps) {
-  const [selectedSchool, setSelectedSchool] = useState<string>(
+  // Stores the active school filter tab (e.g. 'ALL', 'ADMU', 'DLSU', 'UP', 'UST')
+  const [selectedSchool, setSelectedSchool] = useState(
     initialSchool.toUpperCase()
   );
+  // Stores the search box text
   const [searchQuery, setSearchQuery] = useState('');
+  // Stores which player/school sheet is currently open in the order panel
   const [activeSelectionId, setActiveSelectionId] = useState<string | null>(
     null
   );
+  // Stores matching selection IDs returned when searching by design code
   const [remoteMatches, setRemoteMatches] = useState<{
     query: string;
     selectionIds: number[];
     genericCatalogueIds: number[];
   } | null>(null);
+
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const catalogueMap = useMemo(
-    () => new Map(catalogues.map((c) => [c.catalogue_id, c])),
-    [catalogues]
-  );
-
-  const genericSet = useMemo(
-    () => new Set(genericCatalogueIds),
-    [genericCatalogueIds]
-  );
-
-  // Build lightweight selection card groups without loading 432 designs upfront
-  const selectionGroups = useMemo<SelectionGroup[]>(() => {
-    const groups: SelectionGroup[] = [];
-
-    for (const sel of selections) {
-      const cat = catalogueMap.get(sel.catalogue_id);
-      if (!cat) continue;
-      groups.push({
-        id: `sel-${sel.selection_id}`,
-        selectionId: sel.selection_id,
-        selectionCode: sel.selection_code,
-        selectionName: sel.selection_name,
-        selectionDescription: sel.selection_description,
-        displayImage: sel.display_image,
-        catalogue: cat,
-        isGeneric: false,
-      });
-    }
-
-    for (const cat of catalogues) {
-      if (!genericSet.has(cat.catalogue_id)) continue;
-      const shortTag = getSchoolShortTag(cat.catalogue_code);
-      groups.push({
-        id: `generic-${cat.catalogue_id}`,
-        selectionId: null,
-        selectionCode: getGenericSelectionCode(cat.catalogue_code),
-        selectionName: `${shortTag} School Spirit Designs`,
-        selectionDescription: `${shortTag} school, mascot & chant designs`,
-        displayImage: cat.banner_image,
-        catalogue: cat,
-        isGeneric: true,
-      });
-    }
-
-    return groups;
-  }, [catalogues, selections, catalogueMap, genericSet]);
-
-  // Debounced lazy design-code lookup only when typing a query >= 2 chars
+  // Search design codes from the API when the user types 2 or more characters
   useEffect(() => {
     const q = searchQuery.trim();
-    if (q.length < 2) {
-      return;
-    }
+    if (q.length < 2) return;
 
-    const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(
           `/api/selection-options?mode=search&q=${encodeURIComponent(q)}`,
-          { signal: controller.signal, cache: 'no-store' }
+          { cache: 'no-store' }
         );
         const json = (await res.json()) as {
           ok?: boolean;
@@ -120,87 +74,103 @@ export function CataloguesExplorerClient({
             genericCatalogueIds: json.genericCatalogueIds ?? [],
           });
         }
-      } catch {
-        // Abort or offline lookup silently falls back to local selection matching
+      } catch (err) {
+        console.error('Design search failed:', err);
       }
-    }, 200);
+    }, 250);
 
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
+    return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const schoolTabs = useMemo(() => {
-    const tags = catalogues.map((c) => ({
-      tag: c.shortTag,
-      label: c.shortTag,
-    }));
-    return [{ tag: 'ALL', label: 'All Schools' }, ...tags];
-  }, [catalogues]);
+  // Build the list of player sheets and generic school spirit sheets
+  const selectionGroups: SelectionGroup[] = [];
 
-  const filteredGroups = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    const remoteSelSet =
-      remoteMatches && remoteMatches.query === query
-        ? new Set(remoteMatches.selectionIds)
-        : null;
-    const remoteGenSet =
-      remoteMatches && remoteMatches.query === query
-        ? new Set(remoteMatches.genericCatalogueIds)
-        : null;
-
-    return selectionGroups.filter((group) => {
-      const schoolTag = getSchoolShortTag(group.catalogue.catalogue_code);
-
-      if (selectedSchool !== 'ALL' && schoolTag !== selectedSchool) {
-        return false;
-      }
-
-      if (!query) return true;
-
-      const localMatch =
-        group.selectionName.toLowerCase().includes(query) ||
-        group.selectionCode.toLowerCase().includes(query) ||
-        (group.selectionDescription?.toLowerCase().includes(query) ?? false) ||
-        group.catalogue.catalogue_name.toLowerCase().includes(query);
-
-      if (localMatch) return true;
-
-      if (group.isGeneric && remoteGenSet) {
-        return remoteGenSet.has(group.catalogue.catalogue_id);
-      }
-      if (!group.isGeneric && group.selectionId !== null && remoteSelSet) {
-        return remoteSelSet.has(group.selectionId);
-      }
-
-      return false;
+  for (const sel of selections) {
+    const cat = catalogues.find((c) => c.catalogue_id === sel.catalogue_id);
+    if (!cat) continue;
+    selectionGroups.push({
+      id: `sel-${sel.selection_id}`,
+      selectionId: sel.selection_id,
+      selectionCode: sel.selection_code,
+      selectionName: sel.selection_name,
+      selectionDescription: sel.selection_description,
+      displayImage: sel.display_image,
+      catalogue: cat,
+      isGeneric: false,
     });
-  }, [selectionGroups, selectedSchool, searchQuery, remoteMatches]);
+  }
 
-  const activeSelection = useMemo(() => {
-    if (!activeSelectionId) return null;
-    return selectionGroups.find((g) => g.id === activeSelectionId) ?? null;
-  }, [selectionGroups, activeSelectionId]);
+  for (const cat of catalogues) {
+    if (!genericCatalogueIds.includes(cat.catalogue_id)) continue;
+    const shortTag = getSchoolShortTag(cat.catalogue_code);
+    selectionGroups.push({
+      id: `generic-${cat.catalogue_id}`,
+      selectionId: null,
+      selectionCode: getGenericSelectionCode(cat.catalogue_code),
+      selectionName: `${shortTag} School Spirit Designs`,
+      selectionDescription: `${shortTag} school, mascot & chant designs`,
+      displayImage: cat.banner_image,
+      catalogue: cat,
+      isGeneric: true,
+    });
+  }
 
+  const schoolTabs = [
+    { tag: 'ALL', label: 'All Schools' },
+    ...catalogues.map((c) => ({ tag: c.shortTag, label: c.shortTag })),
+  ];
+
+  // Filter sheets by chosen school tab and search query
+  const query = searchQuery.trim().toLowerCase();
+  const activeRemote =
+    remoteMatches && remoteMatches.query === query ? remoteMatches : null;
+
+  const filteredGroups = selectionGroups.filter((group) => {
+    const schoolTag = getSchoolShortTag(group.catalogue.catalogue_code);
+    if (selectedSchool !== 'ALL' && schoolTag !== selectedSchool) {
+      return false;
+    }
+
+    if (!query) return true;
+
+    const localMatch =
+      group.selectionName.toLowerCase().includes(query) ||
+      group.selectionCode.toLowerCase().includes(query) ||
+      (group.selectionDescription?.toLowerCase().includes(query) ?? false) ||
+      group.catalogue.catalogue_name.toLowerCase().includes(query);
+
+    if (localMatch) return true;
+
+    if (group.isGeneric && activeRemote) {
+      return activeRemote.genericCatalogueIds.includes(
+        group.catalogue.catalogue_id
+      );
+    }
+    if (!group.isGeneric && group.selectionId !== null && activeRemote) {
+      return activeRemote.selectionIds.includes(group.selectionId);
+    }
+
+    return false;
+  });
+
+  const activeSelection =
+    selectionGroups.find((g) => g.id === activeSelectionId) ?? null;
+
+  // Opens or closes the inline configurator panel for a clicked sheet
   function handleSelectGroup(group: SelectionGroup) {
     if (activeSelectionId === group.id) {
       setActiveSelectionId(null);
       return;
     }
-
     setActiveSelectionId(group.id);
-    requestAnimationFrame(() => {
-      panelRef.current?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      });
-    });
+    setTimeout(() => {
+      panelRef.current?.scrollIntoView({ block: 'start' });
+    }, 0);
   }
 
   return (
     <div className={styles.spaceStack}>
-      {/* School Summary Cards */}
+      {/* School Banner Cards */}
       <div className={styles.schoolStrip}>
         {catalogues.map((cat, idx) => (
           <Link
@@ -233,7 +203,7 @@ export function CataloguesExplorerClient({
         ))}
       </div>
 
-      {/* Filter Bar */}
+      {/* School Filter Buttons + Search Box */}
       <div className={styles.filterBar}>
         <div
           className={styles.tabRow}
@@ -248,10 +218,7 @@ export function CataloguesExplorerClient({
                 type="button"
                 onClick={() => setSelectedSchool(tab.tag)}
                 aria-pressed={active}
-                className={joinClasses(
-                  'pill-tab',
-                  active && 'pill-tab-active'
-                )}
+                className={active ? 'pill-tab pill-tab-active' : 'pill-tab'}
               >
                 {tab.label}
               </button>
@@ -259,7 +226,7 @@ export function CataloguesExplorerClient({
           })}
         </div>
 
-        <div className={joinClasses('search-box', styles.searchWrap)}>
+        <div className={`search-box ${styles.searchWrap}`}>
           <Search className="search-icon" strokeWidth={2} aria-hidden="true" />
           <input
             type="search"
@@ -282,7 +249,7 @@ export function CataloguesExplorerClient({
         </div>
       </div>
 
-      {/* Inline Selection Detail Panel */}
+      {/* Inline Product Order Panel */}
       <div ref={panelRef} style={{ scrollMarginTop: 96 }}>
         {activeSelection ? (
           <SelectionConfiguratorPanel
@@ -294,7 +261,7 @@ export function CataloguesExplorerClient({
         ) : null}
       </div>
 
-      {/* Selections Grid */}
+      {/* Player & School Sheets Grid */}
       {filteredGroups.length === 0 ? (
         <div className="card card-center">
           <h3 style={{ fontSize: 20, fontWeight: 700 }}>
@@ -327,17 +294,17 @@ export function CataloguesExplorerClient({
                 type="button"
                 onClick={() => handleSelectGroup(group)}
                 aria-pressed={isSelected}
-                className={joinClasses(
-                  styles.selectionCard,
-                  isSelected && styles.selectionCardActive
-                )}
+                className={
+                  isSelected
+                    ? `${styles.selectionCard} ${styles.selectionCardActive}`
+                    : styles.selectionCard
+                }
               >
                 <div>
                   <span
-                    className={joinClasses(
-                      'badge',
-                      group.isGeneric ? 'badge-pink' : 'badge-blue'
-                    )}
+                    className={
+                      group.isGeneric ? 'badge badge-pink' : 'badge badge-blue'
+                    }
                   >
                     {group.isGeneric ? `${schoolTag} Spirit` : schoolTag}
                   </span>

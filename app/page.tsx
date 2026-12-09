@@ -139,18 +139,21 @@ const PROCESS_STEPS = [
   },
 ];
 
+// Loads and renders the main storefront sections
 async function HomeContent() {
   const {
     catalogues,
     heroSelections,
     featuredSelections,
     merchTypes,
-    dbError,
   } = await getHomePageData();
+
+  if (!catalogues) return null;
 
   const pricingTiers = buildPricingTiers(merchTypes);
   const catalogueById = new Map(catalogues.map((c) => [c.catalogue_id, c]));
 
+  // Builds a direct link to a player's sheet inside their school catalogue
   function getSelectionHref(sel: SelectionRow): string {
     const cat = catalogueById.get(sel.catalogue_id);
     if (!cat) return '/catalogues';
@@ -161,12 +164,6 @@ async function HomeContent() {
 
   return (
     <div>
-      {dbError ? (
-        <div className="alert-error" style={{ borderRadius: 0, borderLeft: 0, borderRight: 0, borderTop: 0, textAlign: 'center' }}>
-          Heads up: we had trouble loading the latest designs ({dbError}). Refresh to try again.
-        </div>
-      ) : null}
-
       {/* SECTION 1: HERO */}
       <section className="section-bordered section-cream">
         <div className={joinClasses('container', styles.heroGrid)}>

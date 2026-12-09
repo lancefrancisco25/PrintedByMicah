@@ -15,11 +15,6 @@
   border-radius: 16px;
   background-color: var(--white);
   padding: 16px;
-  transition: background-color 0.15s ease;
-}
-
-.schoolStripCard:hover {
-  background-color: var(--cream);
 }
 
 .schoolStripRow {
@@ -67,10 +62,6 @@
   font-weight: 700;
 }
 
-.schoolStripCard:hover .circleArrow {
-  background-color: var(--pink);
-}
-
 .filterBar {
   display: flex;
   flex-direction: column;
@@ -109,18 +100,9 @@
   background-color: var(--white);
   padding: 16px;
   text-align: left;
-  transition: background-color 0.15s ease;
-}
-
-.selectionCard:hover {
-  background-color: var(--cream);
 }
 
 .selectionCardActive {
-  background-color: var(--pink);
-}
-
-.selectionCardActive:hover {
   background-color: var(--pink);
 }
 

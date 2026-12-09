@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -19,6 +19,7 @@ import {
 import { ProfileSettingsPanel } from '@/components/ProfileSettingsPanel';
 import { formatShortDesignCode } from '@/components/SelectionConfiguratorPanel';
 import type { CustomerRow } from '@/lib/auth';
+import { fetchWithAuth } from '@/lib/client-fetch';
 import { formatPeso } from '@/lib/queries';
 import {
   PAYMENT_METHODS,
@@ -65,6 +66,7 @@ export interface PublicPaymentQrCode {
   qr_image_url: string;
 }
 
+// Formats an ISO timestamp in Manila local time
 function formatManilaDate(iso: string | null): string {
   if (!iso) return '—';
   try {
@@ -78,62 +80,7 @@ function formatManilaDate(iso: string | null): string {
   }
 }
 
-function CountdownBadge({ dueAt }: { dueAt: string | null }) {
-  const [nowMs, setNowMs] = useState<number | null>(null);
-
-  useEffect(() => {
-    const update = () => setNowMs(Date.now());
-    const initId = window.setTimeout(update, 0);
-    const intervalId = window.setInterval(update, 1000);
-    return () => {
-      window.clearTimeout(initId);
-      window.clearInterval(intervalId);
-    };
-  }, []);
-
-  if (!dueAt) {
-    return (
-      <span className="badge badge-white">
-        <Clock size={14} />
-        <span>24h Payment Window Active</span>
-      </span>
-    );
-  }
-
-  if (nowMs === null) {
-    return (
-      <span className="badge badge-pink">
-        <Clock size={14} />
-        <span>Due {formatManilaDate(dueAt)}</span>
-      </span>
-    );
-  }
-
-  const diffMs = new Date(dueAt).getTime() - nowMs;
-  if (diffMs <= 0) {
-    return (
-      <span className="badge badge-pink">
-        <Clock size={14} />
-        <span>Payment Deadline Passed</span>
-      </span>
-    );
-  }
-
-  const totalSec = Math.floor(diffMs / 1000);
-  const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
-  const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
-  const secs = String(totalSec % 60).padStart(2, '0');
-
-  return (
-    <span className="badge badge-pink" style={{ fontFamily: 'var(--font-code)' }}>
-      <Clock size={14} />
-      <span>
-        Pay within {hrs}:{mins}:{secs}
-      </span>
-    </span>
-  );
-}
-
+// Form shown on Pending Payment orders to upload receipt and submit reference #
 function PaymentSubmissionForm({
   order,
   paymentQrCodes,
@@ -144,6 +91,8 @@ function PaymentSubmissionForm({
   onSubmitted: (payment: PaymentRow) => void;
 }) {
   const receiptInputRef = useRef<HTMLInputElement>(null);
+
+  // Payment input states
   const [method, setMethod] = useState<'GCash' | 'Bank Transfer'>('GCash');
   const [amountPaid, setAmountPaid] = useState(
     String(Number(order.total_amount).toFixed(2))
@@ -152,23 +101,25 @@ function PaymentSubmissionForm({
   const [receiptUrl, setReceiptUrl] = useState('');
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Uploads the payment receipt image to Cloudinary via API
   async function handleReceiptChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
-    setErrorMsg(null);
     setUploadingReceipt(true);
     try {
       const formData = new FormData();
       formData.append('file', file);
 
-      const res = await fetch(`/api/orders/${order.order_id}/receipt`, {
-        method: 'POST',
-        body: formData,
-      });
+      const res = await fetchWithAuth(
+        `/api/orders/${order.order_id}/receipt`,
+        {
+          method: 'POST',
+          body: formData,
+        }
+      );
       const json = (await res.json()) as {
         ok?: boolean;
         url?: string;
@@ -176,21 +127,22 @@ function PaymentSubmissionForm({
       };
 
       if (!res.ok || !json.ok || !json.url) {
-        setErrorMsg(json.error ?? 'Could not upload receipt screenshot.');
+        alert(json.error || 'Could not upload receipt screenshot.');
         return;
       }
 
       setReceiptUrl(json.url);
-    } catch {
-      setErrorMsg('Network error uploading receipt screenshot.');
+    } catch (err) {
+      console.error('Receipt upload error:', err);
+      alert('Network error uploading receipt screenshot.');
     } finally {
       setUploadingReceipt(false);
     }
   }
 
+  // Validates payment fields and saves the payment reference
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setErrorMsg(null);
 
     const parsed = paymentSubmissionSchema.safeParse({
       payment_method: method,
@@ -200,15 +152,13 @@ function PaymentSubmissionForm({
     });
 
     if (!parsed.success) {
-      setErrorMsg(
-        parsed.error.issues[0]?.message ?? 'Invalid payment details.'
-      );
+      alert(parsed.error.issues[0]?.message || 'Invalid payment details.');
       return;
     }
 
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/orders/${order.order_id}/payment`, {
+      const res = await fetchWithAuth(`/api/orders/${order.order_id}/payment`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(parsed.data),
@@ -220,15 +170,16 @@ function PaymentSubmissionForm({
       };
 
       if (!res.ok || !json.ok || !json.payment) {
-        setErrorMsg(json.error ?? 'Failed to submit payment.');
+        alert(json.error || 'Failed to submit payment.');
         return;
       }
 
       setReferenceNumber('');
       setReceiptUrl('');
       onSubmitted(json.payment);
-    } catch {
-      setErrorMsg('Network error submitting payment.');
+    } catch (err) {
+      console.error('Submit payment error:', err);
+      alert('Network error submitting payment.');
     } finally {
       setSubmitting(false);
     }
@@ -251,7 +202,14 @@ function PaymentSubmissionForm({
             Send Payment &amp; Reference Number
           </h3>
         </div>
-        <CountdownBadge dueAt={order.payment_due_at} />
+        <span className="badge badge-pink">
+          <Clock size={14} />
+          <span>
+            {order.payment_due_at
+              ? `Due ${formatManilaDate(order.payment_due_at)}`
+              : '24h Payment Window'}
+          </span>
+        </span>
       </div>
 
       <div className={styles.twoCol}>
@@ -259,7 +217,15 @@ function PaymentSubmissionForm({
           <p className="eyebrow" style={{ color: 'var(--black)' }}>
             Your Total
           </p>
-          <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4, color: 'var(--gray-text)' }}>
+          <div
+            style={{
+              marginTop: 8,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 4,
+              color: 'var(--gray-text)',
+            }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Shipping ({order.shipment?.courier})</span>
               <strong style={{ color: 'var(--black)' }}>
@@ -294,7 +260,14 @@ function PaymentSubmissionForm({
             can start printing.
           </p>
           {paymentQrCodes.length > 0 ? (
-            <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+            <div
+              style={{
+                marginTop: 12,
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 12,
+              }}
+            >
               {paymentQrCodes.map((qr) => (
                 <div
                   key={qr.qr_id}
@@ -318,17 +291,29 @@ function PaymentSubmissionForm({
                     <img
                       src={qr.qr_image_url}
                       alt={qr.label}
-                      style={{ width: 96, height: 96, objectFit: 'contain', display: 'block', borderRadius: 6 }}
+                      style={{
+                        width: 96,
+                        height: 96,
+                        objectFit: 'contain',
+                        display: 'block',
+                        borderRadius: 6,
+                      }}
                     />
                   </a>
                   <div style={{ fontSize: 12 }}>
-                    <p style={{ fontWeight: 700, color: 'var(--black)' }}>{qr.label}</p>
+                    <p style={{ fontWeight: 700, color: 'var(--black)' }}>
+                      {qr.label}
+                    </p>
                     <p className="muted-text">{qr.payment_method}</p>
                     <a
                       href={qr.qr_image_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      style={{ fontWeight: 600, textDecoration: 'underline', color: 'var(--black)' }}
+                      style={{
+                        fontWeight: 600,
+                        textDecoration: 'underline',
+                        color: 'var(--black)',
+                      }}
                     >
                       Open QR ↗
                     </a>
@@ -339,12 +324,6 @@ function PaymentSubmissionForm({
           ) : null}
         </div>
       </div>
-
-      {errorMsg ? (
-        <div role="alert" className="alert-error">
-          {errorMsg}
-        </div>
-      ) : null}
 
       <div className={styles.threeCol}>
         <div>
@@ -393,6 +372,7 @@ function PaymentSubmissionForm({
             id={`pay-ref-${order.order_id}`}
             type="text"
             required
+            minLength={4}
             value={referenceNumber}
             onChange={(e) => setReferenceNumber(e.target.value)}
             placeholder="e.g. GCASH-90123456"
@@ -406,7 +386,14 @@ function PaymentSubmissionForm({
         <label htmlFor={`pay-receipt-${order.order_id}`} className="form-label">
           Payment Receipt Screenshot *
         </label>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            flexWrap: 'wrap',
+          }}
+        >
           <input
             ref={receiptInputRef}
             id={`pay-receipt-${order.order_id}`}
@@ -452,7 +439,13 @@ function PaymentSubmissionForm({
               <img
                 src={receiptUrl}
                 alt="Uploaded receipt preview"
-                style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 6, display: 'block' }}
+                style={{
+                  width: 40,
+                  height: 40,
+                  objectFit: 'cover',
+                  borderRadius: 6,
+                  display: 'block',
+                }}
               />
               <span>Receipt uploaded ✓</span>
             </a>
@@ -491,40 +484,37 @@ export function OrdersClient({
   notice: string | null;
 }) {
   const router = useRouter();
+
+  // Stores customer orders and UI toggles
   const [orders, setOrders] = useState<HydratedOrder[]>(initialOrders);
   const [showProfile, setShowProfile] = useState(false);
-  const [confirmCancelId, setConfirmCancelId] = useState<number | null>(null);
-  const [cancellingId, setCancellingId] = useState<number | null>(null);
-  const [cancelError, setCancelError] = useState<string | null>(null);
-  const [confirmCompleteId, setConfirmCompleteId] = useState<number | null>(null);
-  const [completingId, setCompletingId] = useState<number | null>(null);
+  const [busyOrderId, setBusyOrderId] = useState<number | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
+  // Copies tracking code to clipboard and shows "Copied!" text
   async function handleCopyTracking(orderId: number, code: string) {
     try {
       await navigator.clipboard.writeText(code);
       setCopiedId(orderId);
-      window.setTimeout(() => setCopiedId(null), 2000);
-    } catch {
-      // Clipboard blocked in non-HTTPS contexts
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch (err) {
+      console.error('Copy failed:', err);
     }
   }
 
+  // Cancels an unpaid order after confirming with the customer
   async function handleCancelOrder(orderId: number) {
-    setCancelError(null);
-    setCancellingId(orderId);
+    if (!window.confirm('Are you sure you want to cancel this order?')) return;
 
+    setBusyOrderId(orderId);
     try {
-      const res = await fetch(`/api/orders/${orderId}/cancel`, {
+      const res = await fetchWithAuth(`/api/orders/${orderId}/cancel`, {
         method: 'POST',
       });
-      const json = (await res.json()) as {
-        ok?: boolean;
-        error?: string;
-      };
+      const json = (await res.json()) as { ok?: boolean; error?: string };
 
       if (!res.ok || !json.ok) {
-        setCancelError(json.error ?? 'Could not cancel order.');
+        alert(json.error || 'Could not cancel order.');
         return;
       }
 
@@ -533,30 +523,30 @@ export function OrdersClient({
           o.order_id === orderId ? { ...o, order_status: 'Cancelled' } : o
         )
       );
-      setConfirmCancelId(null);
       router.refresh();
-    } catch {
-      setCancelError('Network error cancelling order.');
+    } catch (err) {
+      console.error('Cancel order error:', err);
+      alert('Network error cancelling order.');
     } finally {
-      setCancellingId(null);
+      setBusyOrderId(null);
     }
   }
 
+  // Marks a shipped order as received/completed
   async function handleCompleteOrder(orderId: number) {
-    setCancelError(null);
-    setCompletingId(orderId);
+    if (!window.confirm('Have you received your parcel? Mark order completed?')) {
+      return;
+    }
 
+    setBusyOrderId(orderId);
     try {
-      const res = await fetch(`/api/orders/${orderId}/complete`, {
+      const res = await fetchWithAuth(`/api/orders/${orderId}/complete`, {
         method: 'POST',
       });
-      const json = (await res.json()) as {
-        ok?: boolean;
-        error?: string;
-      };
+      const json = (await res.json()) as { ok?: boolean; error?: string };
 
       if (!res.ok || !json.ok) {
-        setCancelError(json.error ?? 'Could not mark order as completed.');
+        alert(json.error || 'Could not mark order as completed.');
         return;
       }
 
@@ -565,15 +555,16 @@ export function OrdersClient({
           o.order_id === orderId ? { ...o, order_status: 'Completed' } : o
         )
       );
-      setConfirmCompleteId(null);
       router.refresh();
-    } catch {
-      setCancelError('Network error completing order.');
+    } catch (err) {
+      console.error('Complete order error:', err);
+      alert('Network error completing order.');
     } finally {
-      setCompletingId(null);
+      setBusyOrderId(null);
     }
   }
 
+  // Appends a newly submitted payment row into the order card
   function handlePaymentSubmitted(orderId: number, payment: PaymentRow) {
     setOrders((prev) =>
       prev.map((o) =>
@@ -597,7 +588,7 @@ export function OrdersClient({
         <div className="btn-row" style={{ gap: 10 }}>
           <button
             type="button"
-            onClick={() => setShowProfile((v) => !v)}
+            onClick={() => setShowProfile(!showProfile)}
             className="btn btn-white btn-sm"
           >
             <Settings size={14} />
@@ -612,32 +603,14 @@ export function OrdersClient({
       </div>
 
       {notice === 'admin-only' ? (
-        <div role="alert" className="alert-error">
-          That section is only for studio admins.
-        </div>
+        <p className="saved-note">That section is only for studio admins.</p>
       ) : null}
 
       {placedOrderNumber ? (
-        <div
-          role="status"
-          className="alert-info"
-          style={{ flexDirection: 'column', alignItems: 'flex-start', padding: 20 }}
-        >
-          <p style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 700 }}>
-            Order {placedOrderNumber} placed!
-          </p>
-          <p style={{ fontWeight: 400, fontSize: 14 }}>
-            Your items are held for you! Check back (or watch your email) for
-            your shipping quote—once it arrives, you&apos;ll have 24 hours to
-            pay via GCash or Bank Transfer.
-          </p>
-        </div>
-      ) : null}
-
-      {cancelError ? (
-        <div role="alert" className="alert-error">
-          {cancelError}
-        </div>
+        <p className="saved-note">
+          Order <strong>{placedOrderNumber}</strong> placed! Your items are held
+          for you—watch your email or check back here for your shipping quote.
+        </p>
       ) : null}
 
       {showProfile ? <ProfileSettingsPanel customer={customer} compact /> : null}
@@ -667,6 +640,7 @@ export function OrdersClient({
             const isShippedOrDone =
               order.order_status === 'Shipped' ||
               order.order_status === 'Completed';
+            const isBusy = busyOrderId === order.order_id;
 
             return (
               <article key={order.order_id} className={styles.orderCard}>
@@ -694,7 +668,7 @@ export function OrdersClient({
                 </div>
 
                 <div className={styles.orderBody}>
-                  {/* Status Banner + Connected Timeline */}
+                  {/* Status Timeline */}
                   <OrderStatusTimeline
                     status={order.order_status}
                     audience="customer"
@@ -717,16 +691,32 @@ export function OrdersClient({
                       <h3 className="eyebrow" style={{ color: 'var(--black)' }}>
                         Your Submitted Payments
                       </h3>
-                      <ul style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <ul
+                        style={{
+                          marginTop: 10,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 8,
+                        }}
+                      >
                         {order.payments.map((pay) => (
-                          <li key={pay.payment_id} className={styles.paymentRow}>
+                          <li
+                            key={pay.payment_id}
+                            className={styles.paymentRow}
+                          >
                             <span>
                               <strong>{pay.payment_method}</strong> • Ref:{' '}
                               <code className="code-text">
                                 {pay.reference_number}
                               </code>
                             </span>
-                            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <span
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 8,
+                              }}
+                            >
                               <strong>
                                 {formatPeso(Number(pay.amount_paid))}
                               </strong>
@@ -736,7 +726,11 @@ export function OrdersClient({
                                   href={pay.receipt_image_url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  style={{ fontSize: 11, fontWeight: 700, textDecoration: 'underline' }}
+                                  style={{
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    textDecoration: 'underline',
+                                  }}
                                 >
                                   Receipt ↗
                                 </a>
@@ -751,10 +745,28 @@ export function OrdersClient({
                   {/* Tracking Box */}
                   {isShippedOrDone && order.shipment ? (
                     <div className={styles.trackingCard}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 4,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 8,
+                          }}
+                        >
                           <Truck size={16} />
-                          <span style={{ fontFamily: 'var(--font-title)', fontSize: 14, fontWeight: 700 }}>
+                          <span
+                            style={{
+                              fontFamily: 'var(--font-title)',
+                              fontSize: 14,
+                              fontWeight: 700,
+                            }}
+                          >
                             Shipped via {order.shipment.courier}
                           </span>
                         </div>
@@ -769,7 +781,11 @@ export function OrdersClient({
                             Tracking Code:{' '}
                             <code
                               className="code-text"
-                              style={{ backgroundColor: 'var(--white)', padding: '2px 6px', borderRadius: 4 }}
+                              style={{
+                                backgroundColor: 'var(--white)',
+                                padding: '2px 6px',
+                                borderRadius: 4,
+                              }}
                             >
                               {order.shipment.tracking_code}
                             </code>
@@ -813,19 +829,44 @@ export function OrdersClient({
 
                   {/* Order Items & Destination */}
                   <div className={styles.itemsGrid}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                      }}
+                    >
                       <h3 className="eyebrow" style={{ color: 'var(--black)' }}>
                         Items ({order.items.length})
                       </h3>
-                      <ul style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <ul
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 8,
+                        }}
+                      >
                         {order.items.map((item) => (
-                          <li key={item.order_item_id} className={styles.itemLineCard}>
+                          <li
+                            key={item.order_item_id}
+                            className={styles.itemLineCard}
+                          >
                             <div>
-                              <p style={{ fontFamily: 'var(--font-title)', fontWeight: 700 }}>
-                                {formatShortDesignCode(item.front_design_code)} •{' '}
-                                {item.merch_name} × {item.quantity}
+                              <p
+                                style={{
+                                  fontFamily: 'var(--font-title)',
+                                  fontWeight: 700,
+                                }}
+                              >
+                                {formatShortDesignCode(item.front_design_code)}{' '}
+                                • {item.merch_name} × {item.quantity}
                               </p>
-                              <p style={{ fontSize: 12, color: 'var(--gray-text)' }}>
+                              <p
+                                style={{
+                                  fontSize: 12,
+                                  color: 'var(--gray-text)',
+                                }}
+                              >
                                 {item.requires_size_color
                                   ? `${item.size} / ${item.color}`
                                   : 'Standard'}
@@ -834,19 +875,29 @@ export function OrdersClient({
                                   : ''}
                               </p>
                             </div>
-                            <strong>{formatPeso(Number(item.subtotal))}</strong>
+                            <strong>
+                              {formatPeso(Number(item.subtotal))}
+                            </strong>
                           </li>
                         ))}
                       </ul>
                     </div>
 
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                      }}
+                    >
                       <h3 className="eyebrow" style={{ color: 'var(--black)' }}>
                         Shipping To
                       </h3>
                       {order.shipment ? (
                         <div className={styles.destCard}>
-                          <p style={{ fontWeight: 700, color: 'var(--black)' }}>
+                          <p
+                            style={{ fontWeight: 700, color: 'var(--black)' }}
+                          >
                             {order.shipment.recipient_name} •{' '}
                             {order.shipment.recipient_phone}
                           </p>
@@ -856,7 +907,13 @@ export function OrdersClient({
                               Notes: {order.shipment.map_pin_or_notes}
                             </p>
                           ) : null}
-                          <p style={{ paddingTop: 4, fontWeight: 600, color: 'var(--black)' }}>
+                          <p
+                            style={{
+                              paddingTop: 4,
+                              fontWeight: 600,
+                              color: 'var(--black)',
+                            }}
+                          >
                             Shipping Fee:{' '}
                             {Number(order.shipment.shipping_fee) > 0
                               ? formatPeso(Number(order.shipment.shipping_fee))
@@ -869,79 +926,33 @@ export function OrdersClient({
                     </div>
                   </div>
 
-                  {/* Customer Confirm Received / Mark Completed */}
+                  {/* Customer Confirm Received */}
                   {order.order_status === 'Shipped' ? (
                     <div className={styles.cancelRow}>
-                      {confirmCompleteId === order.order_id ? (
-                        <>
-                          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-text)' }}>
-                            Have you received your parcel?
-                          </span>
-                          <button
-                            type="button"
-                            disabled={completingId === order.order_id}
-                            onClick={() => handleCompleteOrder(order.order_id)}
-                            className="btn btn-pink btn-sm"
-                          >
-                            {completingId === order.order_id
-                              ? 'Saving...'
-                              : 'Yes, Mark Completed ✓'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmCompleteId(null)}
-                            className="btn btn-white btn-sm"
-                          >
-                            Not yet
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmCompleteId(order.order_id)}
-                          className="btn btn-blue btn-sm"
-                        >
-                          Order Received • Mark Completed ✓
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleCompleteOrder(order.order_id)}
+                        className="btn btn-blue btn-sm"
+                      >
+                        {isBusy
+                          ? 'Saving...'
+                          : 'Order Received • Mark Completed ✓'}
+                      </button>
                     </div>
                   ) : null}
 
-                  {/* Self-Cancel Action */}
+                  {/* Customer Cancel Action */}
                   {canCancel ? (
                     <div className={styles.cancelRow}>
-                      {confirmCancelId === order.order_id ? (
-                        <>
-                          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-text)' }}>
-                            Sure you want to cancel this order?
-                          </span>
-                          <button
-                            type="button"
-                            disabled={cancellingId === order.order_id}
-                            onClick={() => handleCancelOrder(order.order_id)}
-                            className="btn btn-pink btn-sm"
-                          >
-                            {cancellingId === order.order_id
-                              ? 'Cancelling...'
-                              : 'Confirm Cancel'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmCancelId(null)}
-                            className="btn btn-white btn-sm"
-                          >
-                            Keep Order
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmCancelId(order.order_id)}
-                          className="btn btn-white btn-sm"
-                        >
-                          Cancel Order
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleCancelOrder(order.order_id)}
+                        className="btn btn-white btn-sm"
+                      >
+                        {isBusy ? 'Cancelling...' : 'Cancel Order'}
+                      </button>
                     </div>
                   ) : null}
                 </div>

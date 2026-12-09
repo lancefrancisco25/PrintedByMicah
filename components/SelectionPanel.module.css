@@ -26,11 +26,6 @@
   border-radius: 9999px;
   background-color: var(--white);
   color: var(--black);
-  transition: background-color 0.15s ease;
-}
-
-.closeBtn:hover {
-  background-color: var(--pink);
 }
 
 .splitGrid {
@@ -139,15 +134,7 @@
   color: var(--black);
 }
 
-.codePill:hover {
-  background-color: #d6e9f4;
-}
-
 .codePillActive {
-  background-color: var(--pink);
-}
-
-.codePillActive:hover {
   background-color: var(--pink);
 }
 
@@ -178,15 +165,7 @@
   text-align: left;
 }
 
-.merchCard:hover {
-  background-color: var(--cream);
-}
-
 .merchCardActive {
-  background-color: var(--pink);
-}
-
-.merchCardActive:hover {
   background-color: var(--pink);
 }
 
@@ -265,10 +244,6 @@
   color: var(--black);
 }
 
-.optionPill:hover:not(:disabled) {
-  background-color: var(--cream);
-}
-
 .optionPillBlue {
   background-color: var(--blue);
 }
@@ -301,10 +276,6 @@
   border: none;
   background: transparent;
   color: var(--black);
-}
-
-.stepperBtn:hover:not(:disabled) {
-  background-color: rgba(173, 208, 228, 0.45);
 }
 
 .stepperBtn:disabled {
@@ -341,59 +312,6 @@
   font-family: var(--font-title);
   font-size: 16px;
   font-weight: 700;
-  color: var(--black);
-}
-
-/* Fixed Add-to-Cart Toast Popup */
-.toast {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 50;
-  width: calc(100% - 32px);
-  max-width: 384px;
-  border: 1px solid var(--black);
-  border-radius: 16px;
-  background-color: var(--cream);
-  padding: 16px;
-}
-
-.toastBody {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.toastLeft {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.toastIcon {
-  margin-top: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
-  border: 1px solid var(--black);
-  border-radius: 9999px;
-  background-color: var(--blue);
-}
-
-.toastClose {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  border: 1px solid var(--black);
-  border-radius: 9999px;
-  background-color: var(--white);
   color: var(--black);
 }
 

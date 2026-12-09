@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, Package, ShoppingBag, User, X } from 'lucide-react';
-import { joinClasses } from '@/lib/utils';
+import { createClient } from '@/lib/supabase/client';
 import styles from './Navbar.module.css';
 
 const NAV_LINKS = [
@@ -24,11 +24,11 @@ interface SessionSummary {
 
 export function Navbar() {
   const pathname = usePathname();
-  const [openForPath, setOpenForPath] = useState<string | null>(null);
-  const drawerOpen = openForPath === pathname;
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
+  // Tracks whether the mobile drawer menu is open
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Stores the logged-in user info and current cart item count
   const [session, setSession] = useState<SessionSummary>({
     signedIn: false,
     fullName: null,
@@ -36,28 +36,27 @@ export function Navbar() {
     cartCount: 0,
   });
 
-  const openDrawer = () => setOpenForPath(pathname);
-  const closeDrawer = () => setOpenForPath(null);
-
+  // Fetch session info and keep cart badge synced when items change
   useEffect(() => {
-    let active = true;
-
     async function loadSummary() {
       try {
         const res = await fetch('/api/session-summary', { cache: 'no-store' });
         if (!res.ok) return;
-        const json = (await res.json()) as SessionSummary;
-        if (active) setSession(json);
-      } catch {
-        // Keep last known summary on transient failures
+        const data = (await res.json()) as SessionSummary;
+        setSession(data);
+      } catch (err) {
+        console.error('Failed to load session summary:', err);
       }
     }
 
     loadSummary();
-    const handleRefresh = (event: Event) => {
+
+    // Update badge immediately when cart items are added or changed
+    function handleCartUpdate(event: Event) {
       const detail = (
         event as CustomEvent<{ cartCount?: number; delta?: number }>
       ).detail;
+
       if (typeof detail?.cartCount === 'number') {
         setSession((prev) => ({ ...prev, cartCount: detail.cartCount! }));
         return;
@@ -70,44 +69,39 @@ export function Navbar() {
         }));
       }
       loadSummary();
-    };
-    window.addEventListener('pbm-cart-updated', handleRefresh);
+    }
+
+    window.addEventListener('pbm-cart-updated', handleCartUpdate);
+
+    const supabase = createClient();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (
+        event === 'SIGNED_IN' ||
+        event === 'SIGNED_OUT' ||
+        event === 'TOKEN_REFRESHED'
+      ) {
+        loadSummary();
+      }
+    });
+
     return () => {
-      active = false;
-      window.removeEventListener('pbm-cart-updated', handleRefresh);
+      window.removeEventListener('pbm-cart-updated', handleCartUpdate);
+      subscription.unsubscribe();
     };
   }, [pathname]);
 
-  useEffect(() => {
-    if (!drawerOpen) return;
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    closeButtonRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpenForPath(null);
-        menuButtonRef.current?.focus();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [drawerOpen]);
-
-  const isActive = (href: string) => {
+  // Checks if a navigation link matches the current page URL
+  function isActive(href: string) {
     if (href === '/') return pathname === '/';
     return pathname === href || pathname.startsWith(`${href}/`);
-  };
+  }
 
   return (
     <>
       <header className={styles.header}>
-        <div className={joinClasses('container', styles.inner)}>
+        <div className={`container ${styles.inner}`}>
           {/* Brand Logo */}
           <Link
             href="/"
@@ -138,10 +132,11 @@ export function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={joinClasses(
-                  styles.navLink,
-                  isActive(link.href) && styles.navLinkActive
-                )}
+                className={
+                  isActive(link.href)
+                    ? `${styles.navLink} ${styles.navLinkActive}`
+                    : styles.navLink
+                }
               >
                 {link.label}
               </Link>
@@ -150,17 +145,18 @@ export function Navbar() {
             {session.signedIn ? (
               <Link
                 href="/orders"
-                className={joinClasses(
-                  styles.navLink,
-                  isActive('/orders') && styles.navLinkActive
-                )}
+                className={
+                  isActive('/orders')
+                    ? `${styles.navLink} ${styles.navLinkActive}`
+                    : styles.navLink
+                }
               >
                 My Orders
               </Link>
             ) : null}
           </nav>
 
-          {/* Right Actions */}
+          {/* Cart, Account, and Mobile Menu Buttons */}
           <div className={styles.rightGroup}>
             {session.role === 'admin' ? (
               <Link href="/admin" className={styles.adminBtn}>
@@ -168,10 +164,7 @@ export function Navbar() {
               </Link>
             ) : null}
 
-            <Link
-              href="/cart"
-              className={styles.cartBtn}
-            >
+            <Link href="/cart" className={styles.cartBtn}>
               <ShoppingBag size={16} strokeWidth={2} aria-hidden="true" />
               <span className={styles.cartCount}>{session.cartCount}</span>
               <span className="sr-only">items in Shopping Cart</span>
@@ -191,12 +184,10 @@ export function Navbar() {
             </Link>
 
             <button
-              ref={menuButtonRef}
               type="button"
-              onClick={openDrawer}
+              onClick={() => setMenuOpen(true)}
               aria-label="Open navigation menu"
-              aria-expanded={drawerOpen}
-              aria-controls="mobile-nav-drawer"
+              aria-expanded={menuOpen}
               className={styles.menuBtn}
             >
               <Menu size={20} strokeWidth={2} aria-hidden="true" />
@@ -206,20 +197,16 @@ export function Navbar() {
       </header>
 
       {/* Mobile Navigation Drawer */}
-      {drawerOpen ? (
+      {menuOpen ? (
         <div
           className={styles.drawerRoot}
           role="dialog"
           aria-modal="true"
           aria-label="Mobile Navigation"
-          id="mobile-nav-drawer"
         >
           <div
             className={styles.drawerBackdrop}
-            onClick={() => {
-              closeDrawer();
-              menuButtonRef.current?.focus();
-            }}
+            onClick={() => setMenuOpen(false)}
           />
 
           <div className={styles.drawerPanel}>
@@ -235,12 +222,8 @@ export function Navbar() {
                 <span className={styles.drawerTitle}>Menu</span>
               </div>
               <button
-                ref={closeButtonRef}
                 type="button"
-                onClick={() => {
-                  closeDrawer();
-                  menuButtonRef.current?.focus();
-                }}
+                onClick={() => setMenuOpen(false)}
                 aria-label="Close navigation menu"
                 className={styles.closeBtn}
               >
@@ -253,23 +236,39 @@ export function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={joinClasses(
-                    styles.drawerLink,
-                    isActive(link.href) && styles.drawerLinkActive
-                  )}
+                  onClick={() => setMenuOpen(false)}
+                  className={
+                    isActive(link.href)
+                      ? `${styles.drawerLink} ${styles.drawerLinkActive}`
+                      : styles.drawerLink
+                  }
                 >
                   <span>{link.label}</span>
                   <span aria-hidden="true">→</span>
                 </Link>
               ))}
 
-              <Link href="/cart" className={styles.drawerLink}>
+              <Link
+                href="/cart"
+                onClick={() => setMenuOpen(false)}
+                className={styles.drawerLink}
+              >
                 <span>Cart ({session.cartCount})</span>
                 <span className="badge badge-blue">View</span>
               </Link>
 
-              <Link href="/orders" className={styles.drawerLink}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <Link
+                href="/orders"
+                onClick={() => setMenuOpen(false)}
+                className={styles.drawerLink}
+              >
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
+                >
                   <Package size={16} />
                   <span>My Orders</span>
                 </span>
@@ -277,7 +276,11 @@ export function Navbar() {
               </Link>
 
               {session.role === 'admin' ? (
-                <Link href="/admin" className={styles.drawerLink}>
+                <Link
+                  href="/admin"
+                  onClick={() => setMenuOpen(false)}
+                  className={styles.drawerLink}
+                >
                   <span>Admin Portal</span>
                   <span className="badge badge-blue">Admin</span>
                 </Link>
@@ -285,7 +288,11 @@ export function Navbar() {
             </nav>
 
             <div className={styles.drawerFooter}>
-              <Link href="/login" className="btn btn-pink btn-full">
+              <Link
+                href="/login"
+                onClick={() => setMenuOpen(false)}
+                className="btn btn-pink btn-full"
+              >
                 {session.signedIn ? (
                   <span>Account ({session.fullName}) →</span>
                 ) : (

@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { joinClasses } from '@/lib/utils';
-import styles from './about.module.css';
+import styles from './about.module.css'
+
 
 export const metadata: Metadata = {
   title: 'About Us',

@@ -75,7 +75,7 @@ export default function RootLayout({
           <Navbar />
         </Suspense>
         <main className="main-content">{children}</main>
-        <Footer />
+        <Footer/>
       </body>
     </html>
   );

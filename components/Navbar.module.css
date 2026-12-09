@@ -4,8 +4,7 @@
   z-index: 40;
   width: 100%;
   border-bottom: 1px solid var(--black);
-  background-color: rgba(255, 249, 243, 0.96);
-  backdrop-filter: blur(4px);
+  background-color: var(--cream);
 }
 
 .inner {
@@ -50,20 +49,10 @@
   font-size: 13px;
   font-weight: 700;
   color: var(--black);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.navLink:hover {
-  border-color: var(--black);
-  background-color: var(--white);
 }
 
 .navLinkActive {
   border-color: var(--black);
-  background-color: var(--pink);
-}
-
-.navLinkActive:hover {
   background-color: var(--pink);
 }
 
@@ -85,10 +74,6 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--black);
-}
-
-.adminBtn:hover {
-  background-color: var(--pink);
 }
 
 .cartBtn {
@@ -167,7 +152,6 @@
   position: fixed;
   inset: 0;
   background-color: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(2px);
 }
 
 .drawerPanel {
@@ -240,10 +224,6 @@
 
 .drawerLink:last-child {
   border-bottom: none;
-}
-
-.drawerLink:hover {
-  background-color: var(--white);
 }
 
 .drawerLinkActive {

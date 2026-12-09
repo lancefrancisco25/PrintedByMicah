@@ -71,11 +71,6 @@
   color: var(--gray-text);
 }
 
-.linkList a:hover {
-  color: var(--black);
-  text-decoration: underline;
-}
-
 .infoList {
   display: flex;
   flex-direction: column;
@@ -93,10 +88,6 @@
   word-break: break-all;
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-
-.emailLink:hover {
-  color: var(--black);
 }
 
 .bottomRow {

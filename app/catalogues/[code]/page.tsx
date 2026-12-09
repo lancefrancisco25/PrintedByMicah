@@ -27,6 +27,7 @@ export async function generateMetadata({
   };
 }
 
+// Fetches a single school catalogue and its player sheets
 async function CatalogueDetailContent({
   params,
   searchParams,
@@ -36,46 +37,19 @@ async function CatalogueDetailContent({
 }) {
   const [{ code }, resolvedSearch] = await Promise.all([params, searchParams]);
   const decodedCode = decodeURIComponent(code);
-  const {
-    catalogue,
-    selections,
-    merchTypes,
-    hasGenericDesigns,
-    dbError,
-  } = await getCatalogueDetailByCode(decodedCode);
+  const { catalogue, selections, merchTypes, hasGenericDesigns } =
+    await getCatalogueDetailByCode(decodedCode);
 
-  if (dbError) {
-    return (
-      <div className="container-sm page-section">
-        <div className="card card-center">
-          <h1 style={{ fontSize: 24, fontWeight: 700 }}>
-            Unable to load catalogue
-          </h1>
-          <p className="muted-text" style={{ marginTop: 8 }}>
-            {dbError}
-          </p>
-          <div style={{ marginTop: 24 }}>
-            <Link href="/catalogues" className="btn btn-pink">
-              ← All Catalogues
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
+  // Simple guard if the school code does not exist
   if (!catalogue) {
     return (
       <div className="container-xs page-section">
         <div className="card card-center">
-          <span className="badge badge-blue">Catalogue Not Found</span>
-          <h1 className="page-title" style={{ marginTop: 16 }}>
-            We couldn&apos;t find &ldquo;{decodedCode}&rdquo;
-          </h1>
+          <h1 className="page-title">Catalogue not found</h1>
           <p className="muted-text" style={{ marginTop: 8 }}>
             Head back to shop all ADMU, DLSU, UP, and UST Season 89 sheets.
           </p>
-          <div style={{ marginTop: 28 }}>
+          <div style={{ marginTop: 24 }}>
             <Link href="/catalogues" className="btn btn-pink">
               ← Back to Catalogues
             </Link>

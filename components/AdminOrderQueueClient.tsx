@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Search, X } from 'lucide-react';
 import { AdminPaymentQrManager } from '@/components/AdminPaymentQrManager';
@@ -10,7 +10,6 @@ import {
 } from '@/components/OrderStatusTracker';
 import type { AdminOrderQueueData } from '@/lib/admin-queries';
 import { formatPeso } from '@/lib/queries';
-import { joinClasses } from '@/lib/utils';
 import type { OrderStatus } from '@/types/database';
 import styles from './Admin.module.css';
 
@@ -43,25 +42,25 @@ export function AdminOrderQueueClient({
 }: {
   data: AdminOrderQueueData;
 }) {
+  // Stores selected status filter pill and search query
   const [statusFilter, setStatusFilter] = useState<'All' | OrderStatus>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filteredOrders = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return data.orders.filter((o) => {
-      if (statusFilter !== 'All' && o.order_status !== statusFilter) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        o.order_number.toLowerCase().includes(q) ||
-        o.customer_name.toLowerCase().includes(q) ||
-        o.customer_email.toLowerCase().includes(q) ||
-        o.courier.toLowerCase().includes(q) ||
-        (o.tracking_code?.toLowerCase().includes(q) ?? false)
-      );
-    });
-  }, [data.orders, statusFilter, searchQuery]);
+  // Filter orders directly by chosen status and search text
+  const q = searchQuery.trim().toLowerCase();
+  const filteredOrders = data.orders.filter((o) => {
+    if (statusFilter !== 'All' && o.order_status !== statusFilter) {
+      return false;
+    }
+    if (!q) return true;
+    return (
+      o.order_number.toLowerCase().includes(q) ||
+      o.customer_name.toLowerCase().includes(q) ||
+      o.customer_email.toLowerCase().includes(q) ||
+      o.courier.toLowerCase().includes(q) ||
+      (o.tracking_code?.toLowerCase().includes(q) ?? false)
+    );
+  });
 
   return (
     <div className={styles.stackLg}>
@@ -70,8 +69,7 @@ export function AdminOrderQueueClient({
         <button
           type="button"
           onClick={() => setStatusFilter('Awaiting Shipping Fee')}
-          className={joinClasses(styles.kpiCard, styles.kpiAmber)}
-          style={{ cursor: 'pointer' }}
+          className={`${styles.kpiCard} ${styles.kpiAmber}`}
         >
           <p className="eyebrow" style={{ color: 'inherit' }}>
             Awaiting Shipping Fee
@@ -87,8 +85,7 @@ export function AdminOrderQueueClient({
         <button
           type="button"
           onClick={() => setStatusFilter('Pending Payment')}
-          className={joinClasses(styles.kpiCard, styles.kpiRose)}
-          style={{ cursor: 'pointer' }}
+          className={`${styles.kpiCard} ${styles.kpiRose}`}
         >
           <p className="eyebrow" style={{ color: 'inherit' }}>
             Pending Payment Verification
@@ -104,8 +101,7 @@ export function AdminOrderQueueClient({
         <button
           type="button"
           onClick={() => setStatusFilter('In Production')}
-          className={joinClasses(styles.kpiCard, styles.kpiPurple)}
-          style={{ cursor: 'pointer' }}
+          className={`${styles.kpiCard} ${styles.kpiPurple}`}
         >
           <p className="eyebrow" style={{ color: 'inherit' }}>
             In Production
@@ -120,7 +116,7 @@ export function AdminOrderQueueClient({
 
         <Link
           href="/admin/inventory"
-          className={joinClasses(styles.kpiCard, styles.kpiWhite)}
+          className={`${styles.kpiCard} ${styles.kpiWhite}`}
         >
           <p className="eyebrow">Low-Stock Blanks (≤10)</p>
           <p className={styles.kpiNum}>{data.kpis.lowStockBlanks}</p>
@@ -131,7 +127,10 @@ export function AdminOrderQueueClient({
       </div>
 
       {/* Filter Pills + Search */}
-      <div className="card card-padded form-stack" style={{ padding: 16, borderColor: '#cbd5e1' }}>
+      <div
+        className="card card-padded form-stack"
+        style={{ padding: 16, borderColor: '#cbd5e1' }}
+      >
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {STATUS_FILTERS.map((st) => {
             const count =
@@ -203,7 +202,12 @@ export function AdminOrderQueueClient({
                 {filteredOrders.map((order) => (
                   <tr key={order.order_id}>
                     <td>
-                      <p style={{ fontFamily: 'var(--font-title)', fontWeight: 700 }}>
+                      <p
+                        style={{
+                          fontFamily: 'var(--font-title)',
+                          fontWeight: 700,
+                        }}
+                      >
                         {order.order_number}
                       </p>
                       <p style={{ fontSize: 12, color: 'var(--gray-text)' }}>
@@ -219,20 +223,38 @@ export function AdminOrderQueueClient({
                     <td style={{ fontSize: 12, fontWeight: 500 }}>
                       <p>{order.courier}</p>
                       {order.tracking_code ? (
-                        <p className="code-text" style={{ fontSize: 11, color: 'var(--gray-text)' }}>
+                        <p
+                          className="code-text"
+                          style={{ fontSize: 11, color: 'var(--gray-text)' }}
+                        >
                           {order.tracking_code}
                         </p>
                       ) : null}
                     </td>
                     <td style={{ fontWeight: 600 }}>{order.item_count}</td>
-                    <td style={{ fontFamily: 'var(--font-title)', fontWeight: 700 }}>
+                    <td
+                      style={{
+                        fontFamily: 'var(--font-title)',
+                        fontWeight: 700,
+                      }}
+                    >
                       {formatPeso(order.total_amount)}
                     </td>
                     <td>
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'flex-start',
+                          gap: 4,
+                        }}
+                      >
                         <OrderStatusChip status={order.order_status} small />
                         {order.pending_payment_verifications > 0 ? (
-                          <span className="badge badge-pink" style={{ fontSize: 10 }}>
+                          <span
+                            className="badge badge-pink"
+                            style={{ fontSize: 10 }}
+                          >
                             Verify Ref ({order.pending_payment_verifications})
                           </span>
                         ) : null}

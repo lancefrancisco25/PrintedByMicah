@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { Upload } from 'lucide-react';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
+import { fetchWithAuth } from '@/lib/client-fetch';
 import styles from './Admin.module.css';
 
 interface CloudinaryImageInputProps {
@@ -23,23 +24,23 @@ export function CloudinaryImageInput({
   placeholder = 'https://res.cloudinary.com/... or /images/...',
 }: CloudinaryImageInputProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
 
+  // Tracks whether an image file is currently uploading to Cloudinary
+  const [uploading, setUploading] = useState(false);
+
+  // Uploads the selected image file to /api/admin/upload and updates the URL input
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
-    setUploadError(null);
     setUploading(true);
-
     try {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('folder', folder);
 
-      const res = await fetch('/api/admin/upload', {
+      const res = await fetchWithAuth('/api/admin/upload', {
         method: 'POST',
         body: formData,
       });
@@ -50,13 +51,14 @@ export function CloudinaryImageInput({
       };
 
       if (!res.ok || !json.ok || !json.url) {
-        setUploadError(json.error ?? 'Upload failed.');
+        alert(json.error || 'Upload failed.');
         return;
       }
 
       onChange(json.url);
-    } catch {
-      setUploadError('Network error uploading to Cloudinary.');
+    } catch (err) {
+      console.error('Cloudinary upload error:', err);
+      alert('Network error uploading to Cloudinary.');
     } finally {
       setUploading(false);
     }
@@ -84,10 +86,7 @@ export function CloudinaryImageInput({
               id={id}
               type="text"
               value={value}
-              onChange={(e) => {
-                setUploadError(null);
-                onChange(e.target.value);
-              }}
+              onChange={(e) => onChange(e.target.value)}
               placeholder={placeholder}
               className="form-input"
               style={{ height: 40, flex: 1 }}
@@ -110,11 +109,6 @@ export function CloudinaryImageInput({
               <span>{uploading ? 'Uploading...' : 'Upload Cloudinary'}</span>
             </button>
           </div>
-          {uploadError ? (
-            <p role="alert" style={{ fontSize: 12, fontWeight: 600, color: 'var(--red-text)' }}>
-              {uploadError}
-            </p>
-          ) : null}
         </div>
       </div>
     </div>

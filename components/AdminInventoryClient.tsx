@@ -1,13 +1,14 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Check, Pencil, Plus, Search, X } from 'lucide-react';
+import { useState } from 'react';
+import { Pencil, Plus, Search, X } from 'lucide-react';
 import { CloudinaryImageInput } from '@/components/CloudinaryImageInput';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
 import type {
   AdminInventoryData,
   AdminMaterialWithMerch,
 } from '@/lib/admin-queries';
+import { fetchWithAuth } from '@/lib/client-fetch';
 import { formatPeso, getSchoolShortTag } from '@/lib/queries';
 import { joinClasses } from '@/lib/utils';
 import type { Database } from '@/types/database';
@@ -129,109 +130,90 @@ export function AdminInventoryClient({
     )
   );
 
+  // Tracks active save request key and simple confirmation text
   const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState('');
 
-  const catalogueMap = useMemo(
-    () => new Map(catalogues.map((c) => [c.catalogue_id, c])),
-    [catalogues]
-  );
-  const selectionMap = useMemo(
-    () => new Map(selections.map((s) => [s.selection_id, s])),
-    [selections]
-  );
+  // Filter option lists and filtered table rows
+  const merchOptions = [
+    'ALL',
+    ...Array.from(new Set(materials.map((m) => m.merch_name))),
+  ];
+  const sizeOptions = [
+    'ALL',
+    ...Array.from(new Set(materials.map((m) => m.size))),
+  ];
+  const colorOptions = [
+    'ALL',
+    ...Array.from(new Set(materials.map((m) => m.color))),
+  ];
 
-  const merchOptions = useMemo(
-    () => ['ALL', ...Array.from(new Set(materials.map((m) => m.merch_name)))],
-    [materials]
-  );
-  const sizeOptions = useMemo(
-    () => ['ALL', ...Array.from(new Set(materials.map((m) => m.size)))],
-    [materials]
-  );
-  const colorOptions = useMemo(
-    () => ['ALL', ...Array.from(new Set(materials.map((m) => m.color)))],
-    [materials]
-  );
-
-  const filteredMaterials = useMemo(() => {
-    const q = matSearch.trim().toLowerCase();
-    return materials.filter((m) => {
-      if (merchFilter !== 'ALL' && m.merch_name !== merchFilter) return false;
-      if (sizeFilter !== 'ALL' && m.size !== sizeFilter) return false;
-      if (colorFilter !== 'ALL' && m.color !== colorFilter) return false;
-      if (lowStockOnly && m.stock > 10) return false;
-      if (!q) return true;
-      return (
-        m.material_name.toLowerCase().includes(q) ||
-        m.merch_name.toLowerCase().includes(q) ||
-        m.size.toLowerCase().includes(q) ||
-        m.color.toLowerCase().includes(q)
-      );
-    });
-  }, [materials, merchFilter, sizeFilter, colorFilter, lowStockOnly, matSearch]);
-
-  const filteredSelections = useMemo(() => {
-    const q = selSearch.trim().toLowerCase();
-    return selections.filter((s) => {
-      if (selCatFilter !== 'ALL' && String(s.catalogue_id) !== selCatFilter) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        s.selection_name.toLowerCase().includes(q) ||
-        s.selection_code.toLowerCase().includes(q) ||
-        (s.selection_description?.toLowerCase().includes(q) ?? false)
-      );
-    });
-  }, [selections, selCatFilter, selSearch]);
-
-  const filteredDesigns = useMemo(() => {
-    const q = designSearch.trim().toLowerCase();
-    return designs.filter((d) => {
-      if (
-        designCatFilter !== 'ALL' &&
-        String(d.catalogue_id) !== designCatFilter
-      ) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        d.design_code.toLowerCase().includes(q) ||
-        d.design_name.toLowerCase().includes(q)
-      );
-    });
-  }, [designs, designCatFilter, designSearch]);
-
-  const selectionsForNewDesign = useMemo(
-    () => selections.filter((s) => s.catalogue_id === newDesCatId),
-    [selections, newDesCatId]
-  );
-
-  const selectionsForEditDesign = useMemo(() => {
-    if (!editingDesign) return [];
-    return selections.filter(
-      (s) => s.catalogue_id === editingDesign.catalogue_id
+  const matQuery = matSearch.trim().toLowerCase();
+  const filteredMaterials = materials.filter((m) => {
+    if (merchFilter !== 'ALL' && m.merch_name !== merchFilter) return false;
+    if (sizeFilter !== 'ALL' && m.size !== sizeFilter) return false;
+    if (colorFilter !== 'ALL' && m.color !== colorFilter) return false;
+    if (lowStockOnly && m.stock > 10) return false;
+    if (!matQuery) return true;
+    return (
+      m.material_name.toLowerCase().includes(matQuery) ||
+      m.merch_name.toLowerCase().includes(matQuery) ||
+      m.size.toLowerCase().includes(matQuery) ||
+      m.color.toLowerCase().includes(matQuery)
     );
-  }, [selections, editingDesign]);
+  });
+
+  const selQuery = selSearch.trim().toLowerCase();
+  const filteredSelections = selections.filter((s) => {
+    if (selCatFilter !== 'ALL' && String(s.catalogue_id) !== selCatFilter) {
+      return false;
+    }
+    if (!selQuery) return true;
+    return (
+      s.selection_name.toLowerCase().includes(selQuery) ||
+      s.selection_code.toLowerCase().includes(selQuery) ||
+      (s.selection_description?.toLowerCase().includes(selQuery) ?? false)
+    );
+  });
+
+  const desQuery = designSearch.trim().toLowerCase();
+  const filteredDesigns = designs.filter((d) => {
+    if (
+      designCatFilter !== 'ALL' &&
+      String(d.catalogue_id) !== designCatFilter
+    ) {
+      return false;
+    }
+    if (!desQuery) return true;
+    return (
+      d.design_code.toLowerCase().includes(desQuery) ||
+      d.design_name.toLowerCase().includes(desQuery)
+    );
+  });
+
+  const selectionsForNewDesign = selections.filter(
+    (s) => s.catalogue_id === newDesCatId
+  );
+  const selectionsForEditDesign = editingDesign
+    ? selections.filter((s) => s.catalogue_id === editingDesign.catalogue_id)
+    : [];
 
   function clearAlerts() {
-    setErrorMsg(null);
-    setFeedback(null);
+    setFeedback('');
   }
 
+  // Saves updated blank material stock count
   async function handleSaveMaterialStock(mat: AdminMaterialWithMerch) {
     clearAlerts();
     const parsedStock = Number(stockDrafts[mat.material_id] ?? mat.stock);
     if (!Number.isInteger(parsedStock) || parsedStock < 0) {
-      setErrorMsg('Stock must be a whole number >= 0.');
+      alert('Stock must be a whole number >= 0.');
       return;
     }
 
     setBusyKey(`mat_${mat.material_id}`);
     try {
-      const res = await fetch('/api/admin/materials', {
+      const res = await fetchWithAuth('/api/admin/materials', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -241,7 +223,7 @@ export function AdminInventoryClient({
       });
       const json = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) {
-        setErrorMsg(json.error ?? 'Failed to update stock.');
+        alert(json.error || 'Failed to update stock.');
         return;
       }
 
@@ -251,19 +233,21 @@ export function AdminInventoryClient({
         )
       );
       setFeedback(`Updated "${mat.material_name}" stock to ${parsedStock}.`);
-    } catch {
-      setErrorMsg('Network error updating stock.');
+    } catch (err) {
+      console.error('Update stock error:', err);
+      alert('Network error updating stock.');
     } finally {
       setBusyKey(null);
     }
   }
 
+  // Creates a new school catalogue
   async function handleCreateCatalogue(e: React.FormEvent) {
     e.preventDefault();
     clearAlerts();
     setBusyKey('create_cat');
     try {
-      const res = await fetch('/api/admin/catalogues', {
+      const res = await fetchWithAuth('/api/admin/catalogues', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -280,7 +264,7 @@ export function AdminInventoryClient({
         error?: string;
       };
       if (!res.ok || !json.ok || !json.catalogue) {
-        setErrorMsg(json.error ?? 'Failed to create catalogue.');
+        alert(json.error || 'Failed to create catalogue.');
         return;
       }
       setCatalogues((prev) => [...prev, json.catalogue!]);
@@ -290,8 +274,9 @@ export function AdminInventoryClient({
       setNewCatBanner('');
       setShowNewCat(false);
       setFeedback(`Created catalogue "${json.catalogue.catalogue_name}".`);
-    } catch {
-      setErrorMsg('Network error creating catalogue.');
+    } catch (err) {
+      console.error('Create catalogue error:', err);
+      alert('Network error creating catalogue.');
     } finally {
       setBusyKey(null);
     }
@@ -305,13 +290,14 @@ export function AdminInventoryClient({
     setEditCatBanner(cat.banner_image ?? '');
   }
 
+  // Saves edits to an existing school catalogue
   async function handleSaveEditCat(e: React.FormEvent) {
     e.preventDefault();
     if (!editingCat) return;
     clearAlerts();
     setBusyKey(`cat_${editingCat.catalogue_id}`);
     try {
-      const res = await fetch('/api/admin/catalogues', {
+      const res = await fetchWithAuth('/api/admin/catalogues', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -327,7 +313,7 @@ export function AdminInventoryClient({
         error?: string;
       };
       if (!res.ok || !json.ok || !json.catalogue) {
-        setErrorMsg(json.error ?? 'Failed to save catalogue.');
+        alert(json.error || 'Failed to save catalogue.');
         return;
       }
       setCatalogues((prev) =>
@@ -337,8 +323,9 @@ export function AdminInventoryClient({
       );
       setEditingCat(null);
       setFeedback(`Updated catalogue "${json.catalogue.catalogue_name}".`);
-    } catch {
-      setErrorMsg('Network error saving catalogue.');
+    } catch (err) {
+      console.error('Save catalogue error:', err);
+      alert('Network error saving catalogue.');
     } finally {
       setBusyKey(null);
     }
@@ -351,7 +338,7 @@ export function AdminInventoryClient({
     clearAlerts();
     setBusyKey(`cat_${catalogueId}`);
     try {
-      const res = await fetch('/api/admin/catalogues', {
+      const res = await fetchWithAuth('/api/admin/catalogues', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -361,7 +348,7 @@ export function AdminInventoryClient({
       });
       const json = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) {
-        setErrorMsg(json.error ?? 'Failed to update catalogue.');
+        alert(json.error || 'Failed to update catalogue.');
         return;
       }
       setCatalogues((prev) =>
@@ -369,20 +356,22 @@ export function AdminInventoryClient({
           c.catalogue_id === catalogueId ? { ...c, is_active: nextActive } : c
         )
       );
-      setFeedback(`Catalogue ${nextActive ? 'activated' : 'hidden'} cleanly.`);
-    } catch {
-      setErrorMsg('Network error toggling catalogue.');
+      setFeedback(`Catalogue ${nextActive ? 'activated' : 'hidden'}.`);
+    } catch (err) {
+      console.error('Toggle catalogue error:', err);
+      alert('Network error toggling catalogue.');
     } finally {
       setBusyKey(null);
     }
   }
 
+  // Creates a new player/selection sheet
   async function handleCreateSelection(e: React.FormEvent) {
     e.preventDefault();
     clearAlerts();
     setBusyKey('create_sel');
     try {
-      const res = await fetch('/api/admin/selections', {
+      const res = await fetchWithAuth('/api/admin/selections', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -400,7 +389,7 @@ export function AdminInventoryClient({
         error?: string;
       };
       if (!res.ok || !json.ok || !json.selection) {
-        setErrorMsg(json.error ?? 'Failed to create selection.');
+        alert(json.error || 'Failed to create selection.');
         return;
       }
       setSelections((prev) => [...prev, json.selection!]);
@@ -410,8 +399,9 @@ export function AdminInventoryClient({
       setNewSelImage('');
       setShowNewSel(false);
       setFeedback(`Created selection "${json.selection.selection_name}".`);
-    } catch {
-      setErrorMsg('Network error creating selection.');
+    } catch (err) {
+      console.error('Create selection error:', err);
+      alert('Network error creating selection.');
     } finally {
       setBusyKey(null);
     }
@@ -426,13 +416,14 @@ export function AdminInventoryClient({
     setEditSelImage(sel.display_image ?? '');
   }
 
+  // Saves edits to an existing player/selection sheet
   async function handleSaveEditSel(e: React.FormEvent) {
     e.preventDefault();
     if (!editingSel) return;
     clearAlerts();
     setBusyKey(`sel_${editingSel.selection_id}`);
     try {
-      const res = await fetch('/api/admin/selections', {
+      const res = await fetchWithAuth('/api/admin/selections', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -449,7 +440,7 @@ export function AdminInventoryClient({
         error?: string;
       };
       if (!res.ok || !json.ok || !json.selection) {
-        setErrorMsg(json.error ?? 'Failed to update selection.');
+        alert(json.error || 'Failed to update selection.');
         return;
       }
       setSelections((prev) =>
@@ -459,8 +450,9 @@ export function AdminInventoryClient({
       );
       setEditingSel(null);
       setFeedback(`Updated selection "${json.selection.selection_name}".`);
-    } catch {
-      setErrorMsg('Network error saving selection.');
+    } catch (err) {
+      console.error('Save selection error:', err);
+      alert('Network error saving selection.');
     } finally {
       setBusyKey(null);
     }
@@ -473,7 +465,7 @@ export function AdminInventoryClient({
     clearAlerts();
     setBusyKey(`sel_${selectionId}`);
     try {
-      const res = await fetch('/api/admin/selections', {
+      const res = await fetchWithAuth('/api/admin/selections', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -483,7 +475,7 @@ export function AdminInventoryClient({
       });
       const json = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) {
-        setErrorMsg(json.error ?? 'Failed to toggle selection.');
+        alert(json.error || 'Failed to toggle selection.');
         return;
       }
       setSelections((prev) =>
@@ -491,20 +483,22 @@ export function AdminInventoryClient({
           s.selection_id === selectionId ? { ...s, is_active: nextActive } : s
         )
       );
-      setFeedback(`Selection ${nextActive ? 'activated' : 'hidden'} cleanly.`);
-    } catch {
-      setErrorMsg('Network error toggling selection.');
+      setFeedback(`Selection ${nextActive ? 'activated' : 'hidden'}.`);
+    } catch (err) {
+      console.error('Toggle selection error:', err);
+      alert('Network error toggling selection.');
     } finally {
       setBusyKey(null);
     }
   }
 
+  // Creates a new design record and links all merch types
   async function handleCreateDesign(e: React.FormEvent) {
     e.preventDefault();
     clearAlerts();
     setBusyKey('create_des');
     try {
-      const res = await fetch('/api/admin/designs', {
+      const res = await fetchWithAuth('/api/admin/designs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -523,7 +517,7 @@ export function AdminInventoryClient({
         error?: string;
       };
       if (!res.ok || !json.ok || !json.design) {
-        setErrorMsg(json.error ?? 'Failed to create design.');
+        alert(json.error || 'Failed to create design.');
         return;
       }
       setDesigns((prev) => [json.design!, ...prev]);
@@ -531,11 +525,10 @@ export function AdminInventoryClient({
       setNewDesName('');
       setNewDesImage('');
       setShowNewDesign(false);
-      setFeedback(
-        `Created design "${json.design.design_code}" and enabled all active merch types.`
-      );
-    } catch {
-      setErrorMsg('Network error creating design.');
+      setFeedback(`Created design "${json.design.design_code}".`);
+    } catch (err) {
+      console.error('Create design error:', err);
+      alert('Network error creating design.');
     } finally {
       setBusyKey(null);
     }
@@ -550,13 +543,14 @@ export function AdminInventoryClient({
     setEditDesImage(des.display_image ?? '');
   }
 
+  // Saves edits to an existing design
   async function handleSaveEditDesign(e: React.FormEvent) {
     e.preventDefault();
     if (!editingDesign) return;
     clearAlerts();
     setBusyKey(`des_${editingDesign.design_id}`);
     try {
-      const res = await fetch('/api/admin/designs', {
+      const res = await fetchWithAuth('/api/admin/designs', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -573,7 +567,7 @@ export function AdminInventoryClient({
         error?: string;
       };
       if (!res.ok || !json.ok || !json.design) {
-        setErrorMsg(json.error ?? 'Failed to update design.');
+        alert(json.error || 'Failed to update design.');
         return;
       }
       setDesigns((prev) =>
@@ -583,8 +577,9 @@ export function AdminInventoryClient({
       );
       setEditingDesign(null);
       setFeedback(`Updated design "${json.design.design_code}".`);
-    } catch {
-      setErrorMsg('Network error updating design.');
+    } catch (err) {
+      console.error('Update design error:', err);
+      alert('Network error updating design.');
     } finally {
       setBusyKey(null);
     }
@@ -594,7 +589,7 @@ export function AdminInventoryClient({
     clearAlerts();
     setBusyKey(`des_${designId}`);
     try {
-      const res = await fetch('/api/admin/designs', {
+      const res = await fetchWithAuth('/api/admin/designs', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -604,7 +599,7 @@ export function AdminInventoryClient({
       });
       const json = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) {
-        setErrorMsg(json.error ?? 'Failed to update design.');
+        alert(json.error || 'Failed to update design.');
         return;
       }
       setDesigns((prev) =>
@@ -612,14 +607,16 @@ export function AdminInventoryClient({
           d.design_id === designId ? { ...d, is_active: nextActive } : d
         )
       );
-      setFeedback(`Design ${nextActive ? 'activated' : 'hidden'} cleanly.`);
-    } catch {
-      setErrorMsg('Network error toggling design.');
+      setFeedback(`Design ${nextActive ? 'activated' : 'hidden'}.`);
+    } catch (err) {
+      console.error('Toggle design error:', err);
+      alert('Network error toggling design.');
     } finally {
       setBusyKey(null);
     }
   }
 
+  // Saves merch pricing and active status
   async function handleSaveMerchType(merch: MerchTypeRow) {
     clearAlerts();
     const draft = merchDrafts[merch.merch_type_id];
@@ -628,17 +625,17 @@ export function AdminInventoryClient({
     const basePrice = Number(draft.base_price);
     const backFee = Number(draft.back_design_fee);
     if (Number.isNaN(basePrice) || basePrice < 0) {
-      setErrorMsg('Base price must be >= 0.');
+      alert('Base price must be >= 0.');
       return;
     }
     if (Number.isNaN(backFee) || backFee < 0) {
-      setErrorMsg('Back design fee must be >= 0.');
+      alert('Back design fee must be >= 0.');
       return;
     }
 
     setBusyKey(`merch_${merch.merch_type_id}`);
     try {
-      const res = await fetch('/api/admin/merch-types', {
+      const res = await fetchWithAuth('/api/admin/merch-types', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -655,7 +652,7 @@ export function AdminInventoryClient({
         error?: string;
       };
       if (!res.ok || !json.ok || !json.merch_type) {
-        setErrorMsg(json.error ?? 'Failed to update merch type.');
+        alert(json.error || 'Failed to update merch type.');
         return;
       }
       setMerchTypes((prev) =>
@@ -670,8 +667,9 @@ export function AdminInventoryClient({
           Number(json.merch_type.base_price)
         )}).`
       );
-    } catch {
-      setErrorMsg('Network error updating merch type.');
+    } catch (err) {
+      console.error('Update merch type error:', err);
+      alert('Network error updating merch type.');
     } finally {
       setBusyKey(null);
     }
@@ -707,18 +705,7 @@ export function AdminInventoryClient({
         ))}
       </div>
 
-      {errorMsg ? (
-        <div role="alert" className="alert-error">
-          {errorMsg}
-        </div>
-      ) : null}
-
-      {feedback ? (
-        <div role="status" className="alert-info">
-          <Check size={16} style={{ flexShrink: 0 }} />
-          <span>{feedback}</span>
-        </div>
-      ) : null}
+      {feedback ? <p className="saved-note">{feedback}</p> : null}
 
       {/* TAB 1: RAW BLANK MATERIALS */}
       {activeTab === 'materials' ? (
@@ -1293,7 +1280,9 @@ export function AdminInventoryClient({
 
           <div className={joinClasses(styles.twoCol, styles.threeColLg)}>
             {filteredSelections.map((sel) => {
-              const cat = catalogueMap.get(sel.catalogue_id);
+              const cat = catalogues.find(
+                (c) => c.catalogue_id === sel.catalogue_id
+              );
               return (
                 <div
                   key={sel.selection_id}
@@ -1648,9 +1637,13 @@ export function AdminInventoryClient({
                 </thead>
                 <tbody>
                   {filteredDesigns.slice(0, designLimit).map((des) => {
-                    const cat = catalogueMap.get(des.catalogue_id);
+                    const cat = catalogues.find(
+                      (c) => c.catalogue_id === des.catalogue_id
+                    );
                     const sel = des.selection_id
-                      ? selectionMap.get(des.selection_id)
+                      ? selections.find(
+                          (s) => s.selection_id === des.selection_id
+                        )
                       : null;
                     return (
                       <tr key={des.design_id}>

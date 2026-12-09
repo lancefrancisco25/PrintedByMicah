@@ -3,14 +3,8 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import styles from '@/app/contact/contact.module.css';
-import { joinClasses } from '@/lib/utils';
 
-interface FaqItem {
-  question: string;
-  answer: string;
-}
-
-const FAQS: FaqItem[] = [
+const FAQS = [
   {
     question: 'How do I place an order?',
     answer:
@@ -39,6 +33,7 @@ const FAQS: FaqItem[] = [
 ];
 
 export function FaqAccordionClient() {
+  // Stores which FAQ index is currently expanded (null if all closed)
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
@@ -51,17 +46,19 @@ export function FaqAccordionClient() {
               type="button"
               aria-expanded={isOpen}
               onClick={() => setOpenIndex(isOpen ? null : idx)}
-              className={joinClasses(
-                styles.faqTrigger,
-                isOpen && styles.faqTriggerOpen
-              )}
+              className={
+                isOpen
+                  ? `${styles.faqTrigger} ${styles.faqTriggerOpen}`
+                  : styles.faqTrigger
+              }
             >
               <span className={styles.faqQuestion}>{item.question}</span>
               <ChevronDown
-                className={joinClasses(
-                  styles.faqChevron,
-                  isOpen && styles.faqChevronOpen
-                )}
+                className={
+                  isOpen
+                    ? `${styles.faqChevron} ${styles.faqChevronOpen}`
+                    : styles.faqChevron
+                }
               />
             </button>
             {isOpen ? <div className={styles.faqAnswer}>{item.answer}</div> : null}

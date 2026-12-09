@@ -23,12 +23,13 @@ export function LoginClient({
   authError,
 }: LoginClientProps) {
   const router = useRouter();
+
+  // Tracks Google Sign-In redirect and Sign-Out button loading states
   const [loadingGoogle, setLoadingGoogle] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
 
+  // Redirects user to Google OAuth sign-in via Supabase Auth
   async function handleGoogleSignIn() {
-    setLocalError(null);
     setLoadingGoogle(true);
     try {
       const supabase = createClient();
@@ -49,15 +50,17 @@ export function LoginClient({
       });
 
       if (error) {
-        setLocalError(error.message);
+        alert(error.message);
         setLoadingGoogle(false);
       }
-    } catch {
-      setLocalError('Could not start Google Sign-In. Please try again.');
+    } catch (err) {
+      console.error('Google Sign-In error:', err);
+      alert('Could not start Google Sign-In. Please try again.');
       setLoadingGoogle(false);
     }
   }
 
+  // Signs out the current user and refreshes the page
   async function handleSignOut() {
     setSigningOut(true);
     try {
@@ -65,19 +68,14 @@ export function LoginClient({
       await supabase.auth.signOut();
       router.push('/');
       router.refresh();
+    } catch (err) {
+      console.error('Sign-out error:', err);
     } finally {
       setSigningOut(false);
     }
   }
 
-  const displayError =
-    localError ||
-    (authError === 'oauth_failed'
-      ? 'Google sign-in could not be completed. Please try again.'
-      : authError === 'missing_code'
-        ? 'Missing OAuth verification code. Please sign in again.'
-        : null);
-
+  // Signed-in account view
   if (customer) {
     return (
       <div className={styles.accountStack}>
@@ -139,6 +137,7 @@ export function LoginClient({
     );
   }
 
+  // Signed-out login card
   return (
     <div className={styles.loginCard}>
       <div className="card card-padded" style={{ padding: '36px 28px' }}>
@@ -161,14 +160,17 @@ export function LoginClient({
           and track every order from print to doorstep.
         </p>
 
-        {displayError ? (
-          <div
-            role="alert"
-            className="alert-error"
-            style={{ marginTop: 20, textAlign: 'left' }}
+        {authError ? (
+          <p
+            style={{
+              marginTop: 14,
+              fontSize: 13,
+              fontWeight: 600,
+              color: 'var(--red-text)',
+            }}
           >
-            {displayError}
-          </div>
+            Sign-in could not be completed. Please try again.
+          </p>
         ) : null}
 
         <button
@@ -178,32 +180,10 @@ export function LoginClient({
           className="btn btn-pink btn-full"
           style={{ marginTop: 24 }}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width={20}
-            height={20}
-            style={{ flexShrink: 0 }}
-          >
-            <path
-              fill="#000000"
-              d="M21.35 11.1H12v3.8h5.35c-.25 1.35-1.02 2.5-2.18 3.27v2.72h3.52c2.06-1.9 3.26-4.7 3.26-8.02 0-.6-.06-1.18-.17-1.77h-.43Z"
-            />
-            <path
-              fill="#000000"
-              d="M12 22c2.95 0 5.43-.98 7.24-2.65l-3.52-2.72c-.98.66-2.23 1.05-3.72 1.05-2.86 0-5.29-1.93-6.16-4.53H2.2v2.8C4 19.53 7.72 22 12 22Z"
-            />
-            <path
-              fill="#000000"
-              d="M5.84 13.15A6.01 6.01 0 0 1 5.52 11c0-.75.13-1.48.32-2.15V6.05H2.2A9.98 9.98 0 0 0 1 11c0 1.61.39 3.14 1.2 4.95l3.64-2.8Z"
-            />
-            <path
-              fill="#000000"
-              d="M12 4.32c1.61 0 3.05.55 4.19 1.64l3.14-3.14C17.42 1.05 14.95 0 12 0 7.72 0 4 2.47 2.2 6.05l3.64 2.8C6.71 6.25 9.14 4.32 12 4.32Z"
-            />
-          </svg>
           <span>
-            {loadingGoogle ? 'Redirecting to Google...' : 'Continue with Google'}
+            {loadingGoogle
+              ? 'Redirecting to Google...'
+              : 'Continue with Google'}
           </span>
         </button>
 

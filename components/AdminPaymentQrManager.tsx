@@ -3,10 +3,12 @@
 import { useRef, useState } from 'react';
 import { Trash2, Upload } from 'lucide-react';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
+import { fetchWithAuth } from '@/lib/client-fetch';
 import type { Database } from '@/types/database';
 import styles from './Admin.module.css';
 
-type PaymentQrCodeRow = Database['public']['Tables']['payment_qr_codes']['Row'];
+type PaymentQrCodeRow =
+  Database['public']['Tables']['payment_qr_codes']['Row'];
 
 export function AdminPaymentQrManager({
   initialQrCodes,
@@ -14,30 +16,30 @@ export function AdminPaymentQrManager({
   initialQrCodes: PaymentQrCodeRow[];
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Stores uploaded payment QR codes and new QR form fields
   const [qrCodes, setQrCodes] = useState<PaymentQrCodeRow[]>(initialQrCodes);
   const [label, setLabel] = useState('');
   const [qrImageUrl, setQrImageUrl] = useState('');
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [savedMessage, setSavedMessage] = useState('');
 
+  // Uploads a QR image file to Cloudinary
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
-    setErrorMsg(null);
-    setSuccessMsg(null);
+    setSavedMessage('');
     setUploading(true);
-
     try {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('folder', 'printedbymicah/payment-qr');
 
-      const res = await fetch('/api/admin/upload', {
+      const res = await fetchWithAuth('/api/admin/upload', {
         method: 'POST',
         body: formData,
       });
@@ -48,36 +50,36 @@ export function AdminPaymentQrManager({
       };
 
       if (!res.ok || !json.ok || !json.url) {
-        setErrorMsg(json.error ?? 'Could not upload QR image.');
+        alert(json.error || 'Could not upload QR image.');
         return;
       }
 
       setQrImageUrl(json.url);
-    } catch {
-      setErrorMsg('Network error uploading QR image.');
+    } catch (err) {
+      console.error('QR upload error:', err);
+      alert('Network error uploading QR image.');
     } finally {
       setUploading(false);
     }
   }
 
+  // Saves a new payment QR code record
   async function handleAddQr(e: React.FormEvent) {
     e.preventDefault();
-    if (!qrImageUrl.trim()) {
-      setErrorMsg('Upload a QR image first.');
+    if (!qrImageUrl.trim() || !label.trim()) {
+      alert('Please upload a QR image and enter a label.');
       return;
     }
 
-    setErrorMsg(null);
-    setSuccessMsg(null);
+    setSavedMessage('');
     setSaving(true);
-
     try {
-      const res = await fetch('/api/admin/payment-qrs', {
+      const res = await fetchWithAuth('/api/admin/payment-qrs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          label,
-          qr_image_url: qrImageUrl,
+          label: label.trim(),
+          qr_image_url: qrImageUrl.trim(),
         }),
       });
       const json = (await res.json()) as {
@@ -86,27 +88,28 @@ export function AdminPaymentQrManager({
         qrCode?: PaymentQrCodeRow;
       };
       if (!res.ok || !json.ok || !json.qrCode) {
-        setErrorMsg(json.error ?? 'Could not save payment QR code.');
+        alert(json.error || 'Could not save payment QR code.');
         return;
       }
 
       setQrCodes((prev) => [json.qrCode!, ...prev]);
       setLabel('');
       setQrImageUrl('');
-      setSuccessMsg(`Saved "${json.qrCode.label}". Customers will see it on Pending Payment orders.`);
-    } catch {
-      setErrorMsg('Network error saving payment QR code.');
+      setSavedMessage(`Saved "${json.qrCode.label}".`);
+    } catch (err) {
+      console.error('Save QR error:', err);
+      alert('Network error saving payment QR code.');
     } finally {
       setSaving(false);
     }
   }
 
+  // Toggles whether a QR code is visible to customers
   async function handleToggleActive(qr: PaymentQrCodeRow) {
-    setErrorMsg(null);
-    setSuccessMsg(null);
+    setSavedMessage('');
     setBusyId(qr.qr_id);
     try {
-      const res = await fetch('/api/admin/payment-qrs', {
+      const res = await fetchWithAuth('/api/admin/payment-qrs', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ qr_id: qr.qr_id, is_active: !qr.is_active }),
@@ -117,35 +120,39 @@ export function AdminPaymentQrManager({
         qrCode?: PaymentQrCodeRow;
       };
       if (!res.ok || !json.ok || !json.qrCode) {
-        setErrorMsg(json.error ?? 'Could not update QR status.');
+        alert(json.error || 'Could not update QR status.');
         return;
       }
       setQrCodes((prev) =>
         prev.map((item) => (item.qr_id === qr.qr_id ? json.qrCode! : item))
       );
-    } catch {
-      setErrorMsg('Network error updating QR status.');
+    } catch (err) {
+      console.error('Toggle QR error:', err);
+      alert('Network error updating QR status.');
     } finally {
       setBusyId(null);
     }
   }
 
+  // Deletes a payment QR code after confirmation
   async function handleDelete(qrId: number) {
-    setErrorMsg(null);
-    setSuccessMsg(null);
+    if (!window.confirm('Delete this payment QR code?')) return;
+
+    setSavedMessage('');
     setBusyId(qrId);
     try {
-      const res = await fetch(`/api/admin/payment-qrs?qrId=${qrId}`, {
+      const res = await fetchWithAuth(`/api/admin/payment-qrs?qrId=${qrId}`, {
         method: 'DELETE',
       });
       const json = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) {
-        setErrorMsg(json.error ?? 'Could not delete QR code.');
+        alert(json.error || 'Could not delete QR code.');
         return;
       }
       setQrCodes((prev) => prev.filter((item) => item.qr_id !== qrId));
-    } catch {
-      setErrorMsg('Network error deleting QR code.');
+    } catch (err) {
+      console.error('Delete QR error:', err);
+      alert('Network error deleting QR code.');
     } finally {
       setBusyId(null);
     }
@@ -153,24 +160,18 @@ export function AdminPaymentQrManager({
 
   return (
     <div id="payment-qrs" className="card card-padded form-stack">
-      <div className={styles.rowBetween}>
-        <div>
-          <span className="badge badge-blue">Store Payment QR Codes</span>
-          <h2 style={{ marginTop: 8, fontSize: 18, fontWeight: 700 }}>
-            Payment QR Codes
-          </h2>
-          <p className="muted-text" style={{ fontSize: 12, marginTop: 2 }}>
-            Upload your QR once — active QRs show automatically on Pending Payment orders and quote emails.
-          </p>
-        </div>
+      <div>
+        <span className="badge badge-blue">Store Payment QR Codes</span>
+        <h2 style={{ marginTop: 8, fontSize: 18, fontWeight: 700 }}>
+          Payment QR Codes
+        </h2>
+        <p className="muted-text" style={{ fontSize: 12, marginTop: 2 }}>
+          Upload your QR once — active QRs show automatically on Pending Payment
+          orders and quote emails.
+        </p>
       </div>
 
-      {errorMsg ? (
-        <div role="alert" className="alert-error">
-          {errorMsg}
-        </div>
-      ) : null}
-      {successMsg ? <div className="alert-success">{successMsg}</div> : null}
+      {savedMessage ? <p className="saved-note">{savedMessage}</p> : null}
 
       {qrCodes.length > 0 ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
@@ -205,7 +206,11 @@ export function AdminPaymentQrManager({
                     type="button"
                     disabled={busyId === qr.qr_id}
                     onClick={() => handleToggleActive(qr)}
-                    className={qr.is_active ? 'btn btn-white btn-sm' : 'btn btn-blue btn-sm'}
+                    className={
+                      qr.is_active
+                        ? 'btn btn-white btn-sm'
+                        : 'btn btn-blue btn-sm'
+                    }
                     style={{ height: 30, fontSize: 11, padding: '0 10px' }}
                   >
                     {qr.is_active ? 'Hide' : 'Activate'}
@@ -226,7 +231,10 @@ export function AdminPaymentQrManager({
           ))}
         </div>
       ) : (
-        <p className="card-cream" style={{ padding: 14, fontSize: 12, color: 'var(--gray-text)' }}>
+        <p
+          className="card-cream"
+          style={{ padding: 14, fontSize: 12, color: 'var(--gray-text)' }}
+        >
           No payment QR codes uploaded yet.
         </p>
       )}
@@ -273,7 +281,7 @@ export function AdminPaymentQrManager({
 
           <div style={{ flex: 1, minWidth: 180 }}>
             <label htmlFor="qr-label" className="form-label">
-              Label
+              Label *
             </label>
             <input
               id="qr-label"
@@ -289,7 +297,9 @@ export function AdminPaymentQrManager({
 
           <button
             type="submit"
-            disabled={uploading || saving || !label.trim() || !qrImageUrl.trim()}
+            disabled={
+              uploading || saving || !label.trim() || !qrImageUrl.trim()
+            }
             className="btn btn-pink btn-sm"
             style={{ height: 40, padding: '0 20px', flexShrink: 0 }}
           >

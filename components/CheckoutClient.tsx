@@ -7,8 +7,8 @@ import { Bike, MapPin, PackageCheck, Truck } from 'lucide-react';
 import type { HydratedCartItem } from '@/components/CartClient';
 import { formatShortDesignCode } from '@/components/SelectionConfiguratorPanel';
 import type { CustomerRow } from '@/lib/auth';
+import { fetchWithAuth } from '@/lib/client-fetch';
 import { formatPeso } from '@/lib/queries';
-import { joinClasses } from '@/lib/utils';
 import { checkoutSchema, type COURIER_OPTIONS } from '@/lib/validation';
 import styles from './CartCheckout.module.css';
 
@@ -31,14 +31,16 @@ const COURIER_CARDS: {
   {
     value: 'GrabExpress',
     title: 'GrabExpress',
-    subtitle: 'Same-day Metro Manila rider delivery from near Katipunan (no pickups).',
+    subtitle:
+      'Same-day Metro Manila rider delivery from near Katipunan (no pickups).',
     badge: 'Metro Manila',
     icon: 'bike',
   },
   {
     value: 'Lalamove',
     title: 'Lalamove',
-    subtitle: 'Same-day courier from near Katipunan — pin drop recommended (no pickups).',
+    subtitle:
+      'Same-day courier from near Katipunan — pin drop recommended (no pickups).',
     badge: 'Metro Manila',
     icon: 'pin',
   },
@@ -51,6 +53,8 @@ interface CheckoutClientProps {
 
 export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
   const router = useRouter();
+
+  // Form states for delivery recipient, address, and courier choice
   const [recipientName, setRecipientName] = useState(customer.full_name);
   const [recipientPhone, setRecipientPhone] = useState(
     customer.phone_number ?? ''
@@ -58,13 +62,12 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
   const [shippingAddress, setShippingAddress] = useState(
     customer.default_address ?? ''
   );
-  const [courier, setCourier] = useState<CourierOption | ''>('J&T Express');
+  const [courier, setCourier] = useState<CourierOption>('J&T Express');
   const [mapPinOrNotes, setMapPinOrNotes] = useState('');
   const [saveToProfile, setSaveToProfile] = useState(
     !customer.phone_number || !customer.default_address
   );
   const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const itemsSubtotal = cartItems.reduce(
     (sum, item) =>
@@ -72,9 +75,9 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
     0
   );
 
+  // Validates delivery fields and submits the order to POST /api/orders
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setErrorMsg(null);
 
     const parsed = checkoutSchema.safeParse({
       recipient_name: recipientName,
@@ -85,15 +88,16 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
     });
 
     if (!parsed.success) {
-      setErrorMsg(
-        parsed.error.issues[0]?.message ?? 'Please check your delivery details.'
+      alert(
+        parsed.error.issues[0]?.message ||
+          'Please check your delivery details.'
       );
       return;
     }
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/orders', {
+      const res = await fetchWithAuth('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -112,32 +116,25 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
       };
 
       if (!res.ok || !json.ok || !json.order_number) {
-        setErrorMsg(json.error ?? 'Failed to place order. Please try again.');
+        alert(json.error || 'Failed to place order. Please try again.');
         return;
       }
 
       window.dispatchEvent(new Event('pbm-cart-updated'));
-      router.push(
-        `/orders?placed=${encodeURIComponent(json.order_number)}`
-      );
+      router.push(`/orders?placed=${encodeURIComponent(json.order_number)}`);
       router.refresh();
-    } catch {
-      setErrorMsg('Network error placing order. Please try again.');
+    } catch (err) {
+      console.error('Order checkout failed:', err);
+      alert('Network error placing order. Please try again.');
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className={styles.twoColLayout}>
+    <form onSubmit={handleSubmit} className={styles.twoColLayout}>
       {/* Left: Delivery Details & Courier Selection */}
       <div className={styles.formSections}>
-        {errorMsg ? (
-          <div role="alert" className="alert-error">
-            {errorMsg}
-          </div>
-        ) : null}
-
         {/* Recipient & Address */}
         <div className="card card-padded form-stack">
           <div>
@@ -156,6 +153,7 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
                 id="recipient-name"
                 type="text"
                 required
+                minLength={2}
                 value={recipientName}
                 onChange={(e) => setRecipientName(e.target.value)}
                 className="form-input"
@@ -186,6 +184,7 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
               id="shipping-address"
               rows={3}
               required
+              minLength={10}
               value={shippingAddress}
               onChange={(e) => setShippingAddress(e.target.value)}
               placeholder="House/Unit #, Street, Subdivision/Barangay, City/Municipality, Province, ZIP"
@@ -224,7 +223,9 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
               onChange={(e) => setSaveToProfile(e.target.checked)}
               style={{ width: 16, height: 16, accentColor: 'var(--pink)' }}
             />
-            <span>Save mobile number &amp; address to my profile for future orders</span>
+            <span>
+              Save mobile number &amp; address to my profile for future orders
+            </span>
           </label>
         </div>
 
@@ -251,10 +252,11 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
               return (
                 <label
                   key={card.value}
-                  className={joinClasses(
-                    styles.courierCard,
-                    selected && styles.courierCardSelected
-                  )}
+                  className={
+                    selected
+                      ? `${styles.courierCard} ${styles.courierCardSelected}`
+                      : styles.courierCard
+                  }
                 >
                   <input
                     type="radio"
@@ -280,7 +282,10 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
                       ) : (
                         <MapPin size={20} />
                       )}
-                      <span className="badge badge-white" style={{ fontSize: 10 }}>
+                      <span
+                        className="badge badge-white"
+                        style={{ fontSize: 10 }}
+                      >
                         {card.badge}
                       </span>
                     </div>
@@ -314,8 +319,14 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
 
       {/* Right: Order Review & Submit */}
       <aside>
-        <div className={joinClasses('card card-padded', styles.stickySummary)}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className={`card card-padded ${styles.stickySummary}`}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
             <h2 style={{ fontSize: 20, fontWeight: 700 }}>Order Review</h2>
             <Link href="/cart" className="text-link" style={{ fontSize: 12 }}>
               Edit Cart
@@ -329,7 +340,12 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
               return (
                 <li key={item.cart_item_id} className={styles.reviewItem}>
                   <div>
-                    <p style={{ fontFamily: 'var(--font-title)', fontWeight: 700 }}>
+                    <p
+                      style={{
+                        fontFamily: 'var(--font-title)',
+                        fontWeight: 700,
+                      }}
+                    >
                       {formatShortDesignCode(item.front_design_code)} •{' '}
                       {item.merch_name} × {item.quantity}
                     </p>
@@ -342,20 +358,25 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
                         : ''}
                     </p>
                   </div>
-                  <strong style={{ flexShrink: 0 }}>{formatPeso(lineTotal)}</strong>
+                  <strong style={{ flexShrink: 0 }}>
+                    {formatPeso(lineTotal)}
+                  </strong>
                 </li>
               );
             })}
           </ul>
 
-          <div className={styles.summaryRows} style={{ border: 0, padding: 0 }}>
+          <div
+            className={styles.summaryRows}
+            style={{ border: 0, padding: 0 }}
+          >
             <div className={styles.summaryLine}>
               <span style={{ color: 'var(--gray-text)' }}>Items Subtotal</span>
               <strong>{formatPeso(itemsSubtotal)}</strong>
             </div>
             <div className={styles.summaryLine}>
               <span style={{ color: 'var(--gray-text)' }}>
-                Shipping Fee ({courier || 'Select courier'})
+                Shipping Fee ({courier})
               </span>
               <span style={{ fontWeight: 600 }}>Quoted after order</span>
             </div>
@@ -366,7 +387,13 @@ export function CheckoutClient({ customer, cartItems }: CheckoutClientProps) {
           </div>
 
           <div className={styles.noteBox}>
-            <p style={{ fontWeight: 700, color: 'var(--black)', marginBottom: 4 }}>
+            <p
+              style={{
+                fontWeight: 700,
+                color: 'var(--black)',
+                marginBottom: 4,
+              }}
+            >
               No Payment Needed Yet • Strictly No Rush
             </p>
             <p>

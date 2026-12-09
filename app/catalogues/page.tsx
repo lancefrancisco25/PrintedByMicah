@@ -14,14 +14,12 @@ export const metadata: Metadata = {
   },
 };
 
+// Loads active schools, player sheets, and merch pricing from Supabase
 async function CataloguesContent() {
-  const {
-    catalogues,
-    selections,
-    merchTypes,
-    genericCatalogueIds,
-    dbError,
-  } = await getCataloguesExplorerData();
+  const { catalogues, selections, merchTypes, genericCatalogueIds } =
+    await getCataloguesExplorerData();
+
+  if (!catalogues) return null;
 
   return (
     <div className="container page-section">
@@ -36,23 +34,12 @@ async function CataloguesContent() {
         </div>
       </div>
 
-      {dbError ? (
-        <div className="card card-center">
-          <p style={{ fontFamily: 'var(--font-title)', fontSize: 18, fontWeight: 700 }}>
-            We couldn&apos;t load the shop right now
-          </p>
-          <p className="muted-text" style={{ marginTop: 8 }}>
-            {dbError}
-          </p>
-        </div>
-      ) : (
-        <CataloguesExplorerClient
-          catalogues={catalogues}
-          selections={selections}
-          merchTypes={merchTypes}
-          genericCatalogueIds={genericCatalogueIds}
-        />
-      )}
+      <CataloguesExplorerClient
+        catalogues={catalogues}
+        selections={selections}
+        merchTypes={merchTypes}
+        genericCatalogueIds={genericCatalogueIds}
+      />
     </div>
   );
 }

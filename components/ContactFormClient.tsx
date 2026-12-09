@@ -1,38 +1,36 @@
 'use client';
 
 import { useState } from 'react';
-import { z } from 'zod';
-
-const formSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, 'Please enter your full name (at least 2 characters).')
-    .max(100),
-  email: z.string().trim().email('Please enter a valid email address.').max(150),
-  message: z
-    .string()
-    .trim()
-    .min(10, 'Please share a bit more detail (at least 10 characters).')
-    .max(2000),
-});
 
 export function ContactFormClient() {
+  // Form input states
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  // Tracks form submission status and confirmation note
+  const [submitting, setSubmitting] = useState(false);
+  const [sentMessage, setSentMessage] = useState('');
+
+  // Validates inputs and sends the inquiry to /api/contact
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setErrorMsg(null);
-    setSuccessMsg(null);
+    setSentMessage('');
 
-    const parsed = formSchema.safeParse({ name, email, message });
-    if (!parsed.success) {
-      setErrorMsg(parsed.error.issues[0]?.message ?? 'Please check your input.');
+    const cleanName = name.trim();
+    const cleanEmail = email.trim();
+    const cleanMessage = message.trim();
+
+    if (cleanName.length < 2) {
+      alert('Please enter your name (at least 2 characters).');
+      return;
+    }
+    if (!cleanEmail.includes('@')) {
+      alert('Please enter a valid email address.');
+      return;
+    }
+    if (cleanMessage.length < 10) {
+      alert('Please write at least 10 characters in your message.');
       return;
     }
 
@@ -42,7 +40,9 @@ export function ContactFormClient() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...parsed.data,
+          name: cleanName,
+          email: cleanEmail,
+          message: cleanMessage,
           subject: 'PrintedByMicah Contact Inquiry',
         }),
       });
@@ -53,30 +53,27 @@ export function ContactFormClient() {
       };
 
       if (!res.ok || !json.ok) {
-        setErrorMsg(json.error || 'Something went wrong. Please try again.');
+        alert(json.error || 'Could not send message. Please try again.');
         return;
       }
 
-      setSuccessMsg(
+      setSentMessage(
         json.message ||
-          'Thank you for reaching out! We will reply during studio hours.'
+          'Message sent! We will reply during studio hours.'
       );
       setName('');
       setEmail('');
       setMessage('');
-    } catch {
-      setErrorMsg('Network error. Please email micahalexagarcia@gmail.com.');
+    } catch (err) {
+      console.error('Contact form error:', err);
+      alert('Network error. Please email micahalexagarcia@gmail.com.');
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className="card card-padded form-stack"
-    >
+    <form onSubmit={handleSubmit} className="card card-padded form-stack">
       <div>
         <span className="badge badge-blue">Send a Message</span>
         <h2 style={{ marginTop: 12, fontSize: 24, fontWeight: 700 }}>
@@ -87,27 +84,18 @@ export function ContactFormClient() {
         </p>
       </div>
 
-      {errorMsg ? (
-        <div role="alert" className="alert-error">
-          {errorMsg}
-        </div>
-      ) : null}
-
-      {successMsg ? (
-        <div role="status" className="alert-info">
-          {successMsg}
-        </div>
-      ) : null}
+      {sentMessage ? <p className="saved-note">{sentMessage}</p> : null}
 
       <div>
         <label htmlFor="contact-name" className="form-label">
-          Full Name
+          Your Name *
         </label>
         <input
           id="contact-name"
-          name="name"
           type="text"
           required
+          minLength={2}
+          maxLength={100}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Juan Dela Cruz"
@@ -117,13 +105,13 @@ export function ContactFormClient() {
 
       <div>
         <label htmlFor="contact-email" className="form-label">
-          Email
+          Email Address *
         </label>
         <input
           id="contact-email"
-          name="email"
           type="email"
           required
+          maxLength={150}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
@@ -133,22 +121,23 @@ export function ContactFormClient() {
 
       <div>
         <label htmlFor="contact-message" className="form-label">
-          Message
+          Message *
         </label>
         <textarea
           id="contact-message"
-          name="message"
           rows={4}
           required
+          minLength={10}
+          maxLength={2000}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="Ask about designs, group orders, shipping, or shirt sizing..."
+          placeholder="Ask about sizing, bundles, or an order..."
           className="form-textarea"
         />
       </div>
 
-      <button type="submit" disabled={submitting} className="btn btn-pink btn-full">
-        <span>{submitting ? 'Sending...' : 'Send Message →'}</span>
+      <button type="submit" disabled={submitting} className="btn btn-pink">
+        {submitting ? 'Sending...' : 'Send Message →'}
       </button>
     </form>
   );

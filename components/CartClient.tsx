@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
 import { formatShortDesignCode } from '@/components/SelectionConfiguratorPanel';
+import { fetchWithAuth } from '@/lib/client-fetch';
 import { formatPeso } from '@/lib/queries';
-import { joinClasses } from '@/lib/utils';
 import styles from './CartCheckout.module.css';
 
 export interface HydratedCartItem {
@@ -32,8 +32,7 @@ interface CartClientProps {
   initialItems: HydratedCartItem[];
 }
 
-const QTY_SAVE_DEBOUNCE_MS = 500;
-
+// Notifies the Navbar cart badge when the total item count changes
 function dispatchCartCount(count: number) {
   window.dispatchEvent(
     new CustomEvent('pbm-cart-updated', { detail: { cartCount: count } })
@@ -41,27 +40,10 @@ function dispatchCartCount(count: number) {
 }
 
 export function CartClient({ initialItems }: CartClientProps) {
+  // Stores the list of items currently in the customer's cart
   const [items, setItems] = useState<HydratedCartItem[]>(initialItems);
-  const [removingId, setRemovingId] = useState<number | null>(null);
-  const [savingCount, setSavingCount] = useState<number>(0);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  const timersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(
-    new Map()
-  );
-  const confirmedQtyRef = useRef<Map<number, number>>(
-    new Map(initialItems.map((i) => [i.cart_item_id, i.quantity]))
-  );
-
-  useEffect(() => {
-    const timers = timersRef.current;
-    return () => {
-      for (const t of timers.values()) {
-        clearTimeout(t);
-      }
-      timers.clear();
-    };
-  }, []);
+  // Tracks which cart item ID is currently updating or being removed
+  const [busyId, setBusyId] = useState<number | null>(null);
 
   const itemsSubtotal = items.reduce(
     (sum, item) =>
@@ -71,87 +53,68 @@ export function CartClient({ initialItems }: CartClientProps) {
   const totalUnits = items.reduce((sum, item) => sum + item.quantity, 0);
   const hasStockIssue = items.some((i) => i.stock < i.quantity || i.stock <= 0);
 
-  function handleUpdateQuantity(item: HydratedCartItem, nextQty: number) {
+  // Updates an item's quantity in state and saves it to /api/cart
+  async function handleUpdateQuantity(item: HydratedCartItem, nextQty: number) {
     if (nextQty < 1 || nextQty > item.stock) return;
-    setErrorMsg(null);
 
-    const updatedItems = items.map((p) =>
+    const previousQty = item.quantity;
+    const updated = items.map((p) =>
       p.cart_item_id === item.cart_item_id ? { ...p, quantity: nextQty } : p
     );
-    setItems(updatedItems);
-    dispatchCartCount(updatedItems.reduce((s, i) => s + i.quantity, 0));
+    setItems(updated);
+    dispatchCartCount(updated.reduce((s, i) => s + i.quantity, 0));
 
-    const prevTimer = timersRef.current.get(item.cart_item_id);
-    if (prevTimer) clearTimeout(prevTimer);
+    setBusyId(item.cart_item_id);
+    try {
+      const res = await fetchWithAuth('/api/cart', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cart_item_id: item.cart_item_id,
+          quantity: nextQty,
+        }),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
 
-    const timer = setTimeout(async () => {
-      timersRef.current.delete(item.cart_item_id);
-      setSavingCount((c) => c + 1);
-      try {
-        const res = await fetch('/api/cart', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            cart_item_id: item.cart_item_id,
-            quantity: nextQty,
-          }),
-        });
-        const json = (await res.json()) as { ok?: boolean; error?: string };
-        if (!res.ok || !json.ok) {
-          setErrorMsg(json.error ?? 'Could not save quantity.');
-          const fallbackQty =
-            confirmedQtyRef.current.get(item.cart_item_id) ?? item.quantity;
-          setItems((curr) => {
-            const reverted = curr.map((p) =>
-              p.cart_item_id === item.cart_item_id
-                ? { ...p, quantity: fallbackQty }
-                : p
-            );
-            dispatchCartCount(reverted.reduce((s, i) => s + i.quantity, 0));
-            return reverted;
-          });
-          return;
-        }
-        confirmedQtyRef.current.set(item.cart_item_id, nextQty);
-      } catch {
-        setErrorMsg('Network error saving quantity.');
-      } finally {
-        setSavingCount((c) => Math.max(0, c - 1));
+      if (!res.ok || !json.ok) {
+        alert(json.error || 'Could not update quantity.');
+        const reverted = items.map((p) =>
+          p.cart_item_id === item.cart_item_id
+            ? { ...p, quantity: previousQty }
+            : p
+        );
+        setItems(reverted);
+        dispatchCartCount(reverted.reduce((s, i) => s + i.quantity, 0));
       }
-    }, QTY_SAVE_DEBOUNCE_MS);
-
-    timersRef.current.set(item.cart_item_id, timer);
+    } catch (err) {
+      console.error('Failed to update cart quantity:', err);
+      alert('Network error updating quantity.');
+    } finally {
+      setBusyId(null);
+    }
   }
 
+  // Deletes an item from the cart via DELETE /api/cart
   async function handleRemove(cartItemId: number) {
-    setErrorMsg(null);
-    const pendingTimer = timersRef.current.get(cartItemId);
-    if (pendingTimer) {
-      clearTimeout(pendingTimer);
-      timersRef.current.delete(cartItemId);
-    }
-
-    setRemovingId(cartItemId);
+    setBusyId(cartItemId);
     try {
-      const res = await fetch(`/api/cart?id=${cartItemId}`, {
+      const res = await fetchWithAuth(`/api/cart?id=${cartItemId}`, {
         method: 'DELETE',
       });
       const json = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) {
-        setErrorMsg(json.error ?? 'Could not remove item.');
+        alert(json.error || 'Could not remove item.');
         return;
       }
 
-      confirmedQtyRef.current.delete(cartItemId);
-      setItems((prev) => {
-        const next = prev.filter((p) => p.cart_item_id !== cartItemId);
-        dispatchCartCount(next.reduce((s, i) => s + i.quantity, 0));
-        return next;
-      });
-    } catch {
-      setErrorMsg('Network error removing item.');
+      const next = items.filter((p) => p.cart_item_id !== cartItemId);
+      setItems(next);
+      dispatchCartCount(next.reduce((s, i) => s + i.quantity, 0));
+    } catch (err) {
+      console.error('Failed to remove cart item:', err);
+      alert('Network error removing item.');
     } finally {
-      setRemovingId(null);
+      setBusyId(null);
     }
   }
 
@@ -171,10 +134,10 @@ export function CartClient({ initialItems }: CartClientProps) {
         </p>
         <div className="btn-row-center" style={{ marginTop: 28 }}>
           <Link href="/catalogues" className="btn btn-pink">
-            <span>Shop Designs →</span>
+            Shop Designs →
           </Link>
           <Link href="/orders" className="btn btn-white">
-            <span>View My Orders</span>
+            View My Orders
           </Link>
         </div>
       </div>
@@ -183,18 +146,12 @@ export function CartClient({ initialItems }: CartClientProps) {
 
   return (
     <div className={styles.twoColLayout}>
-      {/* Cart Items */}
+      {/* Cart Items List */}
       <div className={styles.leftStack}>
-        {errorMsg ? (
-          <div role="alert" className="alert-error">
-            {errorMsg}
-          </div>
-        ) : null}
-
         {items.map((item) => {
           const lineTotal =
             item.quantity * (item.unit_price + item.back_design_fee);
-          const isRemoving = removingId === item.cart_item_id;
+          const isBusy = busyId === item.cart_item_id;
           const insufficient = item.stock < item.quantity || item.stock <= 0;
 
           return (
@@ -210,11 +167,24 @@ export function CartClient({ initialItems }: CartClientProps) {
                 />
 
                 <div className={styles.itemInfo}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      gap: 8,
+                    }}
+                  >
                     <span className="badge badge-blue">
                       {formatShortDesignCode(item.front_design_code)}
                     </span>
-                    <span style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 700 }}>
+                    <span
+                      style={{
+                        fontFamily: 'var(--font-title)',
+                        fontSize: 16,
+                        fontWeight: 700,
+                      }}
+                    >
                       {item.merch_name}
                     </span>
                   </div>
@@ -223,7 +193,16 @@ export function CartClient({ initialItems }: CartClientProps) {
                     {item.front_design_name}
                   </p>
 
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 2, fontSize: 12, color: 'var(--gray-text)' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: 8,
+                      paddingTop: 2,
+                      fontSize: 12,
+                      color: 'var(--gray-text)',
+                    }}
+                  >
                     {item.requires_size_color ? (
                       <span className={styles.tagChip}>
                         {item.size} • {item.color}
@@ -231,7 +210,7 @@ export function CartClient({ initialItems }: CartClientProps) {
                     ) : null}
                     {item.back_design_code ? (
                       <span
-                        className={joinClasses(styles.tagChip, styles.tagChipPink)}
+                        className={`${styles.tagChip} ${styles.tagChipPink}`}
                       >
                         Back: {formatShortDesignCode(item.back_design_code)} (+
                         {formatPeso(item.back_design_fee)})
@@ -243,7 +222,13 @@ export function CartClient({ initialItems }: CartClientProps) {
                   </div>
 
                   {insufficient ? (
-                    <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--red-text)' }}>
+                    <p
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 700,
+                        color: 'var(--red-text)',
+                      }}
+                    >
                       Only {item.stock} left in stock — reduce quantity or
                       remove.
                     </p>
@@ -258,7 +243,7 @@ export function CartClient({ initialItems }: CartClientProps) {
                   <div className={styles.stepper}>
                     <button
                       type="button"
-                      disabled={isRemoving || item.quantity <= 1}
+                      disabled={isBusy || item.quantity <= 1}
                       onClick={() =>
                         handleUpdateQuantity(item, item.quantity - 1)
                       }
@@ -270,7 +255,7 @@ export function CartClient({ initialItems }: CartClientProps) {
                     <span className={styles.qtyNum}>{item.quantity}</span>
                     <button
                       type="button"
-                      disabled={isRemoving || item.quantity >= item.stock}
+                      disabled={isBusy || item.quantity >= item.stock}
                       onClick={() =>
                         handleUpdateQuantity(item, item.quantity + 1)
                       }
@@ -283,7 +268,7 @@ export function CartClient({ initialItems }: CartClientProps) {
 
                   <button
                     type="button"
-                    disabled={isRemoving}
+                    disabled={isBusy}
                     onClick={() => handleRemove(item.cart_item_id)}
                     aria-label="Remove item from cart"
                     className={styles.trashBtn}
@@ -297,19 +282,14 @@ export function CartClient({ initialItems }: CartClientProps) {
         })}
       </div>
 
-      {/* Summary Sidebar */}
+      {/* Order Summary Sidebar */}
       <aside>
-        <div className={joinClasses('card card-padded', styles.stickySummary)}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div>
-              <span className="badge badge-blue">Order Summary</span>
-              <h2 style={{ marginTop: 12, fontSize: 24, fontWeight: 700 }}>
-                {totalUnits} {totalUnits === 1 ? 'Item' : 'Items'}
-              </h2>
-            </div>
-            {savingCount > 0 ? (
-              <span className="badge badge-cream">Saving...</span>
-            ) : null}
+        <div className={`card card-padded ${styles.stickySummary}`}>
+          <div>
+            <span className="badge badge-blue">Order Summary</span>
+            <h2 style={{ marginTop: 12, fontSize: 24, fontWeight: 700 }}>
+              {totalUnits} {totalUnits === 1 ? 'Item' : 'Items'}
+            </h2>
           </div>
 
           <div className={styles.summaryRows}>
@@ -336,10 +316,11 @@ export function CartClient({ initialItems }: CartClientProps) {
             onClick={(e) => {
               if (hasStockIssue) e.preventDefault();
             }}
-            className={joinClasses(
-              'btn btn-pink btn-full',
-              hasStockIssue && 'btn-disabled'
-            )}
+            className={
+              hasStockIssue
+                ? 'btn btn-pink btn-full btn-disabled'
+                : 'btn btn-pink btn-full'
+            }
           >
             Continue to Checkout →
           </Link>

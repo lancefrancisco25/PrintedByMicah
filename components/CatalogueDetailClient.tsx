@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { SafeBrandImage } from '@/components/SafeBrandImage';
 import {
@@ -14,7 +14,6 @@ import {
   type MerchTypeRow,
   type SelectionRow,
 } from '@/lib/queries';
-import { joinClasses } from '@/lib/utils';
 import styles from './Catalogues.module.css';
 
 interface CatalogueDetailClientProps {
@@ -35,72 +34,43 @@ export function CatalogueDetailClient({
   initialDesignCode = null,
 }: CatalogueDetailClientProps) {
   const shortTag = getSchoolShortTag(catalogue.catalogue_code);
+  const genericCode = getGenericSelectionCode(catalogue.catalogue_code);
 
-  const selectionGroups = useMemo<SelectionGroup[]>(() => {
-    const groups: SelectionGroup[] = selections.map((sel) => ({
-      id: `sel-${sel.selection_id}`,
-      selectionId: sel.selection_id,
-      selectionCode: sel.selection_code,
-      selectionName: sel.selection_name,
-      selectionDescription: sel.selection_description,
-      displayImage: sel.display_image,
-      catalogue,
-      isGeneric: false,
-    }));
+  const defaultTab: 'all' | 'players' | 'graphics' =
+    initialSelectionCode &&
+    initialSelectionCode.toLowerCase() === genericCode.toLowerCase()
+      ? 'graphics'
+      : 'all';
 
-    if (hasGenericDesigns) {
-      groups.push({
-        id: `generic-${catalogue.catalogue_id}`,
-        selectionId: null,
-        selectionCode: getGenericSelectionCode(catalogue.catalogue_code),
-        selectionName: `${shortTag} School Spirit Designs`,
-        selectionDescription: `${shortTag} school, mascot & chant designs`,
-        displayImage: catalogue.banner_image,
-        catalogue,
-        isGeneric: true,
-      });
-    }
-
-    return groups;
-  }, [catalogue, selections, hasGenericDesigns, shortTag]);
-
-  const initialTab = useMemo<'all' | 'players' | 'graphics'>(() => {
-    if (
-      initialSelectionCode &&
-      initialSelectionCode.toLowerCase() ===
-        getGenericSelectionCode(catalogue.catalogue_code).toLowerCase()
-    ) {
-      return 'graphics';
-    }
-    return 'all';
-  }, [initialSelectionCode, catalogue.catalogue_code]);
-
+  // Stores active sheet filter tab ('all', 'players', or 'graphics')
   const [activeTab, setActiveTab] = useState<'all' | 'players' | 'graphics'>(
-    initialTab
+    defaultTab
   );
+  // Stores which selection code is currently open in the configurator panel
   const [activeSelectionCode, setActiveSelectionCode] = useState<string | null>(
     initialSelectionCode
   );
+  // Stores search input text
   const [searchQuery, setSearchQuery] = useState('');
+  // Stores matching selection IDs when searching by design code
   const [remoteMatches, setRemoteMatches] = useState<{
     query: string;
     selectionIds: number[];
     genericCatalogueIds: number[];
   } | null>(null);
+
   const panelRef = useRef<HTMLDivElement>(null);
 
+  // Search design codes for this school when typing 2 or more characters
   useEffect(() => {
     const q = searchQuery.trim();
-    if (q.length < 2) {
-      return;
-    }
+    if (q.length < 2) return;
 
-    const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(
           `/api/selection-options?mode=search&catalogueId=${catalogue.catalogue_id}&q=${encodeURIComponent(q)}`,
-          { signal: controller.signal, cache: 'no-store' }
+          { cache: 'no-store' }
         );
         const json = (await res.json()) as {
           ok?: boolean;
@@ -114,61 +84,75 @@ export function CatalogueDetailClient({
             genericCatalogueIds: json.genericCatalogueIds ?? [],
           });
         }
-      } catch {
-        // Keep local matching if request is aborted
+      } catch (err) {
+        console.error('Catalogue search failed:', err);
       }
-    }, 200);
+    }, 250);
 
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
+    return () => clearTimeout(timer);
   }, [searchQuery, catalogue.catalogue_id]);
 
-  const filteredGroups = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const remoteSelSet =
-      remoteMatches && remoteMatches.query === q
-        ? new Set(remoteMatches.selectionIds)
-        : null;
-    const remoteGenSet =
-      remoteMatches && remoteMatches.query === q
-        ? new Set(remoteMatches.genericCatalogueIds)
-        : null;
+  // Build player sheet cards + optional School Spirit card
+  const selectionGroups: SelectionGroup[] = selections.map((sel) => ({
+    id: `sel-${sel.selection_id}`,
+    selectionId: sel.selection_id,
+    selectionCode: sel.selection_code,
+    selectionName: sel.selection_name,
+    selectionDescription: sel.selection_description,
+    displayImage: sel.display_image,
+    catalogue,
+    isGeneric: false,
+  }));
 
-    return selectionGroups.filter((group) => {
-      if (activeTab === 'players' && group.isGeneric) return false;
-      if (activeTab === 'graphics' && !group.isGeneric) return false;
-
-      if (!q) return true;
-
-      const localMatch =
-        group.selectionName.toLowerCase().includes(q) ||
-        group.selectionCode.toLowerCase().includes(q) ||
-        (group.selectionDescription?.toLowerCase().includes(q) ?? false);
-
-      if (localMatch) return true;
-
-      if (group.isGeneric && remoteGenSet) {
-        return remoteGenSet.has(group.catalogue.catalogue_id);
-      }
-      if (!group.isGeneric && group.selectionId !== null && remoteSelSet) {
-        return remoteSelSet.has(group.selectionId);
-      }
-
-      return false;
+  if (hasGenericDesigns) {
+    selectionGroups.push({
+      id: `generic-${catalogue.catalogue_id}`,
+      selectionId: null,
+      selectionCode: genericCode,
+      selectionName: `${shortTag} School Spirit Designs`,
+      selectionDescription: `${shortTag} school, mascot & chant designs`,
+      displayImage: catalogue.banner_image,
+      catalogue,
+      isGeneric: true,
     });
-  }, [selectionGroups, activeTab, searchQuery, remoteMatches]);
+  }
 
-  const activeSelection = useMemo(() => {
-    if (!activeSelectionCode) return null;
-    return (
-      selectionGroups.find(
-        (g) => g.selectionCode.toLowerCase() === activeSelectionCode.toLowerCase()
+  // Filter sheets by tab and search text
+  const q = searchQuery.trim().toLowerCase();
+  const activeRemote =
+    remoteMatches && remoteMatches.query === q ? remoteMatches : null;
+
+  const filteredGroups = selectionGroups.filter((group) => {
+    if (activeTab === 'players' && group.isGeneric) return false;
+    if (activeTab === 'graphics' && !group.isGeneric) return false;
+
+    if (!q) return true;
+
+    const localMatch =
+      group.selectionName.toLowerCase().includes(q) ||
+      group.selectionCode.toLowerCase().includes(q) ||
+      (group.selectionDescription?.toLowerCase().includes(q) ?? false);
+
+    if (localMatch) return true;
+
+    if (group.isGeneric && activeRemote) {
+      return activeRemote.genericCatalogueIds.includes(catalogue.catalogue_id);
+    }
+    if (!group.isGeneric && group.selectionId !== null && activeRemote) {
+      return activeRemote.selectionIds.includes(group.selectionId);
+    }
+
+    return false;
+  });
+
+  const activeSelection = activeSelectionCode
+    ? selectionGroups.find(
+        (g) =>
+          g.selectionCode.toLowerCase() === activeSelectionCode.toLowerCase()
       ) ?? null
-    );
-  }, [selectionGroups, activeSelectionCode]);
+    : null;
 
+  // Toggles the selected player/school sheet open or closed
   function handleSelectGroup(group: SelectionGroup) {
     if (
       activeSelection?.selectionCode.toLowerCase() ===
@@ -179,12 +163,9 @@ export function CatalogueDetailClient({
     }
 
     setActiveSelectionCode(group.selectionCode);
-    requestAnimationFrame(() => {
-      panelRef.current?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      });
-    });
+    setTimeout(() => {
+      panelRef.current?.scrollIntoView({ block: 'start' });
+    }, 0);
   }
 
   return (
@@ -200,10 +181,9 @@ export function CatalogueDetailClient({
             type="button"
             aria-pressed={activeTab === 'all'}
             onClick={() => setActiveTab('all')}
-            className={joinClasses(
-              'pill-tab',
-              activeTab === 'all' && 'pill-tab-active'
-            )}
+            className={
+              activeTab === 'all' ? 'pill-tab pill-tab-active' : 'pill-tab'
+            }
           >
             All
           </button>
@@ -212,10 +192,9 @@ export function CatalogueDetailClient({
             type="button"
             aria-pressed={activeTab === 'players'}
             onClick={() => setActiveTab('players')}
-            className={joinClasses(
-              'pill-tab',
-              activeTab === 'players' && 'pill-tab-active'
-            )}
+            className={
+              activeTab === 'players' ? 'pill-tab pill-tab-active' : 'pill-tab'
+            }
           >
             Players
           </button>
@@ -225,17 +204,18 @@ export function CatalogueDetailClient({
               type="button"
               aria-pressed={activeTab === 'graphics'}
               onClick={() => setActiveTab('graphics')}
-              className={joinClasses(
-                'pill-tab',
-                activeTab === 'graphics' && 'pill-tab-active'
-              )}
+              className={
+                activeTab === 'graphics'
+                  ? 'pill-tab pill-tab-active'
+                  : 'pill-tab'
+              }
             >
               School Spirit
             </button>
           ) : null}
         </div>
 
-        <div className={joinClasses('search-box', styles.searchWrap)}>
+        <div className={`search-box ${styles.searchWrap}`}>
           <Search className="search-icon" strokeWidth={2} aria-hidden="true" />
           <input
             type="search"
@@ -281,7 +261,13 @@ export function CatalogueDetailClient({
 
         {filteredGroups.length === 0 ? (
           <div className="card card-center">
-            <p style={{ fontFamily: 'var(--font-title)', fontSize: 18, fontWeight: 700 }}>
+            <p
+              style={{
+                fontFamily: 'var(--font-title)',
+                fontSize: 18,
+                fontWeight: 700,
+              }}
+            >
               No matching sheets found
             </p>
             <p className="muted-text" style={{ marginTop: 4 }}>
@@ -299,17 +285,17 @@ export function CatalogueDetailClient({
                   type="button"
                   onClick={() => handleSelectGroup(group)}
                   aria-pressed={isSelected}
-                  className={joinClasses(
-                    styles.selectionCard,
-                    isSelected && styles.selectionCardActive
-                  )}
+                  className={
+                    isSelected
+                      ? `${styles.selectionCard} ${styles.selectionCardActive}`
+                      : styles.selectionCard
+                  }
                 >
                   <div>
                     <span
-                      className={joinClasses(
-                        'badge',
-                        group.isGeneric ? 'badge-pink' : 'badge-blue'
-                      )}
+                      className={
+                        group.isGeneric ? 'badge badge-pink' : 'badge badge-blue'
+                      }
                     >
                       {group.isGeneric ? 'School Spirit' : shortTag}
                     </span>

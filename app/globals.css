@@ -23,7 +23,6 @@
 
 html {
   height: 100%;
-  scroll-behavior: smooth;
   font-family: var(--font-body);
 }
 
@@ -309,7 +308,6 @@ button {
   font-weight: 700;
   color: var(--black);
   background-color: var(--white);
-  transition: background-color 0.15s ease;
   text-decoration: none;
 }
 
@@ -324,20 +322,8 @@ button {
   background-color: var(--pink);
 }
 
-.btn-pink:hover:not(:disabled) {
-  background-color: #f8b2bc;
-}
-
 .btn-blue {
   background-color: var(--blue);
-}
-
-.btn-blue:hover:not(:disabled) {
-  background-color: #c2dceb;
-}
-
-.btn-white:hover:not(:disabled) {
-  background-color: var(--cream);
 }
 
 .btn-sm {
@@ -369,10 +355,6 @@ button {
   color: var(--black);
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-
-.text-link:hover {
-  color: var(--gray-text);
 }
 
 /* ---------- Reusable Badges & Filter Pills ---------- */
@@ -416,18 +398,9 @@ button {
   font-weight: 700;
   color: var(--black);
   background-color: var(--cream);
-  transition: background-color 0.15s ease;
-}
-
-.pill-tab:hover {
-  background-color: #d6e9f4;
 }
 
 .pill-tab-active {
-  background-color: var(--pink);
-}
-
-.pill-tab-active:hover {
   background-color: var(--pink);
 }
 
@@ -538,32 +511,15 @@ button {
   justify-content: center;
 }
 
-.search-clear:hover {
-  background-color: rgba(0, 0, 0, 0.08);
-}
-
-/* ---------- Alerts & Notices ---------- */
-.alert-error {
+/* ---------- Simple Feedback Box ---------- */
+.saved-note {
   border: 1px solid var(--black);
   border-radius: 12px;
-  background-color: rgba(250, 152, 165, 0.52);
-  padding: 12px 16px;
+  background-color: rgba(173, 208, 228, 0.55);
+  padding: 10px 14px;
   font-size: 13px;
   font-weight: 600;
   color: var(--black);
-}
-
-.alert-info {
-  border: 1px solid var(--black);
-  border-radius: 12px;
-  background-color: rgba(173, 208, 228, 0.65);
-  padding: 12px 16px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--black);
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 /* ---------- Tables ---------- */
@@ -610,10 +566,6 @@ button {
   border-bottom: none;
 }
 
-.data-table tbody tr:hover {
-  background-color: var(--cream);
-}
-
 /* ---------- Backdrops ---------- */
 .bg-craft-grid {
   background-color: #FFF9F3;
@@ -631,33 +583,17 @@ button {
   background-size: 22px 22px;
 }
 
-/* ---------- Loading Skeletons & Utilities ---------- */
+/* ---------- Loading & Accessibility Utilities ---------- */
 .loading-box {
   border: 1px solid var(--black);
   border-radius: 16px;
   background-color: var(--white);
-  padding: 48px 24px;
+  padding: 36px 24px;
   text-align: center;
   font-family: var(--font-title);
   font-size: 16px;
   font-weight: 700;
   color: var(--black);
-}
-
-.skeleton {
-  background-color: rgba(0, 0, 0, 0.08);
-  border-radius: 14px;
-  animation: pulseFade 1.5s ease-in-out infinite;
-}
-
-@keyframes pulseFade {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
 }
 
 .sr-only {

@@ -96,11 +96,6 @@
   cursor: pointer;
 }
 
-.filterPill:hover {
-  border-color: #94a3b8;
-  background-color: #f8fafc;
-}
-
 .filterCount {
   border-radius: 9999px;
   padding: 1px 7px;
